@@ -4,7 +4,7 @@
 
 ## Overview
 
-Offline operation for environments without internet access. Threat intelligence feeds are packaged into signed bundles with per-file SHA-256 checksums, transferred via USB or file copy, and imported into air-gapped agents with Ed25519 signature verification, integrity validation, and path traversal protection.
+Offline operation for environments without internet access. Threat intelligence feeds are packaged into signed bundles with per-file SHA-256 checksums, transferred via USB or file copy, and imported into air-gapped agents with dual Ed25519 + ML-DSA-65 signature verification, integrity validation, and path traversal protection.
 
 ## What Air-Gap Mode Refuses
 
@@ -114,8 +114,14 @@ A bundle is a directory containing:
 | File | Description |
 |------|-------------|
 | `manifest.json` | Bundle manifest with feed metadata and checksums |
-| `manifest.sig` | Ed25519 signature over manifest bytes (64 raw bytes) |
+| `manifest.sig` | Three base64 lines: the exact bytes of `manifest.json`, an Ed25519 signature over them, an ML-DSA-65 signature over them - the envelope a licence is delivered in |
 | `feeds/` | Directory containing feed data files |
+
+Both signatures are made with the licence signing pair and checked against the
+licence public keys built into the agent, so there is no key to configure. An
+agent refuses a `manifest.sig` that carries only one signature, either signature
+invalid, a single raw Ed25519 signature as older bundles carried, or a
+`manifest.json` that differs by one byte from the payload that was signed.
 
 ### Manifest
 
@@ -158,8 +164,11 @@ On a connected workstation, download feeds and package into a signed bundle:
 ebpfsentinel-license feed-export \
   --sources sources.txt \
   --output /path/to/bundle \
-  --signing-key license-signing.key
+  --signing-key license-signing.key \
+  --pq-signing-key license-signing-pq.key
 ```
+
+Both keys are required: a bundle is always dual-signed.
 
 ### Export Steps
 
@@ -172,8 +181,24 @@ ebpfsentinel-license feed-export \
    - CSV/text: count non-empty, non-comment lines
 6. Build and validate manifest
 7. Serialize manifest to JSON
-8. Sign manifest with Ed25519 key
-9. Write `manifest.sig` (64 raw bytes)
+8. Sign the manifest bytes with the Ed25519 and the ML-DSA-65 key
+9. Write `manifest.sig` (the three-line envelope)
+
+### Signing a Bundle Built Elsewhere
+
+A bundle assembled by other tooling (a mirror of an internal feed, a manifest
+written by hand) is signed in place. `feed-sign` validates `<bundle>/manifest.json`
+as the importer would, then writes `<bundle>/manifest.sig` over its exact bytes:
+
+```bash
+ebpfsentinel-license feed-sign \
+  --bundle /path/to/bundle \
+  --signing-key license-signing.key \
+  --pq-signing-key license-signing-pq.key
+```
+
+Edit nothing in `manifest.json` after signing: the agent compares it byte for byte
+with the signed payload.
 
 ## Import Workflow
 
@@ -184,8 +209,10 @@ gap is the four commands above, and neither reaches the other's files.
 ### Import Steps
 
 1. Read `manifest.json` from bundle directory
-2. Read `manifest.sig` (64 bytes)
-3. **Verify Ed25519 signature** over manifest bytes
+2. Read `manifest.sig` (the three-line envelope)
+3. **Verify both the Ed25519 and the ML-DSA-65 signature** against the built-in
+   licence public keys, and that the signed payload is `manifest.json` byte for
+   byte; any failure answers 400 and nothing is imported
 4. Parse and validate manifest (version, algorithm, feeds, path traversal)
 5. **Idempotency check**: reject if bundle `(version, created_at_ms)` already imported
 6. Canonicalize bundle directory path
