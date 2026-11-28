@@ -97,7 +97,7 @@ carried before the pass, so a restart or a new leader does not repeat them.
 | `PoliciesSkipped` | Warning | an agent resource left policies out because their engine is set to `false` under `spec.features`, or the list of them changed; each such policy's `Ready` reason is `EngineDisabled` |
 | `FieldsIgnored` | Warning | the resource sets a field the agent no longer reads; the note names them and the `FieldsIgnored` condition stays `True` while they are set |
 | `ReconcileFailed` | Warning | a pass failed and will be retried, after 5 seconds and then twice as long each time up to 5 minutes; repeats fold into one event series |
-| `NotLicensed` | Warning | an enterprise kind the licence does not carry |
+| `NotLicensed` | Warning | an enterprise kind the licence does not carry, or a block the resource sets that the licence lacks the feature for; the note names each block and its feature, and the `Licensed` condition stays `False` while they are set |
 | `Drifted` | Warning | an agent resource's `ConfigDrift` condition turned `True`; the note names the nodes and why |
 | `ActRefused` | Warning | an agent refused to suspend or resume a `TenantPolicy`'s tenant, or to start the capture a `PacketCapture`'s `manual` block asks for; the note names each pod and its answer, and the `ActApplied` condition stays `False` until every agent takes it |
 
@@ -105,6 +105,57 @@ carried before the pass, so a restart or a new leader does not repeat them.
 kubectl describe firewallpolicy edge-baseline
 kubectl get events --field-selector involvedObject.name=edge-baseline
 ```
+
+### A block the licence leaves out
+
+Some kinds no licence gates still carry blocks the agent reads only under a
+licence feature. Under a licence without it the agent would pass over the
+block, so the operator leaves the block out of the configuration document it
+renders and says so on the resource: a `Licensed` condition, `False` with
+reason `NotLicensed`, names each block with the feature in brackets, and a
+`NotLicensed` event is filed when that list changes.
+
+| Kind | Block | Feature |
+|---|---|---|
+| `DLPPolicy` | `tlsProxy`, `l7Advanced` | `advanced-dlp` |
+| `DLPPolicy` | `extendedTls` | `advanced-dlp` and `tls-intelligence` |
+| `EnterpriseSettings` | `intel` | `threat-intel-platforms` |
+| `EnterpriseSettings` | `sigma` | `sigma-rules` |
+| `EnterpriseSettings` | `extendedL7` | `extended-l7-protocols` |
+| `EnterpriseSettings` | `content`, `hostRules`, `fileWatch` | `content-channel` |
+| `EnterpriseSettings` | `tamperProtection` | `tamper-protection` |
+| `EnterpriseSettings` | `firewallTiers` | `fleet-management`, and `multi-tenancy` for a `provider` tier |
+
+Everything a block holds is left out with it, and is what the feature sells.
+Each field is typed in the [CRD reference](../../api-reference/operator-crds.md):
+
+| Block | Fields |
+|---|---|
+| `tlsProxy` | `tlsProxy.enabled`, `tlsProxy.caSecretRef`, `tlsProxy.listenPort`, `tlsProxy.bypassDomains`, `tlsProxy.bypassIps`, `tlsProxy.redirect` |
+| `l7Advanced` | `l7Advanced.deepInspectRuleIds`, `l7Advanced.customInspectPatterns`, `l7Advanced.tlsPlaintextWorkloads`, `l7Advanced.blockSource` |
+| `extendedTls` | `extendedTls.enabled`, `extendedTls.scanIntervalSeconds`, `extendedTls.excludePaths`, `extendedTls.goTls`, `extendedTls.boringsslStatic`, `extendedTls.gnutls`, `extendedTls.nss`, `extendedTls.mbedtls`, `extendedTls.wolfssl`, `extendedTls.s2nTls`, `extendedTls.ktls`, `extendedTls.javaJsse` |
+| `intel` | `intel.enabled`, `intel.misp`, `intel.taxii` |
+| `sigma` | `sigma.enabled`, `sigma.rules`, `sigma.maxRefusedShare` |
+| `extendedL7` | `extendedL7.enabled`, `extendedL7.rules` |
+| `content` | `content.enabled`, `content.intervalSeconds` |
+| `hostRules` | `hostRules.profiles`, `hostRules.tenants`, `hostRules.exceptions`, `hostRules.exclude` |
+| `fileWatch` | `fileWatch.profiles`, `fileWatch.exclude`, `fileWatch.refuseWrites`, `fileWatch.expectedBaselinesSecretRef` |
+| `tamperProtection` | `tamperProtection.protectedFiles`, `tamperProtection.protectedDirectories`, `tamperProtection.stopKeys` |
+| `firewallTiers` | `firewallTiers.name`, `firewallTiers.ownerRole`, `firewallTiers.end` |
+
+`firewallTiers` is named on the condition and still written, because the
+agent decides on it itself: without `fleet-management` the firewall rules are
+evaluated as one list, and a `provider` tier without `multi-tenancy` keeps the
+agent from starting rather than run the provider's rules in an order nobody
+agreed to. A licence that gains or loses one of these features restarts the
+operator, so the condition always follows the licence installed.
+
+```bash
+kubectl get dlppolicy sample-dlp -o jsonpath='{.status.conditions[?(@.type=="Licensed")].message}'
+```
+
+Custom DLP patterns are not said this way yet: the agent reads them under
+`advanced-dlp` too, and the operator writes them whatever the licence carries.
 
 ### Running a second tag on some nodes
 
@@ -226,8 +277,8 @@ kubelet's probes nor the operator reach it, so `config.bindAddress` is
 is required (`config.auth`) and the reader says either that the API carries
 TLS (`config.serverTls`) or that it does not (`allowPlaintextApi: true`). The
 kubelet probes `/healthz` and `/readyz` in TLS when `config.serverTls` is on
-and over plain HTTP otherwise; the enterprise listener is always probed over
-plain HTTP. The agent below serves plain HTTP on the node's address, so the
+and over plain HTTP otherwise; the enterprise listener is probed in TLS when
+`EnterpriseSettings` sets `api.tlsSecretRef`. The agent below serves plain HTTP on the node's address, so the
 operator's key travels readable on the node network: turning `serverTls` on
 with a `secretRef` to a certificate Secret closes that.
 
@@ -264,6 +315,65 @@ spec:
 `interfaces` names the node interfaces the programs attach to, `eth0` when
 the field is left out. `kubectl -n ebpfsentinel get ebpfsentinelagent default`
 shows whether the agent is ready and on how many nodes once applied.
+
+### The agent's certificate
+
+Every pod of the DaemonSet serves the same certificate, from the Secret
+`config.serverTls.secretRef` names (the enterprise listener: the one
+`EnterpriseSettings` names in `api.tlsSecretRef`). The operator dials each pod
+at its own address but checks the certificate against one name every pod
+shares, so the certificate carries no pod address. That name is
+`spec.tls.serverName`, and `<agent>.<namespace>.svc` when the field is left
+out: `default.ebpfsentinel.svc` for the agent above. The certificate must carry
+it as a DNS subject alternative name, and chain to the authority
+`spec.tls.caSecretRef` names (key `spec.tls.caKey`, `ca.crt` by default). The
+name is only checked, never looked up, so no Service of that name has to
+exist. `spec.tls.insecureSkipVerify` skips the check altogether and is for
+development only.
+
+cert-manager issues such a certificate from a CA `Issuer` and writes `ca.crt`
+beside `tls.crt` and `tls.key`, so one Secret serves both the agent and the
+operator's trust:
+
+```yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ebpfsentinel-server-tls
+  namespace: ebpfsentinel
+spec:
+  secretName: ebpfsentinel-server-tls
+  dnsNames:
+    - default.ebpfsentinel.svc
+  usages:
+    - server auth
+    - digital signature
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: Issuer
+    name: ebpfsentinel-ca
+```
+
+```yaml
+spec:
+  config:
+    serverTls:
+      enabled: true
+      secretRef: ebpfsentinel-server-tls
+  tls:
+    caSecretRef: ebpfsentinel-server-tls
+    caKey: ca.crt
+```
+
+The agent reads its listener settings once, at startup, so a document that
+turns TLS on or off reaches a pod only when the pod restarts. The operator
+stamps the scheme a pod template carries in the annotation
+`ebpfsentinel.io/listener-tls`, beside `ebpfsentinel.io/config-checksum`, and
+dials every pod in the scheme its own template recorded: during a rollout, the
+pods still on the previous template are reached as they still answer.
 
 ### Engine switches
 
@@ -452,10 +562,24 @@ update of a policy resource while the operator is down.
 The chart issues the serving certificate and its authority itself, keeps them
 in the Secret `<release>-webhook-tls` and reuses them on every upgrade;
 deleting that Secret and upgrading issues a new pair, and the pods roll to
-read it. A certificate issued elsewhere, by cert-manager for one, is served
-instead through `webhook.tls.existingSecret` and `webhook.tls.caBundle`. With
-`watchNamespaces` set, the webhook is registered for those namespaces only.
-`webhook.enabled=false` removes it.
+read it. The chart finds that Secret again with a Helm `lookup`, which a
+GitOps controller rendering the chart without cluster access (Argo CD, or
+`helm template` in a pipeline) never answers: there the chart issues a new pair
+on every render and the operator rolls on every sync. Such an install names
+where the certificate comes from instead, one of:
+
+- `webhook.tls.certManager.enabled=true`: the chart writes a cert-manager
+  `Certificate` for the webhook Service, signed by
+  `webhook.tls.certManager.issuerRef` or, left without a name, by a
+  self-signed `Issuer` it writes beside it, and the cert-manager CA injector
+  fills the webhook's `caBundle`. Needs cert-manager and its cainjector.
+- `webhook.tls.existingSecret` and `webhook.tls.caBundle`: a
+  `kubernetes.io/tls` Secret issued elsewhere and the authority that signed
+  it.
+
+The operator reads the mounted certificate again every minute and serves a
+renewed one without a restart. With `watchNamespaces` set, the webhook is
+registered for those namespaces only. `webhook.enabled=false` removes it.
 
 ### Stopping the agents only in order
 
@@ -1189,6 +1313,11 @@ A `DLPPolicy` carrying `tlsProxy` may add a `redirect`, which hands the TCP
 connections of the chosen workloads to the proxy at `connect()`:
 
 ```yaml
+apiVersion: ebpfsentinel.io/v1
+kind: DLPPolicy
+metadata:
+  name: storefront-dlp
+  namespace: storefront
 spec:
   tlsProxy:
     enabled: true
@@ -1222,6 +1351,11 @@ would refuse the session, then remove it. See
 deep-inspected and blocks the source of a match for a while:
 
 ```yaml
+apiVersion: ebpfsentinel.io/v1
+kind: DLPPolicy
+metadata:
+  name: checkout-dlp
+  namespace: storefront
 spec:
   l7Advanced:
     tlsPlaintextWorkloads:
@@ -1653,6 +1787,13 @@ rather than being read, so the dashboard holds no credential for any
 cluster's API server and a cluster behind a firewall reaches it like any other
 HTTPS service.
 
+Reporting is sold with federation: the operator reports only under a licence
+carrying `multi-cluster` (Enterprise tier and up). Under a licence without it,
+a console named in the chart is not refused, the cluster reconciles as before,
+nothing is sent, and the operator log names the missing feature. A licence
+that gains the feature is followed like any other licence change: the
+operator stands down and comes back reporting.
+
 Each cluster has a token of its own, held in a Secret in the operator's
 namespace, and the dashboard files the report under the cluster that token
 belongs to, so one cluster can never report as another. The dashboard side,
@@ -1775,6 +1916,11 @@ Once the estate reports, `spec.content` on the same resource asks the portal
 for the detection content published for it:
 
 ```yaml
+apiVersion: ebpfsentinel.io/v1
+kind: EnterpriseSettings
+metadata:
+  name: default
+  namespace: ebpfsentinel
 spec:
   portal:
     enabled: true
