@@ -185,7 +185,6 @@ KFuncs are bound manually through `crates/ebpf-helpers/src/kfuncs.rs`: aya 0.16 
 | `bpf_dynptr_from_skb` / `bpf_dynptr_from_xdp` / `bpf_dynptr_size` | 6.4+ | tc-ids (skb), xdp-firewall (xdp) | Full packet length, fragments included |
 | `bpf_skb_set_fou_encap` | 6.4+ | tc-nat-egress | FOU/GUE encapsulation metadata |
 | `bpf_xdp_metadata_rx_vlan_tag` | 6.8+ | xdp-firewall | Hardware-offloaded VLAN tag |
-| `bpf_xdp_get_xfrm_state` / `bpf_xdp_xfrm_state_release` | 6.8+ | xdp-firewall | XDP-side `xfrm_state` lookup |
 | `bpf_cast_to_kern_ctx` / `bpf_sock_ops_enable_tx_tstamp` | 6.15+ | tracepoint-tcp-health | Send latency per write (capability `tcp_send_timestamps`) |
 | `bpf_get_task_exe_file` / `bpf_put_file` | 6.12+ | lsm-exec-digest | Digest of the executable in the kernel (capability `executable_digest`) |
 | `bpf_copy_from_user_task_str` | 6.15+ | tracepoint-process | Command line read at exec (capability `copy_from_user_str`) |
