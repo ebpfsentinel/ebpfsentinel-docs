@@ -29,8 +29,21 @@ fast. Every value is validated below.
 | `tls.key_path` | path | unset | Must exist when set. Warn if mode > `0640`. |
 | `tls.pq_mode` | `prefer` \| `require` \| `disable` | `prefer` | Post-quantum key exchange on the listener. See below. |
 | `cors_allow_origins` | string list | `[]` | Empty = same-origin only. |
+| `trusted_proxies` | address or range list | `[]` | Each an address or `a.b.c.d/n`, `x::y/n`. See below. |
 | `static_dir` | path | `/app/site` | Static asset root served at `/`. |
 | `request_timeout_seconds` | u64 | `30` | `1..=600`. |
+
+The rate limits on `/auth/login` and `/auth/callback` (1 per second,
+burst 3), `/.well-known/jwks.json` (1 per second), `/csp-report` (2 per
+second, burst 5) and the agent proxy `/api/v1/{tenant}/*` (20 per second,
+burst 40) count each client address. With `trusted_proxies` empty that is
+the TCP peer, so behind an ingress every browser shares the ingress pod's
+budget. A request whose peer is in `trusted_proxies` is counted against
+the right-most `X-Forwarded-For` address outside the list (the left-most
+when every one is listed); a request from any other peer is counted
+against that peer, whatever header it sends. List the ingress controller's
+pod range, never a range a client can send from. `/metrics` always counts
+its peer: it is scraped directly.
 
 ### `oidc`
 
@@ -380,7 +393,7 @@ non-expired key:
 ```
 
 The endpoint is unauthenticated, rate-limited to 1 request per second
-per peer IP via `tower-governor`, and emits
+per client address (see `server.trusted_proxies`), and emits
 `Cache-Control: max-age=<jwt.jwks_cache_seconds>` (default 5 min).
 Agents fetch it on first contact and re-fetch when a token's `kid`
 header is unknown - so a hot-reloaded rotation propagates within the
@@ -982,10 +995,29 @@ replica.
 What each replica still keeps to itself, by design: the sign-in rate limiter
 and the cooldowns on IOC search, rule replay and hunt export, so N replicas
 allow up to N times the configured rate; the cap on hunts running at once;
-and the book of clusters. The scheduled summaries, the hunt scheduler and the
-notification rules run on every replica, and so does the probe that raises an
-agent stopped without authorisation: with N replicas the inbox holds N
-notifications for one such stop.
+and the book of clusters.
+
+### One replica writes what nobody asked for
+
+Every replica serves the console and follows every agent's live stream, so a
+browser sees an alert whichever pod it reaches. The jobs that write on
+nobody's request run only on the replica holding a lease kept in the store:
+the alert and forensic history and its daily purge, the hourly seal, the
+control checks, the posture, cryptography and exposure readings, the peer
+lists pushed to agents, the upgrade watch, the scheduled summaries and hunts,
+and the notification rules with their mail. An agent stopped without
+authorisation is seen by every replica's pool and filed by the holder alone.
+However many replicas run, the history holds one row per alert and the chain
+one seal per period.
+
+The holder renews the lease every 10 seconds for a term of 30. When the
+database does not answer, the holder stops those jobs 5 seconds before its
+term would end, so they are stopped before another replica can take the
+lease; each new holder gets a token above every earlier one, and the seal and
+the control checks confirm that token with the store right before they land.
+A pod shutting down gives the lease up and the next one takes over within 10
+seconds; a pod that dies is replaced within 40. The alerts that arrive during
+a handover reach the live streams but not the history.
 
 ### A rollout across a restart
 
@@ -1091,7 +1123,7 @@ The server exposes a single Axum router with the following route layout:
 |---|---|---|
 | `GET /healthz` | none | Liveness probe - always 200. |
 | `GET /readyz` | none | Readiness probe - 200 while running, 503 after SIGTERM (30 s drain). |
-| `GET /.well-known/jwks.json` | none | JWKS endpoint (rate-limited 1 req/s/IP). |
+| `GET /.well-known/jwks.json` | none | JWKS endpoint (rate-limited 1 req/s per client address). |
 | `GET /auth/login` | none | OIDC PKCE redirect to IdP. |
 | `GET /auth/callback` | none | OIDC code exchange → session JWT cookie. |
 | `POST /auth/logout` | session | Clear session, redirect to IdP end-session. |
