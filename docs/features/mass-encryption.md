@@ -288,7 +288,15 @@ linked or written in a language that brings its own (Go, most Rust), calls
 none of these symbols. Such a run reaches a verdict on the other signals or
 not at all; this one is strong rather than decisive for that reason. A library
 in a container started after the agent is probed within thirty seconds of the
-first process that maps it. The program is `uprobe-crypto`; with it absent,
+first process that maps it. The host's library directories are read through
+the host's root as its first process sees it, `<procfs>/1/root`, with the
+procfs the deployment mounts (`/host/proc` in the compose file and the chart),
+so a containerised agent probes the host's copies and never its image's own;
+an agent installed from a package reads its own root as well, which is then
+the host's. Reaching another process's root, the host's first included, is
+governed by the ptrace access mode check
+([proc_pid_root(5)](https://man7.org/linux/man-pages/man5/proc_pid_root.5.html)):
+a library under a root the agent may not follow is not probed. The program is `uprobe-crypto`; with it absent,
 or with no library found to probe, every verdict names `crypto_rate` as
 unavailable and says why.
 

@@ -428,6 +428,20 @@ one your estate already trusts. Under the Kubernetes operator, name it in
 `bgpDaemon` on the agent resource and the operator runs it beside the agent
 (see the [operator page](../features/enterprise/kubernetes-operator.md#bgp-announcement)).
 
+In a container, the agent reaches BIRD through the directory holding both
+defaults, `/run/bird`:
+
+- **Compose**: `dist/compose.yaml` carries `/run/bird:/run/bird` commented out
+  on the `agent` service. Uncomment it and run BIRD on the host with
+  `-u 65534 -g 65534`, the agent's uid there, in a `/run/bird` owned by that
+  uid, so the agent may create its file beside the socket.
+- **Helm chart**: set `daemonset.bgpDaemon.repository` and `tag` to a BIRD 2
+  image. The pod then runs it as a sidecar on the base configuration above,
+  dropping to the agent's uid and sharing `/run/bird` with the agent through a
+  volume of the pod's own. The sidecar keeps `NET_ADMIN`, `NET_RAW` and
+  `NET_BROADCAST`, so the chart lists it among what a `baseline` or
+  `restricted` Pod Security Admission level forbids.
+
 The sessions are read through
 [`GET /api/v1/lb/vips/bgp`](../api-reference/rest-api.md#get-apiv1lbvipsbgp),
 `ebpfsentinel-agent lb bgp`, and the

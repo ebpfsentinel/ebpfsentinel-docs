@@ -188,7 +188,7 @@ container: a path that does not exist is a source that is not there.
 
 The agent refuses to start with a zero `cache_size` or `timeout_ms`.
 
-> Requires bind mounts when containerized: `-v /etc/pve/lxc:/etc/pve/lxc:ro` on a Proxmox node, `-v /var/lib/incus/unix.socket:/var/lib/incus/unix.socket:ro` on an Incus host
+> Requires bind mounts when containerized: `-v /etc/pve/lxc:/etc/pve/lxc:ro` on a Proxmox node, `-v /var/lib/incus/unix.socket:/var/lib/incus/unix.socket:ro` on an Incus host. The compose file carries these lines commented out on the `agent` service. The agent runs there as uid 65534 and reads what that uid, or a group named in `group_add`, may open; a record it may not open is read as absent.
 
 The Incus socket, like the Docker one, is the daemon's API: the agent issues
 GETs only, and the socket's ownership decides what it may do.
@@ -227,7 +227,7 @@ because libvirt writes a domain's status file after it made the device.
 | `guests.proxmox_dir` | string | `/etc/pve/qemu-server` | Directory holding the Proxmox VM configuration files; empty skips Proxmox |
 | `guests.libvirt_dir` | string | `/run/libvirt/qemu` | Directory holding libvirt's running-domain status files; empty skips libvirt |
 
-> Requires bind mounts when containerized: `-v /etc/pve/qemu-server:/etc/pve/qemu-server:ro` on a Proxmox node, `-v /run/libvirt/qemu:/run/libvirt/qemu:ro` on a libvirt host
+> Requires bind mounts when containerized: `-v /etc/pve/qemu-server:/etc/pve/qemu-server:ro` on a Proxmox node, `-v /run/libvirt/qemu:/run/libvirt/qemu:ro` on a libvirt host. The compose file carries these lines commented out on the `agent` service. The agent runs there as uid 65534 and reads what that uid, or a group named in `group_add`, may open; a record it may not open is read as absent.
 
 The list is read with
 [`ebpfsentinel-agent ebpf guests`](../cli-reference/index.md#ebpf) or
