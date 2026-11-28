@@ -77,6 +77,7 @@ Plaintext (one IOC per line), CSV (configurable column mapping), JSON (field nam
 ### How does hot reload work?
 
 Three methods:
+
 1. **SIGHUP**: `kill -HUP $(pidof ebpfsentinel-agent)`
 2. **File watcher**: the agent detects config file changes automatically
 3. **REST API**: `POST /api/v1/config/reload`
@@ -114,6 +115,7 @@ ebpfsentinel-agent --host 10.0.0.1 --port 8080 status
 ### Is eBPF safe?
 
 Yes. The kernel eBPF verifier validates all programs before loading:
+
 - All memory accesses are bounds-checked
 - Programs must provably terminate
 - Only approved helper functions are callable

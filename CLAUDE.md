@@ -36,6 +36,11 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:enterprise-tiers` | the tier in each `features/enterprise/` edition header and the overview's `Lowest tier` column, from the website's `licence.generated.ts`; every licensed page has an overview row |
 | `check:no-waf-claim`, `check:no-protection-claim` | the agent is never called a WAF, mass encryption is never sold as protection |
 | `check:no-typographic-dash` | none of the four typographic dashes in any tracked file |
+| `check:pinned-actions` | every third-party action a workflow names is pinned to a commit (`owner/repo@<sha> # vX.Y.Z`) |
+
+The `lint` job runs lychee, markdownlint-cli2 and cspell over the pages, configured in
+`.lychee.toml`, `.markdownlint-cli2.jsonc` and `cspell.json`; a word the tree uses and no
+dictionary knows goes in `cspell-words.txt`.
 
 `check:rest-routes`, `check:config-keys` and `check:feature-suites` are surface gates (meta `docs/COVERAGE.md`): what a page
 does not name carries a line in `scripts/rest-routes.toml` / `scripts/config-keys.toml` / `scripts/feature-suites.toml` (`suites`, `reason`

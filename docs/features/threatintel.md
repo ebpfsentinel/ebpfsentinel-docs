@@ -49,6 +49,7 @@ flowchart TD
 Feeds are fetched via HTTP/HTTPS on a configurable schedule (`refresh_interval_secs`). Each feed is independent - a failed fetch skips that feed without blocking others.
 
 The fetcher enforces:
+
 - **30-second timeout** per feed
 - **100 MiB response cap** (prevents memory exhaustion)
 - **Optional auth header** (e.g. `X-OTX-API-KEY: abc123`, `Authorization: Bearer ...`)
@@ -89,6 +90,7 @@ reaching or reached from `10.0.0.0/8` or `192.168.0.0/16` is matched by it
 Load it in `alert` mode first, or on interfaces carrying only internet traffic.
 
 Post-parse filters applied in order:
+
 1. **`min_confidence`** - reject IOCs below this threshold (0 = accept all)
 2. **`max_iocs`** - truncate if the feed returns too many entries (default: 500,000)
 
@@ -203,6 +205,7 @@ Threat intel match events feed into other engines, creating a **feedback loop**:
 #### DNS → Threat Intel (IP injection)
 
 When the DNS blocklist engine detects a blocked domain resolving to an IP, that IP is **automatically injected into the threat intel kernel tables**. This means:
+
 - A domain blocklist entry like `*.malware.com` translates into real-time IP-level blocking
 - IPs are managed with TTL awareness: injected when DNS resolves, removed when the DNS TTL expires (+grace period)
 - The injection target is configurable: `ThreatIntel` (default), `Firewall`, or `Ips`
@@ -210,6 +213,7 @@ When the DNS blocklist engine detects a blocked domain resolving to an IP, that 
 #### Threat Intel → Domain Reputation (scoring)
 
 CTI matches contribute a `CtiMatch` reputation factor with **weight 0.8** into the domain reputation engine:
+
 - Scoring uses probabilistic OR: `score = 1 - ∏(1 - weight_i)`
 - Exponential decay: half-life 24 hours
 - If effective score ≥ `auto_block_threshold` (default 0.8), the domain becomes an auto-block candidate

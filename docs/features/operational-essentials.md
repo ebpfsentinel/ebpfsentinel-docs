@@ -287,6 +287,7 @@ has to be one the classifier captures. Port 853 is folded into that set on its
 own whenever `l7` and `dns` are both enabled, since a TLS session to it is the
 whole of the DoT detection. DoH is decided on the SNI of an ordinary TLS
 session, so the port carrying it has to be listed in `l7.ports` (usually 443)
+
 - it is not folded in, because that would copy the payload of every TLS
 connection on the host.
 

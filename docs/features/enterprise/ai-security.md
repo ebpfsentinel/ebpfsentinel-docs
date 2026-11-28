@@ -124,6 +124,7 @@ enterprise:
 ```
 
 When a submitted event names an AI provider, the engine:
+
 1. Checks if the source IP is exempt
 2. In `allow_list` mode, checks if the provider is in the allowed list
 3. Generates an alert with MITRE ATT&CK mapping T1567.002 (Exfiltration to Cloud Storage)
@@ -183,6 +184,7 @@ until they were, a pattern written to block only ever monitored and one written
 as critical alerted as medium, with nothing said either way.
 
 When a pattern matches payload data in a submitted event:
+
 - An alert is generated with MITRE ATT&CK mapping T1048 (Exfiltration Over Alternative Protocol)
 - Metrics are recorded (`ai_dlp_scans`, `ai_dlp_matches`, `ai_dlp_blocks`)
 - In `block` mode, the connection result carries the verdict that the traffic should be blocked. The agent does not block it - see [What Reaches the Engine](#what-reaches-the-engine)
@@ -255,6 +257,7 @@ enterprise:
 ```
 
 Policy evaluation order:
+
 1. Bypass sources checked first (always returns `monitor`)
 2. Blocked resolver list checked (returns `block` if matched)
 3. Allowed resolver list checked (returns `monitor`, whatever the mode says)
@@ -338,6 +341,7 @@ POST /api/v1/enterprise/ai-security/events
 ```
 
 Request body:
+
 ```json
 {
   "domain": "api.openai.com",
@@ -355,6 +359,7 @@ Request body:
 ```
 
 Response:
+
 ```json
 {
   "shadow_ai_action": "block",
@@ -550,6 +555,7 @@ automated reaction can be configured on, and that is what makes the reaction
 fire.
 
 Status returns:
+
 ```json
 {
   "providers_loaded": 42,

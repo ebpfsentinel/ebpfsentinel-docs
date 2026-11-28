@@ -1,0 +1,28 @@
+# Links on the pages, local and remote. URLs inside code blocks are commands
+# and examples, not links, so they are not followed.
+
+# A page links an image as `/img/...`, which Docusaurus serves from `static/`.
+# The root has to be an absolute path, so CI passes it as `--root-dir`.
+
+# Remote sites answer bots slowly or with a rate limit; both are retried
+# rather than read as a dead link.
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+accept = ["100..=103", "200..=299", "429"]
+
+exclude_path = ["node_modules", "build", ".docusaurus"]
+
+exclude = [
+  # A route the site renders from the vendored OpenAPI document, not a file.
+  "^file://.*/api-reference/api-explorer/?$",
+  # Our own sites are not served yet; a page names them as they will be.
+  "^https://([a-z0-9-]+\\.)?ebpfsentinel\\.io",
+  # Hosts in examples: reserved names, the lab's addresses and loopback.
+  "^https?://([a-z0-9-]+\\.)*example(\\.com)?(:[0-9]+)?(/|$)",
+  "^https?://([a-z0-9-]+\\.)*internal(\\.[a-z]+)?(:[0-9]+)?(/|$)",
+  "^https?://localhost(:[0-9]+)?(/|$)",
+]
+
+# Private, link-local and loopback addresses are the reader's own hosts.
+exclude_all_private = true

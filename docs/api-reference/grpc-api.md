@@ -31,7 +31,7 @@ Real-time alert streaming service.
 rpc StreamAlerts(StreamAlertsRequest) returns (stream AlertEvent);
 ```
 
-`StreamAlerts`: Server-streaming RPC: client subscribes and receives alerts in real time.
+`StreamAlerts`: Server-streaming RPC: client subscribes and receives alerts in real time. A client that reads slower than alerts arrive misses the ones it fell behind on, and its stream ends with DATA_LOSS naming how many: subscribe again and backfill from GET /api/v1/alerts.
 
 ### StreamAlertsRequest
 

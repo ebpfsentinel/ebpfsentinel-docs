@@ -145,6 +145,7 @@ Example output:
 ```
 
 **Scoring formula** (0-10 scale):
+
 - **Alerts (0-3)**: weighted severity (critical=4, high=2, medium=1, low=0.25), normalized at 50 weighted points = 3.0
 - **DDoS (0-2)**: 2.0 if active attacks, 0.5 if >10 mitigated
 - **Blacklist (0-2)**: 0.5/1.0/2.0 based on count (1-4/5-19/20+)
@@ -1813,6 +1814,7 @@ ebpfsentinel-agent --host 10.0.0.4 firewall list
 The credential travels as `Authorization: Bearer`, and the agent accepts an
 API key, a JWT or an OIDC token in that header. See
 [Authentication](../configuration/auth.md).
+
 ## Enterprise Agent Commands
 
 > **Edition: Enterprise**

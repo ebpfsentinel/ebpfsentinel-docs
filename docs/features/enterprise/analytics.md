@@ -132,6 +132,7 @@ Statistical trend analysis using **Welford's online algorithm** for numerically 
 | `pct_change` | Percentage change from first to last data point |
 
 **Trend direction** is determined by comparing the first-half average to the second-half average:
+
 - \>10% increase → `increasing`
 - \>10% decrease → `decreasing`
 - Otherwise → `stable`
@@ -141,6 +142,7 @@ Statistical trend analysis using **Welford's online algorithm** for numerically 
 ### Automatic Report Generation
 
 A background flush loop runs continuously:
+
 - **Every 60 seconds** - flush in-memory accumulators to persistent storage
 - **Every 24 hours thereafter** - auto-generate a 7-day trend report and cache it
 

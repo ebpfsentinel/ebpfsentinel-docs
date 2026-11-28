@@ -2713,7 +2713,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 #### GET /api/v1/alerts/stream
 
 Server-Sent Events live alert feed. Each frame carries `id: <alert-id>`,
-`event: alert`, and `data: <json>` matching the [`Alert`](#) schema returned
+`event: alert`, and `data: <json>` matching the `Alert` schema returned
 by `GET /api/v1/alerts`. The connection emits a `:keepalive` comment every
 15 seconds so HTTP/1.1 intermediaries do not idle-close the stream.
 

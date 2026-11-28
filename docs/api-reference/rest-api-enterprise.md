@@ -737,7 +737,7 @@ and for the request and response bodies.
 Server-Sent Events live feed of aggregated alerts from federated clusters.
 Available on the management node only. Each frame carries
 `id: <event-id>`, `event: federated_alert`, and `data: <json>` matching the
-[`FederatedAlert`](#) schema returned by `GET /api/v1/federation/alerts`. The
+`FederatedAlert` schema returned by `GET /api/v1/federation/alerts`. The
 connection emits a `:keepalive` comment every 15 seconds.
 
 Server-side filters are applied to every alert before it is forwarded.

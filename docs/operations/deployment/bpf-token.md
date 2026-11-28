@@ -424,7 +424,7 @@ bpffs (`-v /sys/fs/bpf:/sys/fs/bpf` / a `hostPath` volume), or mount a tmpfs
 The container's AppArmor or seccomp profile is blocking the agent's mount and
 user-namespace setup. Run it unconfined - `--security-opt apparmor=unconfined
 --security-opt seccomp=unconfined` (Docker) or `appArmorProfile.type: Unconfined`
-+ `seccompProfile.type: Unconfined` (Kubernetes).
+with `seccompProfile.type: Unconfined` (Kubernetes).
 
 **The warden rejects the agent (`rejecting peer uid …`).**
 The uid the warden serves must be the one the agent presents over

@@ -202,17 +202,20 @@ its neighbours, described in the
 ## No Traffic Captured
 
 1. Verify the interface is correct and has traffic:
+
    ```bash
    tcpdump -i eth0 -c 10
    ```
 
 2. Check eBPF programs are loaded:
+
    ```bash
    sudo bpftool prog list
    curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/ebpf/status
    ```
 
 3. Check eBPF maps have data:
+
    ```bash
    sudo bpftool map list
    sudo bpftool map dump id <MAP_ID>
@@ -221,6 +224,7 @@ its neighbours, described in the
 ## IDS Not Generating Alerts
 
 1. Verify IDS is enabled and rules are loaded:
+
    ```bash
    ebpfsentinel-agent ids status
    ebpfsentinel-agent ids rules
@@ -229,6 +233,7 @@ its neighbours, described in the
 2. Check sampling. With `ids.sampling.mode` set to `random` or `hash`, only the `ids.sampling.rate` fraction (0.0 to 1.0) of events is evaluated; `country_based` uses `high_risk_rate` and `default_rate` (0.1 unless set). The default mode is `none`, which evaluates everything.
 
 3. Test a rule manually:
+
    ```bash
    # Send traffic matching a rule
    curl http://target-host/ -d "union select * from users"
@@ -239,11 +244,13 @@ its neighbours, described in the
 ## High CPU Usage
 
 1. Check processing latency:
+
    ```bash
    curl -s http://localhost:9090/metrics | grep -E 'packet_processing_duration|worker_processing_duration'
    ```
 
 2. Enable IDS sampling to reduce userspace load:
+
    ```yaml
    ids:
      sampling:
@@ -252,6 +259,7 @@ its neighbours, described in the
    ```
 
 3. Profile with perf:
+
    ```bash
    sudo perf top -p $(pidof ebpfsentinel-agent)
    ```
@@ -259,11 +267,13 @@ its neighbours, described in the
 ## High Memory Usage
 
 1. Check DNS cache size:
+
    ```bash
    ebpfsentinel-agent dns stats
    ```
 
 2. Reduce cache if needed:
+
    ```yaml
    dns:
      cache:
@@ -271,6 +281,7 @@ its neighbours, described in the
    ```
 
 3. Check IPS blacklist size:
+
    ```bash
    ebpfsentinel-agent ips blacklist
    ```
@@ -278,14 +289,17 @@ its neighbours, described in the
 ## Config Reload Fails
 
 1. Check the reload response. The endpoint validates the file on disk before applying it and answers 400 `INVALID_CONFIG` with the reason when it does not load:
+
    ```bash
    ebpfsentinel-agent config reload
    # or
    curl -v -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/config/reload
    ```
+
    With authentication on, the `viewer` role is refused with 403 `INSUFFICIENT_ROLE`.
 
 2. Check agent logs for validation errors:
+
    ```bash
    journalctl -u ebpfsentinel -f
    ```

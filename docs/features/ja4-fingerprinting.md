@@ -100,4 +100,3 @@ ebpfsentinel-agent fingerprints summary
 
 It prints the same four lines, persistence included, so a cache that fell back
 to memory because its store would not open is visible.
-

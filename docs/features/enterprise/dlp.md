@@ -11,12 +11,14 @@ Enterprise DLP extends the OSS DLP module with a high-performance Vectorscan sca
 Enterprise replaces the OSS regex-based scanner with [Vectorscan](https://github.com/VectorCamp/vectorscan) (Hyperscan-compatible), providing 10+ Gbps multi-pattern matching throughput.
 
 Key capabilities:
+
 - **Block mode scanning** - single contiguous buffer, all patterns in one pass
 - **Start-of-match reporting** - every pattern is compiled with SOM_LEFTMOST, so a match carries the offset it started at and not only where it ended
 - **Every match returned** - the scan does not stop on the first hit, so one buffer carrying two kinds of secret reports both, and the block decision is taken per match afterwards
 - **Scratch pooling** - zero-allocation scanning in steady state
 
 Architecture:
+
 ```
 HyperscanDlpEngine
   └── VectorscanScanner (DlpScanner trait)
@@ -94,6 +96,7 @@ enterprise:
 OSS is limited to the 17 built-in patterns (`dlp-pci-*`, `dlp-pii-*`, `dlp-cred-*`). Professional and above allow any pattern ID.
 
 **Validation at config load:**
+
 - Custom pattern IDs validated for uniqueness against each other; a custom ID colliding with a built-in is refused at startup, when the custom list is merged into the built-ins
 - Regex syntax validated via Vectorscan `expression_info` (catch errors before compilation)
 - Severity validated (low, medium, high, critical)
@@ -184,6 +187,7 @@ Domains and IPs can be exempted from inspection:
 ### Certificate Authority
 
 Dynamic per-SNI certificate generation:
+
 - Leaf certificates signed by the configured CA
 - Certificate chain: leaf + CA cert
 - Thread-safe cache per domain (generate once, reuse until it expires)
@@ -760,6 +764,7 @@ pattern configuration or the alert schema.
 ## Hot-Reload
 
 Pattern changes take effect without restarting the agent:
+
 - Add, remove, or modify patterns at runtime
 - Change global or per-pattern mode
 - Toggle individual patterns enabled/disabled
@@ -780,6 +785,7 @@ The active TLS probe endpoints documented under Admin API above sit on the same 
 ## Feature Gating
 
 Advanced DLP requires a valid license with the `advanced-dlp` feature, which every paid tier carries from Professional upwards. Without a license:
+
 - Custom pattern IDs are rejected
 - Block mode is rejected
 - TLS deep inspection is disabled

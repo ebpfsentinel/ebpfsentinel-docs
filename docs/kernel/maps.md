@@ -11,6 +11,7 @@ eBPF maps are the primary data structures shared between kernel programs and use
 **Kernel:** 3.19+ | **Used by:** xdp-firewall, xdp-ratelimit, xdp-loadbalancer, xdp-vip-announcer, tc-nat-ingress, tc-nat-egress, tc-ids, tc-qos, tc-threatintel
 
 General-purpose key/value hash table. Used for:
+
 - Firewall IP set aliases (`FW_IPSET_V4`) and the exact-match rule indexes (`FW_HASH_PORT`, `FW_HASH_5TUPLE`)
 - Zones (`ZONE_MAP`, `ZONE_POLICY_MAP`, `ZONE_DEFAULT_POLICY`) and per-source state counters (`CT_SRC_COUNTERS`)
 - IDS patterns (`IDS_PATTERNS`, `IDS_SRC_PATTERNS`) and L7 ports

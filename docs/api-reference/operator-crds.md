@@ -58,7 +58,7 @@ one level at a time, for example `kubectl explain firewallpolicy.spec.rules`.
 | [TLSIntelligence](#tlsintelligence) | `ebpfsentinel.io/v1` | `tlsi` | Namespaced | `tls-intelligence`, Enterprise |
 | [ZonePolicy](#zonepolicy) | `ebpfsentinel.io/v1` | `zp` | Namespaced |  |
 
-### AirGapBundle
+## AirGapBundle
 
 `ebpfsentinel.io/v1`, plural `airgapbundles`, namespaced.
 
@@ -74,7 +74,7 @@ Enterprise kind, reconciled only when the licence carries `air-gap`, which is so
 | `maxAgeDays` | integer | `7` | Age above which a bundle is refused rather than imported. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### AISecurityPolicy
+## AISecurityPolicy
 
 `ebpfsentinel.io/v1`, plural `aisecuritypolicies`, namespaced.
 
@@ -93,7 +93,7 @@ Enterprise kind, reconciled only when the licence carries `ai-llm-security`, whi
 | `shadowAi` | object |  | What happens to traffic reaching a provider nobody sanctioned. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### AlertPolicy
+## AlertPolicy
 
 `ebpfsentinel.io/v1`, plural `alertpolicies`, namespaced.
 
@@ -110,7 +110,7 @@ Enterprise kind, reconciled only when the licence carries `ai-llm-security`, whi
 | `throttleMax` | integer | `100` | Alerts allowed through per throttle window. Past it the agent keeps counting and stops sending. |
 | `throttleWindowSecs` | integer | `300` | Length of the window the throttle counts over, in seconds. |
 
-### AliasSet
+## AliasSet
 
 `ebpfsentinel.io/v1`, plural `aliassets`, namespaced.
 
@@ -121,7 +121,7 @@ Enterprise kind, reconciled only when the licence carries `ai-llm-security`, whi
 | `aliases` | array of object | `[]` | The aliases. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### AnalyticsConfig
+## AnalyticsConfig
 
 `ebpfsentinel.io/v1`, plural `analyticsconfigs`, namespaced.
 
@@ -136,7 +136,7 @@ Enterprise kind, reconciled only when the licence carries `advanced-analytics`, 
 | `retentionDays` | integer | `30` | Days of history kept before a rollup is dropped. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### BehavioralDetection
+## BehavioralDetection
 
 `ebpfsentinel.io/v1`, plural `behavioraldetections`, namespaced.
 
@@ -151,7 +151,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `tlsClustering` | object | `{"batchSize":32,"enabled":false,"k":50,"outlierThreshold":8}` | Grouping TLS fingerprints so the ones far from every centroid stand out. |
 
-### ComplianceReport
+## ComplianceReport
 
 `ebpfsentinel.io/v1`, plural `compliancereports`, namespaced.
 
@@ -168,7 +168,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `schedule` | object |  | Automatic generation and delivery. Unset generates on request only. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### ConnectionTrackingConfig
+## ConnectionTrackingConfig
 
 `ebpfsentinel.io/v1`, plural `connectiontrackingconfigs`, namespaced.
 
@@ -187,7 +187,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `rstThreshold` | integer |  | No longer read: see `halfOpenThreshold`. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### DDoSProtection
+## DDoSProtection
 
 `ebpfsentinel.io/v1`, plural `ddosprotections`, namespaced.
 
@@ -204,11 +204,11 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `synProtection` | object | `{"enabled":true,"thresholdMode":true,"thresholdPps":10000}` | SYN flood protection. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### DLPPolicy
+## DLPPolicy
 
 `ebpfsentinel.io/v1`, plural `dlppolicies`, namespaced.
 
-`DLPPolicy` declares the data-loss-prevention pattern set the agent matches against payloads reassembled from cleartext and from the TLS libraries it hooks. The pattern set and the engine mode are open-source. The extended TLS hooking, the inspection proxy and the deep-inspection overrides are enterprise and are only present when the operator is built with the `enterprise` feature.
+`DLPPolicy` declares the data-loss-prevention pattern set the agent matches against payloads reassembled from cleartext and from the TLS libraries it hooks. The pattern set and the engine mode are open-source. The inspection proxy and the deep-inspection overrides are read under a licence carrying `advanced-dlp`, the extended TLS hooking under one carrying `advanced-dlp` and `tls-intelligence`. Without them the operator leaves the block out of the configuration the agents run and says so on a `Licensed` condition with reason `NotLicensed`.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -222,7 +222,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `tlsProxy` | object |  | TLS inspection proxy, terminating and re-originating TLS so the cleartext can be scanned. |
 
-### DNSPolicy
+## DNSPolicy
 
 `ebpfsentinel.io/v1`, plural `dnspolicies`, namespaced.
 
@@ -237,7 +237,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `reputation` | object | `{"autoBlockEnabled":false,"autoBlockThreshold":0.8,"autoBlockTtlSecs":3600,"decayHalfLifeHours":24,"enabled":false,"highRiskCountries":[],"maxTrackedDomains":50000}` | Reputation scoring for domains no list names. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### EbpfSentinelAgent
+## EbpfSentinelAgent
 
 `ebpfsentinel.io/v1`, plural `ebpfsentinelagents`, namespaced.
 
@@ -271,7 +271,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `wardenImage` | object | `{"repository":"ghcr.io/ebpfsentinel/ebpfsentinel-warden","tag":"latest"}` | The warden broker's image. The agent loads eBPF exclusively through a BPF token, which is created against a bpffs only a privileged process can delegate, so every agent pod runs the warden beside it as a native sidecar. It is a separate image from the agent's, and a separate field so an estate mirroring one registry can mirror both. |
 | `xdpMode` | string | `"auto"` | XDP attachment mode. One of `auto`, `native`, `generic`, `offloaded`. |
 
-### EnterpriseSettings
+## EnterpriseSettings
 
 `ebpfsentinel.io/v1`, plural `enterprisesettings`, namespaced.
 
@@ -297,7 +297,7 @@ Enterprise kind gated on no licence feature, since it is where the licence is na
 | `tamperProtection` | object |  | Who may stop a protected agent. Absent leaves the agents unprotected. Needs `tamper-protection` on the licence and the BPF LSM at boot. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### FederationPolicy
+## FederationPolicy
 
 `ebpfsentinel.io/v1`, plural `federationpolicies`, namespaced.
 
@@ -321,7 +321,7 @@ Enterprise kind, reconciled only when the licence carries `multi-cluster`, which
 | `offlineThresholdSecs` | integer | `180` | Silence after which a member is reported offline. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### FirewallPolicy
+## FirewallPolicy
 
 `ebpfsentinel.io/v1`, plural `firewallpolicies`, namespaced.
 
@@ -342,7 +342,7 @@ Enterprise kind, reconciled only when the licence carries `multi-cluster`, which
 | `tier` | string |  | The enterprise firewall tier `rules` belong to, one of the names `EnterpriseSettings.firewallTiers` declares. Unset, or `default`, the rules join the node's own list. The tier `provider` is the service provider's: a resource in a namespace a `TenantPolicy` maps is refused when it names it, and only the provider's role may change its rules on the agent. At most 63 characters. |
 | `workloadDns` | object |  | Who a DNS answer is believed from when a rule names its destination by name under `rules[].workload.fqdn`, and how long past the record's TTL the address stays open. Required as soon as one rule names a destination by name. |
 
-### FleetConfig
+## FleetConfig
 
 `ebpfsentinel.io/v1`, plural `fleetconfigs`, namespaced.
 
@@ -356,7 +356,7 @@ Enterprise kind, reconciled only when the licence carries `fleet-management`, wh
 | `enabled` | boolean | `false` |  |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### ForensicsPolicy
+## ForensicsPolicy
 
 `ebpfsentinel.io/v1`, plural `forensicspolicies`, namespaced.
 
@@ -374,7 +374,7 @@ Enterprise kind, reconciled only when the licence carries `network-forensics`, w
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `trigger` | object | `{"components":["ids","ips","dlp","threatintel"],"minSeverity":"high"}` | What causes the buffer to be preserved. |
 
-### GeoIPConfig
+## GeoIPConfig
 
 `ebpfsentinel.io/v1`, plural `geoipconfigs`, namespaced.
 
@@ -388,7 +388,7 @@ Enterprise kind, reconciled only when the licence carries `network-forensics`, w
 | `source` | object, required |  | Where the databases come from. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### HACluster
+## HACluster
 
 `ebpfsentinel.io/v1`, plural `haclusters`, namespaced.
 
@@ -416,7 +416,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `tls` | object |  | Mutual TLS on the peer link. The agent refuses an enabled cluster without it unless `insecurePlaintext` is set. |
 
-### IDSPolicy
+## IDSPolicy
 
 `ebpfsentinel.io/v1`, plural `idspolicies`, namespaced.
 
@@ -432,7 +432,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `suricata` | object |  | Suricata rulesets the agent compiles into detection rules at load, beside the rules above. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### InterfaceGroup
+## InterfaceGroup
 
 `ebpfsentinel.io/v1`, plural `interfacegroups`, namespaced.
 
@@ -443,7 +443,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `groups` | array of object | `[]` | The groups. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### IPSPolicy
+## IPSPolicy
 
 `ebpfsentinel.io/v1`, plural `ipspolicies`, namespaced.
 
@@ -463,7 +463,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `whitelist` | array of string | `[]` | Addresses and CIDRs never blacklisted. |
 | `whitelistAliases` | array of string | `[]` | `AliasSet` entries whose members are never blacklisted. |
 
-### L7FirewallPolicy
+## L7FirewallPolicy
 
 `ebpfsentinel.io/v1`, plural `l7firewallpolicies`, namespaced.
 
@@ -478,7 +478,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `rules` | array of object | `[]` | Layer-7 rules. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### LoadBalancerConfig
+## LoadBalancerConfig
 
 `ebpfsentinel.io/v1`, plural `loadbalancerconfigs`, namespaced.
 
@@ -495,7 +495,7 @@ Enterprise kind, reconciled only when the licence carries `high-availability`, w
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `vipAnnounce` | object |  | Optional L2 VIP announce policy. Omit or set role to `disabled` when not running L2 DSR / VIP failover. |
 
-### MLDetection
+## MLDetection
 
 `ebpfsentinel.io/v1`, plural `mldetections`, namespaced.
 
@@ -516,7 +516,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `timeWindows` | array of integer | `[60,300,900]` | Feature aggregation windows, in seconds: any of 60, 300 and 900, the windows the detectors aggregate over. The agent refuses any other. |
 
-### NATPolicy
+## NATPolicy
 
 `ebpfsentinel.io/v1`, plural `natpolicies`, namespaced.
 
@@ -531,7 +531,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `snatRules` | array of object | `[]` | Source NAT rules, applied on egress. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### PacketCapture
+## PacketCapture
 
 `ebpfsentinel.io/v1`, plural `packetcaptures`, namespaced.
 
@@ -543,7 +543,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `manual` | object |  | Start a capture on every agent the target selects, once per node for each generation of this resource: editing the resource starts the next one, a pod that restarts does not. What each node started is listed under `status.captures`, and the files are read and stopped from the console or with `ebpfsentinel-agent capture`. Leave it out to configure only the automatic side. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### QoSPolicy
+## QoSPolicy
 
 `ebpfsentinel.io/v1`, plural `qospolicies`, namespaced.
 
@@ -558,7 +558,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `queues` | array of object | `[]` | Queues, each attached to a pipe. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### RateLimitPolicy
+## RateLimitPolicy
 
 `ebpfsentinel.io/v1`, plural `ratelimitpolicies`, namespaced.
 
@@ -575,7 +575,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `rules` | array of object | `[]` | Explicit per-source rules. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### RBACConfig
+## RBACConfig
 
 `ebpfsentinel.io/v1`, plural `rbacconfigs`, namespaced.
 
@@ -589,7 +589,7 @@ Enterprise kind, reconciled only when the licence carries `advanced-rbac`, which
 | `enabled` | boolean | `false` |  |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### ResponsePolicy
+## ResponsePolicy
 
 `ebpfsentinel.io/v1`, plural `responsepolicies`, namespaced.
 
@@ -601,7 +601,7 @@ Enterprise kind, reconciled only when the licence carries `advanced-rbac`, which
 | `policies` | array of object | `[]` | The policies. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### RoutingPolicy
+## RoutingPolicy
 
 `ebpfsentinel.io/v1`, plural `routingpolicies`, namespaced.
 
@@ -613,7 +613,7 @@ Enterprise kind, reconciled only when the licence carries `advanced-rbac`, which
 | `gateways` | array of object | `[]` | Upstream gateways. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### SIEMExport
+## SIEMExport
 
 `ebpfsentinel.io/v1`, plural `siemexports`, namespaced.
 
@@ -632,7 +632,7 @@ Enterprise kind, reconciled only when the licence carries `siem-integration`, wh
 | `resetTimeoutMs` | integer | `30000` | How long an open circuit stays open before a probe is retried. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
-### TenantPolicy
+## TenantPolicy
 
 `ebpfsentinel.io/v1`, plural `tenantpolicies`, namespaced.
 
@@ -654,7 +654,7 @@ Enterprise kind, reconciled only when the licence carries `multi-tenancy`, which
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `vlans` | array of integer | `[]` | VLAN identifiers belonging to this tenant. |
 
-### ThreatIntelFeed
+## ThreatIntelFeed
 
 `ebpfsentinel.io/v1`, plural `threatintelfeeds`, namespaced.
 
@@ -675,7 +675,7 @@ Enterprise kind, reconciled only when the licence carries `multi-tenancy`, which
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `url` | string, required |  | Where the feed is fetched from. |
 
-### TLSIntelligence
+## TLSIntelligence
 
 `ebpfsentinel.io/v1`, plural `tlsintelligences`, namespaced.
 
@@ -696,7 +696,7 @@ Enterprise kind, reconciled only when the licence carries `tls-intelligence`, wh
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `threatDb` | object |  | Fingerprints known to belong to a tool rather than a browser. |
 
-### ZonePolicy
+## ZonePolicy
 
 `ebpfsentinel.io/v1`, plural `zonepolicies`, namespaced.
 

@@ -1,0 +1,23 @@
+{
+  // Rules held on every page. The ones turned off are layout choices this
+  // tree makes on purpose, not lapses.
+  "config": {
+    "default": true,
+    // Prose is wrapped by the reader's window, and tables and commands cannot be.
+    "MD013": false,
+    // Tables are aligned by the renderer; padding them by hand is churn.
+    "MD060": false,
+    // Docusaurus pages carry admonitions, tabs and inline HTML by design.
+    "MD033": false,
+    // A heading repeats under different parents (each feature has its "Configuration").
+    "MD024": { "siblings_only": true },
+    // The page title comes from front matter, so a page may open with its own heading.
+    "MD025": { "front_matter_title": "" },
+    // Terminal output, tree listings and diagrams are fenced without a language.
+    "MD040": false,
+    // A code span quoting what the kernel or the agent prints keeps its leading space.
+    "MD038": false
+  },
+  "globs": ["docs/**/*.md", "docs/**/*.mdx", "README.md"],
+  "ignores": ["node_modules/**", "build/**", ".docusaurus/**"]
+}

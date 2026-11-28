@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out the documentation
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           path: ebpfsentinel-docs
 
@@ -29,7 +29,7 @@ jobs:
       # directly rather than vendoring a copy that would need its own drift
       # check.
       - name: Check out the agent
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ebpfsentinel/ebpfsentinel
           path: ebpfsentinel
@@ -43,7 +43,7 @@ jobs:
       # a default changed there fails the change that caused it rather than the
       # next documentation branch anybody opens.
       - name: Check out the enterprise agent
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ebpfsentinel/ebpfsentinel-enterprise
           path: ebpfsentinel-enterprise
@@ -53,7 +53,7 @@ jobs:
       # pinned versions, what each one stands up and what none of them does.
       # The operator is private like the enterprise agent.
       - name: Check out the operator
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ebpfsentinel/ebpfsentinel-operator
           path: ebpfsentinel-operator
@@ -64,7 +64,7 @@ jobs:
       # the licensed pages name the tier the website's price table sells each
       # licence feature from. The website is private like the enterprise agent.
       - name: Check out the website
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ebpfsentinel/ebpfsentinel-website
           path: ebpfsentinel-website
@@ -79,7 +79,7 @@ jobs:
       # to find the test files those pages name: a reading the front computes
       # and no back end holds is driven beside the front file performing it.
       - name: Check out the console
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ebpfsentinel/ebpfsentinel-dashboard
           path: ebpfsentinel-dashboard
@@ -89,7 +89,7 @@ jobs:
             web/src
           sparse-checkout-cone-mode: true
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
@@ -249,14 +249,50 @@ jobs:
         working-directory: ebpfsentinel-docs
         run: npm run check:enterprise-tiers
 
+  # Links, Markdown shape and spelling, each from its own configuration at the
+  # tree root: `.lychee.toml`, `.markdownlint-cli2.jsonc` and `cspell.json`
+  # with the tree's own words in `cspell-words.txt`. URLs and words inside code
+  # are commands and identifiers, not prose, and are left alone.
+  lint:
+    name: links, markdown and spelling
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Check the links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --config .lychee.toml
+            --root-dir ${{ github.workspace }}/static
+            --no-progress
+            'docs/**/*.md' 'docs/**/*.mdx' README.md
+          fail: true
+
+      - name: Check the Markdown
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          config: .markdownlint-cli2.jsonc
+
+      - name: Check the spelling
+        uses: streetsidesoftware/cspell-action@ce1816e4ce36532956ac6e983737392774b6e169 # v9.2.0
+        with:
+          config: cspell.json
+          files: |
+            docs/**/*.md
+            docs/**/*.mdx
+            README.md
+          incremental_files_only: false
+
   build:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -285,6 +321,10 @@ jobs:
       # a verdict edited on one alone tells a reader two different things.
       - name: Check that both kernel matrices agree
         run: npm run check:kernel-matrices
+
+      # A tag can be moved under a workflow that names it; a commit cannot.
+      - name: Check that every third-party action is pinned to a commit
+        run: npm run check:pinned-actions
 
       - run: npm ci
 

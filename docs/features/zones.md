@@ -131,6 +131,7 @@ with `action` being `passed` or `dropped`, counted against the zone the packet
 explicit firewall rule matched is counted by the firewall and never reaches
 these counters, so they measure the posture rather than the interface's total
 traffic. Traffic on interfaces no zone claims is counted under `zone="unzoned"`
+
 - a non-zero value there is traffic that escaped the segmentation entirely.
 
 Two gauges sit beside them, both labelled by zone: `ebpfsentinel_zone_interfaces`

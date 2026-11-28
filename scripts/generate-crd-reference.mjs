@@ -411,7 +411,7 @@ function render(kinds, notes) {
   }
   for (const kind of kinds) {
     out.push('');
-    out.push(`### ${kind.kind}`);
+    out.push(`## ${kind.kind}`);
     out.push('');
     out.push(`${code(kind.apiVersion)}, plural ${code(kind.plural)}, ${kind.scope.toLowerCase()}.`);
     const note = notes.get(kind.kind);

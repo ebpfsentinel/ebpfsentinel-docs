@@ -5,12 +5,14 @@
 1. Create a feature branch from `main`
 2. Make your changes following the patterns below
 3. Ensure all checks pass locally:
+
    ```bash
    cargo fmt --check
    cargo clippy -- -D warnings
    cargo test
    cargo deny check
    ```
+
 4. Write or update tests for your changes
 5. Open a PR targeting `main`
 6. CI must pass (format, lint, test, audit)
@@ -35,6 +37,7 @@ cargo clippy -- -D warnings
 ```
 
 Lint configuration is in `Cargo.toml` under `[workspace.lints.clippy]`:
+
 - `all = deny` (baseline)
 - `pedantic = warn` (stricter checks)
 - A few targeted allows (`module_name_repetitions`, `must_use_candidate`, etc.)
@@ -48,6 +51,7 @@ cargo deny check
 ```
 
 Policy (`deny.toml`):
+
 - 13 approved licenses
 - Yanked crates denied
 - Unknown registries and git sources denied

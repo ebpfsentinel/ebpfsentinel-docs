@@ -385,6 +385,7 @@ interface_groups:
 ```
 
 **What NOT to do**:
+
 - Do not list both a bond master and its members (`[bond0, eth0, eth1]`) - traffic would be processed twice.
 - Do not list VLAN sub-interfaces (`eth0.100`) - attach to the parent (`eth0`) and use `vlan_id` in rules.
 

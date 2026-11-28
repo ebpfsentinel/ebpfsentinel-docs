@@ -114,6 +114,7 @@ When a rule has `action: reject`, the firewall returns a sentinel value (`0xFF`)
 The reject program reads packet context from the shared `PKT_CTX` PerCpuArray map (populated by `process_firewall_v4/v6`), rebuilds the packet at constant offsets (stripping any VLAN tags), and transmits via `XDP_TX`. If the reject program is not loaded, the tail-call silently fails and the packet is dropped (`XDP_DROP`).
 
 Verifier-safe patterns used:
+
 - `copy_mac_asm!` for MAC address swaps (prevents LLVM memcpy outlining)
 - `barrier()` after `bpf_xdp_adjust_tail` (prevents pointer hoisting)
 - Constant write offsets (14/34/54) for verifier-provable packet writes
@@ -269,6 +270,7 @@ Lightweight kernel netfilter conntrack probe. Parses L3/L4 headers (IPv4/IPv6, T
 | Offset resolution | `CT_NF_CONN_OFFSETS` Array map populated at startup from vmlinux BTF |
 
 Key design decisions:
+
 - **Kernel netfilter is the sole CT engine** - no shadow `CT_TABLE_V4/V6` maps, no BPF-side TCP state machine. Kernel manages timeouts, state transitions, and eviction.
 - **Runtime BTF offsets**: `nf_conn` field offsets are resolved at agent startup by reading `/sys/kernel/btf/vmlinux` directly and pushed to the `CT_NF_CONN_OFFSETS` map. This bypasses aya's lack of CO-RE support.
 - **Userspace coherence**: `/proc/net/nf_conntrack` parsing provides a userspace view of kernel CT state for the REST API and SSE event stream.
@@ -385,6 +387,7 @@ Separate V6 maps for IPv6 IOC lookups. Same RingBuf backpressure pattern as tc-i
 **Hook:** [TC classifier](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_SCHED_CLS/) (ingress) | **Path:** `crates/ebpf-programs/tc-dns/`
 
 Passive DNS capture:
+
 - Identifies UDP and TCP port 53 traffic (queries and responses)
 - Reads the DNS payload, up to 512 bytes, with `bpf_skb_load_bytes`, which reads across SKB fragments without linearizing; the length is the full SKB length (`ctx.len()`) minus the DNS offset
 - Tiered events: up to 128 bytes of payload in a small record, more in the 512-byte one

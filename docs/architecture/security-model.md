@@ -34,6 +34,7 @@ cargo audit         # Vulnerability scanning
 ```
 
 `deny.toml` policy:
+
 - 12 approved dependency licenses (MIT, Apache-2.0, Apache-2.0 WITH LLVM-exception, AGPL-3.0-only, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, Zlib, CC0-1.0, CDLA-Permissive-2.0, Unicode-3.0). OpenSSL is not on the list: nothing in the tree carries it, so a dependency that drags it in fails the check
 - Yanked crates denied
 - Unknown registries and git sources denied

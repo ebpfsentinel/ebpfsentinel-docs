@@ -31,6 +31,7 @@
     "check:no-waf-claim": "node scripts/check-no-waf-claim.mjs",
     "check:no-protection-claim": "node scripts/check-no-protection-claim.mjs",
     "check:kernel-matrices": "node scripts/check-kernel-matrices.mjs",
+    "check:pinned-actions": "node scripts/check-pinned-actions.mjs",
     "generate:mitre-coverage": "node scripts/generate-mitre-coverage.mjs",
     "check:mitre-coverage": "node scripts/generate-mitre-coverage.mjs --check",
     "generate:suricata-keywords": "node scripts/generate-suricata-keywords.mjs",

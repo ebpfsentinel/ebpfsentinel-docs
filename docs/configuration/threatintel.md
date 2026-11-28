@@ -118,6 +118,7 @@ dst_ip,port,malware,confidence
 ```
 
 With config:
+
 ```yaml
 format: csv
 ip_field: dst_ip
@@ -138,6 +139,7 @@ Expects a top-level JSON array. Each element is an object with fields matching t
 ```
 
 With config:
+
 ```yaml
 format: json
 ip_field: indicator

@@ -4,7 +4,7 @@ eBPFsentinel is configured via a single YAML file. Only `agent.interfaces` is re
 
 ## Configuration Precedence
 
-**CLI flags > Environment variables > YAML file > Defaults**
+Highest first: **CLI flags > Environment variables > YAML file > Defaults**
 
 ## File Location
 

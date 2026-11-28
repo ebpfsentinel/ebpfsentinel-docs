@@ -16,6 +16,7 @@ Two kinds of key exist, and they differ in one field:
 ## License Key Format
 
 **The format (Ed25519 + ML-DSA-65):**
+
 - **Line 1:** Base64-encoded JSON payload (`LicenseInfo`)
 - **Line 2:** Base64-encoded Ed25519 signature
 - **Line 3:** Base64-encoded ML-DSA-65 signature
@@ -220,7 +221,6 @@ none, which is every key the portal issues, is accepted on any machine.
 
 These are the customer's tools. They take published public keys and never a
 signing key, so they can be run anywhere a key or a bundle is received.
-
 
 ### Inspect License
 

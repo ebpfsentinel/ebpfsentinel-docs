@@ -45,6 +45,7 @@ docker build -t ebpfsentinel .
 ```
 
 The `Dockerfile` uses a multi-stage build:
+
 1. Stage 1: Build eBPF programs (nightly toolchain)
 2. Stage 2: Build userspace agent (stable toolchain)
 3. Stage 3: Minimal runtime image

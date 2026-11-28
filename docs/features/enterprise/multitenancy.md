@@ -204,6 +204,7 @@ They enforce it differently, because their maps are shaped differently:
 | Firewall / NAT | `tenant_id` on `FirewallRuleEntry` and `NatRuleEntry` | Same skip on mismatch, in the linear rule scan of `xdp-firewall`, `tc-nat-ingress` and `tc-nat-egress` |
 
 Skip logic, for the scanned structures:
+
 ```
 if rule.tenant_id != 0 && rule.tenant_id != packet_tenant_id {
     skip rule  // tenant mismatch
@@ -222,14 +223,16 @@ Configure it with the `tenant_id` key on an
 the rule global, which is the only behaviour a standalone agent produces: with
 no tenant attribution configured every packet resolves to tenant `0`.
 
-!!! note "A tenant-scoped firewall rule leaves the fast path"
+:::note[A tenant-scoped firewall rule leaves the fast path]
 
-    `xdp-firewall` answers exact-tuple rules from hash maps before it reaches the
-    linear scan, and those keys carry the tuple and nothing else. A rule with a
-    non-zero `tenant_id` is therefore kept out of the hash maps and evaluated in
-    the scan, exactly as a rule restricted to an interface group already is.
-    NPTv6 is the one translation that stays global: its prefix rewrite is
-    stateless and carries no tenant.
+`xdp-firewall` answers exact-tuple rules from hash maps before it reaches the
+linear scan, and those keys carry the tuple and nothing else. A rule with a
+non-zero `tenant_id` is therefore kept out of the hash maps and evaluated in
+the scan, exactly as a rule restricted to an interface group already is.
+NPTv6 is the one translation that stays global: its prefix rewrite is
+stateless and carries no tenant.
+
+:::
 
 ## Resource Quotas
 
@@ -581,6 +584,7 @@ enterprise:
 ```
 
 All fields are optional:
+
 - `name` defaults to `id` if omitted
 - `interfaces`, `subnets`, `vlans`, `namespaces` default to empty
 - `quotas` fields use defaults when omitted

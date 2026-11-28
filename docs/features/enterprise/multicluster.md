@@ -60,6 +60,7 @@ registers nothing. Point it at a Service or load balancer address of your own
 that reaches the members' enterprise port.
 
 Validation:
+
 - Name and endpoint must be non-empty
 - No duplicate endpoints across registered clusters
 - Cluster assigned a UUIDv7 ID, status set to `Online`

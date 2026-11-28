@@ -1224,6 +1224,7 @@ curl -H "X-API-Key: $EBPFSENTINEL_API_KEY" \
 ### Kubernetes Operator
 
 A controller watching `EBPFSentinelAgent` CRDs uses the three routes as:
+
 1. `/api/v1/agent/register` on pod creation, storing the returned token in a `Secret`
 2. `/api/v1/agent/heartbeat` on a timer, reading that token back. Not a liveness probe: a probe carries no request body, so it can present no token and would be refused
 3. `/api/v1/agent/config/version` to detect config drift and trigger rolling updates

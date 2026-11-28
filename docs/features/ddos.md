@@ -63,6 +63,7 @@ stateDiagram-v2
 ```
 
 **Mitigation Actions:**
+
 - **Alert** - log the attack, no enforcement
 - **Throttle** - reduce traffic rate from the source
 - **Block** - drop all traffic from the source for `auto_block_duration_secs`
@@ -95,6 +96,7 @@ loaded (`MAX_DDOS_POLICIES` in `crates/infrastructure/src/config/ddos.rs`). A
 101st policy fails the load; the engine itself counts no policies.
 
 **Engine limits:**
+
 - Maximum 64 concurrent active attacks. A flood detected while 64 are already
   tracked raises no new attack until one expires.
 - Maximum 100 attack history entries, oldest evicted first.

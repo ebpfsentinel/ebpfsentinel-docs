@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en,en-GB",
+  "files": ["docs/**/*.md", "docs/**/*.mdx", "README.md"],
+  "ignorePaths": ["node_modules/**", "build/**", ".docusaurus/**"],
+  "dictionaryDefinitions": [
+    {
+      "name": "ebpfsentinel-docs",
+      "path": "./cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["ebpfsentinel-docs", "softwareTerms", "companies", "misc", "fullstack"],
+  "patterns": [
+    { "name": "fenced-code", "pattern": "/^(`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?^\\1\\s*$/gm" },
+    { "name": "inline-code", "pattern": "/`[^`\\n]*`/g" },
+    { "name": "link-target", "pattern": "/\\]\\([^)]*\\)/g" },
+    { "name": "html-tag", "pattern": "/<[^>]+>/g" }
+  ],
+  "ignoreRegExpList": ["fenced-code", "inline-code", "link-target", "html-tag", "Urls", "Email", "SHA", "UUID"]
+}
