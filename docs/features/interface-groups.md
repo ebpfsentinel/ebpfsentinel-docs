@@ -115,6 +115,8 @@ Interface groups are enforced in 6 eBPF programs:
 | IDS | `tc-ids` | `group_mask` on IDS rules |
 | QoS | `tc-qos` | `group_mask` on pipe/classifier entries |
 
+Each row is checked on a running agent watching two links, one per group: for every program, a rule scoped to the group that holds the traffic's link acts on it and a twin scoped to the other group leaves it alone. The firewall refuses or answers, the IDS rule alerts or stays quiet, the redirect moves the port or not, the source translation rewrites the source or not, the QoS classifier sends the port into a pipe that loses every packet or not, and the rate limit drops a flood or passes it whole (integration suite `143-interface-groups`).
+
 Programs without interface group support (tc-conntrack, tc-scrub, tc-threatintel, tc-dns, xdp-loadbalancer, uprobe-dlp) process all traffic unconditionally.
 
 ## REST API

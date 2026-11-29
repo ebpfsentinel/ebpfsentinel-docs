@@ -6,7 +6,7 @@
 
 The audit trail records two different things, in two stores, read through two routes.
 
-The **log** records every security decision an engine takes - a packet passed, dropped, alerted on or rate-limited - alongside configuration reloads and response actions. The **rule history** records every change to a rule, with the acting user and before/after snapshots. Both are stored locally, queryable via the REST API and the CLI, and bounded by the same retention policy.
+The **log** records every security decision an engine takes - a packet passed, dropped, alerted on or rate-limited - alongside configuration reloads and response actions. The **rule history** records every change to a rule, with the channel it came through and the rule as it was before and after. Both are stored locally, queryable via the REST API and the CLI, and bounded by the same retention policy.
 
 ## How It Works
 
@@ -38,13 +38,17 @@ Each change to a rule becomes one version in that rule's history:
   "timestamp_ns": 1771495200000000000,
   "component": "firewall",
   "action": "rule_updated",
-  "actor": "admin",
-  "before": "{\"id\":\"allow-web\",\"priority\":10,\"action\":\"allow\",\"dst_port\":\"80\"}",
-  "after": "{\"id\":\"allow-web\",\"priority\":10,\"action\":\"allow\",\"dst_port\":\"80-443\"}"
+  "actor": "config_reload",
+  "before": "{\"id\":\"allow-web\",\"priority\":10,\"action\":\"allow\",\"dst_port\":{\"start\":80,\"end\":80}}",
+  "after": "{\"id\":\"allow-web\",\"priority\":10,\"action\":\"allow\",\"dst_port\":{\"start\":80,\"end\":443}}"
 }
 ```
 
-The snapshots are strings: the audit store keeps the rule exactly as it was serialised rather than re-parsing a shape that may since have changed.
+The snapshots are strings: the audit store keeps the rule exactly as it was serialised rather than re-parsing a shape that may since have changed. They are shortened here; a stored snapshot carries every field of the rule.
+
+`actor` names the channel the change came through, not a person: `api` for a rule created or deleted through the REST API (and the CLI, which calls it), `config_reload` for a change a configuration reload made, `restore` for a block the agent put back in force after a restart. The vocabulary also holds `cli`, which no path of the agent writes today: the command line goes through the REST API and is recorded as `api`. A reload compares each rule set it replaces with the one it installs, matched by rule id, and writes one version per rule it added (`rule_added`, no `before`), changed (`rule_updated`, both snapshots) or removed (`rule_removed`, no `after`); a rule it left as it was gets no version. That holds for the firewall, IDS, IPS, L7, rate limit and DDoS rules. The firewall compares only the rules the configuration and the API gave it, never the anti-lockout and deny-all rules it adds itself, and leaves out the `enabled` flag a schedule flips. Each reload also writes one version under `<component>-config` holding the size of the set it installed. Who sent the request is in the access log of the API, not here: the history records what changed and through which door.
+
+What an audit entry looks like for each of these is checked on a running agent by the integration suite `164-audit-trail`: a rule created then deleted through the API, a rule moved by a reload, and a manual response.
 
 Audit data supports compliance requirements for PCI-DSS (Requirement 10), HIPAA (§164.312(b)), and SOC 2 (CC6.8).
 
