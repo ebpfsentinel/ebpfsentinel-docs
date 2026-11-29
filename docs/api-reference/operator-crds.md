@@ -166,6 +166,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `outputDir` | string |  | Directory reports are written to. Unset keeps them beside the agent's other state. |
 | `retentionDays` | integer | `90` | Days a generated report is kept on the node. |
 | `schedule` | object |  | Automatic generation and delivery. Unset generates on request only. |
+| `segmentation` | object |  | The network segmentation the estate declares: its zones and the flows allowed between them. A report's segmentation check states whether every flow names a declared zone and every zone holds a subnet or a VLAN. Unset, the report has no segmentation to state. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
 ## ConnectionTrackingConfig
