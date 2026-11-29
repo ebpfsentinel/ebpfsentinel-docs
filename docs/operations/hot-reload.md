@@ -43,7 +43,11 @@ These are read once at startup and apply at the next start:
 A reload answered through the REST API (`POST /api/v1/config/reload` or
 `PUT /api/v1/config/{section}`) names in `pending_restart` each of these the
 file changes since the agent started, so an edit that waits for a restart is
-said to wait rather than reported as applied.
+said to wait rather than reported as applied. The dashboard's configuration
+editor reads that answer: a write the agent runs at once says so, a write
+with anything in `pending_restart` says "written, applied at the next
+restart" and names those settings, and a write answered `pending` (the reload
+had not finished) says the agent may not run it yet.
 
 ### Shared eBPF maps (re-synced)
 
@@ -207,7 +211,7 @@ No packets are lost during this process - the TC program is attached atomically 
 
 ## Enterprise agent
 
-The enterprise agent reloads on SIGHUP and on a change to the file, with the same validation and the same service reloads as above. It does not mount `POST /api/v1/config/reload`. The sections the enterprise layer reads (`enterprise.*`, licence, HA, tenants) are read at startup only.
+The enterprise agent reloads on SIGHUP and on a change to the file, with the same validation and the same service reloads as above. It mounts `POST /api/v1/config/reload` too, which pulls the same reload. The sections the enterprise layer reads (`enterprise.*`, licence, HA, tenants) are read at startup only.
 
 Two things differ, because the enterprise datapath is loaded as one generation per node, the same generation an HA promotion loads:
 
