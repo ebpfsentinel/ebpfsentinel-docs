@@ -21,9 +21,13 @@ A second bound is on the chain's length rather than its count: a walk landing mo
 - **NAT Ingress/Egress** - `NatRuleEntryV6` with per-word mask matching, L4 pseudo-header checksum updates (no `bpf_l3_csum_replace` needed for IPv6), NPTv6 (RFC 6296) stateless prefix translation
 - **Scrub** - hop limit normalization (IPv6 equivalent of TTL), MSS clamping (reused from IPv4 path)
 - **Threat Intel** - separate V6 maps for IOC lookups
-- **Rate Limiting** - IPv6 addresses are XOR-folded to `u32` for per-CPU hash map keys
+- **Rate Limiting** - a bucket is keyed by the full source address, an IPv4 source in its IPv4-mapped form, and an IPv6 rule (or `throttle_ip` response) names a `/128` host in `RATELIMIT_CONFIG_V6`; the DDoS trackers alone fold an IPv6 address to `u32`
 - **IDS** - port-only keys (IP version agnostic)
+- **QoS** - classifiers match ports, protocol and DSCP in both families; a classifier address is IPv4 only
+- **Load Balancer** - an IPv6 packet to a service port is rewritten to an IPv6 backend and routed by a FIB lookup in that family
 - **DNS** - captures queries over both IPv4 and IPv6
+
+Each program is driven over IPv6 on a running agent, not only fed IPv6 rules: the firewall refuses the IPv6 port its deny rule names, a redirect and a source translation rewrite IPv6 traffic, a QoS classifier sends an IPv6 port into a pipe that loses everything, a rate limit rule and a `throttle_ip` response on IPv6 hosts drop their floods while an IPv6 source whose address folds onto an IPv4 rule is left alone, tc-dns caches an answer that came back over IPv6, and tc-ids alerts on an IPv6 probe (integration suite `55-ipv6-full-path-sweep`); tc-threatintel drops and alerts on a listed IPv6 address (`17-ebpf-threatintel-scenarios`), the load balancer forwards an IPv6 service to an IPv6 backend (`20-ebpf-loadbalancer-scenarios`), tc-scrub raises a low hop limit (`23-ebpf-scrub-scenarios`), NPTv6 rewrites a prefix (`50-nptv6-prefix-translation`) and the conntrack source guard drops an IPv6 source past its rate (`65-conntrack-source-guard`).
 
 ## PacketEvent Structure
 

@@ -42,9 +42,9 @@ Rate limit rules can be scoped to specific interface groups using the `interface
 
 ### Buckets, Defaults and Rules
 
-Each source address gets its own bucket, keyed on the packet's 32-bit source in a per-CPU hash map. The bucket's size comes from one of three places, checked in this order: a country tier, then a rule naming that exact source, then the section defaults.
+Each source address gets its own bucket, keyed on the packet's full source address in a per-CPU hash map, an IPv4 source in its IPv4-mapped form (`::ffff:a.b.c.d`), so no two sources of either family share one. The bucket's size comes from one of three places, checked in this order: a country tier, then a rule naming that exact source, then the section defaults.
 
-The defaults are stored under key `{src_ip: 0}` and cover every source no rule names, so the general case needs no rule at all. A rule exists to single out one host, and its `src_ip` must therefore be a single IPv4 address: the map is an exact-match hash, so a shorter prefix would match one address rather than the range, and IPv6 would match nothing. Both are refused at config load. Use `country_tiers` for ranges and for IPv6.
+The defaults are stored under key `{src_ip: 0}` and cover every source no rule names, so the general case needs no rule at all. A rule exists to single out one host, and its `src_ip` must therefore be a single address, an IPv4 host or an IPv6 `/128`: rules live in one exact-match hash per family (`RATELIMIT_CONFIG`, `RATELIMIT_CONFIG_V6`), so a shorter prefix would match one address rather than the range and is refused at config load. Use `country_tiers` for ranges. An IPv6 flood from a source a rule names is dropped past that rule's burst (integration suite `55-ipv6-full-path-sweep`).
 
 ### What Happens Over the Limit
 
@@ -99,9 +99,13 @@ ratelimit:
       burst: 200
       algorithm: sliding_window
       src_ip: 203.0.113.10
+    - id: scraper-v6
+      rate: 100
+      burst: 200
+      src_ip: 2001:db8::10     # An IPv6 host, keyed by its full address
 ```
 
-Maximum **10,240 rules**.
+Maximum **10,000 rules** in the configuration file, IPv4 and IPv6 together.
 
 See [Configuration: Rate Limiting](../configuration/ratelimit.md) for the full reference.
 

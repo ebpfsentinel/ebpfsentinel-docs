@@ -27,7 +27,7 @@ ratelimit:
       rate: 10000                        # Packets per second
       burst: 20000                       # Burst capacity
       algorithm: token_bucket            # Algorithm choice
-      src_ip: "10.0.0.20/32"             # Source host this rule limits (required)
+      src_ip: "10.0.0.20/32"             # Source host this rule limits (required), IPv4 or IPv6
 ```
 
 ## Fields
@@ -40,8 +40,8 @@ ratelimit:
 | `default_rate` | `integer` | `1000` | Default packets per second for unmatched source IPs |
 | `default_burst` | `integer` | `2000` | Default burst capacity for unmatched source IPs |
 | `default_algorithm` | `string` | `token_bucket` | Default algorithm for unmatched source IPs |
-| `country_tiers` | `[CountryTier]` | `[]` | Per-country rate limit tiers enforced via kernel LPM maps |
-| `rules` | `[Rule]` | `[]` | Rate limit rules (max 10,240) |
+| `country_tiers` | `[CountryTier]` | `[]` | Per-country rate limit tiers enforced via kernel LPM maps. A reload replaces them whole: a file with no tier empties the kernel tables |
+| `rules` | `[Rule]` | `[]` | Rate limit rules (max 10,000, IPv4 and IPv6 together) |
 | `max_buckets` | `integer` | `65536` | Capacity of the kernel bucket table, in source addresses tracked at once, 1,024 to 4,194,304. The table is per CPU, so it costs this many slots on every possible CPU (`/sys/devices/system/cpu/possible`, which counts CPUs a hypervisor reserves for hotplug) and evicts the least recently seen source when full: at about 80 bytes a slot the default locks 5 MB per CPU. Applies at the next agent start |
 
 ### Rule
@@ -53,12 +53,12 @@ ratelimit:
 | `burst` | `integer` | Yes | - | Burst capacity |
 | `algorithm` | `string` | No | `token_bucket` | See algorithms below |
 | `action` | `string` | No | `drop` | Action when the limit is exceeded: `drop` or `pass` |
-| `src_ip` | `string` | Yes | - | Source host this rule limits, as a bare address or a `/32` |
+| `src_ip` | `string` | Yes | - | Source host this rule limits: an IPv4 address or `/32`, or an IPv6 address or `/128` |
 | `interfaces` | `[string]` | No | - | Restrict the rule to specific interfaces or interface groups |
 | `tenant_id` | `integer` | No | `0` | Tenant this rule belongs to. `0` is global and limits the source address whichever tenant it resolves to. A non-zero value only limits that source inside the named tenant, and takes precedence over a global rule for the same address. An agent without tenant attribution resolves every packet to `0` |
 | `enabled` | `bool` | No | `true` | Enable or disable this rule |
 
-`src_ip` names one host and nothing else. The kernel config map (`RATELIMIT_CONFIG`) is an exact-match hash on the packet's 32-bit source address, so a shorter prefix such as `10.0.0.0/8` would match a single address rather than the range, and an IPv6 source would match no entry at all. Both are refused at config load, as is `0.0.0.0`, which is the key the section defaults occupy. To limit a range or an IPv6 source, use `country_tiers`, which resolves to CIDRs and carries an IPv6 trie.
+`src_ip` names one host and nothing else, of either family. An IPv4 rule is written to `RATELIMIT_CONFIG`, an exact-match hash on the packet's 32-bit source address, and an IPv6 rule to `RATELIMIT_CONFIG_V6`, the same hash on the full 128-bit address, so a rule for one family never matches a source of the other. A shorter prefix such as `10.0.0.0/8` or `fd00::/64` would match a single address rather than the range, so it is refused at config load, as are `0.0.0.0`, which is the key the section defaults occupy, and `::`, which no packet carries as a source. The section defaults apply to IPv6 sources no rule names exactly as they do to IPv4 ones, each source in a bucket of its own under its full address. To limit a range, use `country_tiers`, which resolves to CIDRs for both families.
 
 Two rules naming the same source are also refused: one source carries one bucket, so the second would silently replace the first.
 
