@@ -9,9 +9,9 @@ Offline operation for environments without internet access. Threat intelligence 
 ## What Air-Gap Mode Refuses
 
 Turning air-gap mode on does more than change a status field: the agent decides
-once at startup that it is air-gapped and every component that would build an
-HTTP client asks that decision before it opens a socket. A refused attempt never
-reaches the network layer.
+once at startup that it is air-gapped and every component that would reach out
+for a refused purpose asks that decision before it opens a socket. A refused
+attempt never reaches the network layer.
 
 The line the agent draws is between a destination **we** chose and a destination
 **you** chose:
@@ -28,9 +28,26 @@ The line the agent draws is between a destination **we** chose and a destination
 | `threat-intel-platform` | Permitted | The TAXII collection or MISP instance your configuration names. |
 | `local-agent` | Permitted | The command line reaching the agent on this machine's loopback address, as `stop` does. |
 
+The loops the agent inherits from the community edition are asked the same way:
+
+- The threat intelligence feeds under `threatintel.feeds` are
+  `threat-intel-feed-download`: each download is refused and counted, so the
+  feed stays listed and loads nothing. The CrowdSec local API under
+  `threatintel.crowdsec` is a host the estate runs and is still read.
+- The DNS blocklist feeds under `dns.blocklist.feeds` are
+  `threat-intel-feed-download` too: their fetcher is not started, and the
+  refusal is counted once.
+- The anonymous installation heartbeat posts to our collector, so it is
+  `portal-reporting`: it is not started, whatever `telemetry.enabled` says.
+- Domain reputation reads the agent's own DNS resolutions and downloads
+  nothing.
+- The GeoIP database download and URL aliases fetch from the address the
+  configuration names and are not refused. In an enclave, give GeoIP a `file`
+  source and point aliases at a host inside it.
+
 A permitted purpose is not a promise that the host is reachable: a SIEM
 collector sitting outside the enclave fails the way any unreachable host does.
-What air-gap guarantees is that the two refused purposes are not attempted at
+What air-gap guarantees is that the refused purposes are not attempted at
 all, whatever URL the configuration carries.
 
 On startup the agent states what it enforces rather than what it hopes:
@@ -264,7 +281,10 @@ Bundles have a maximum age to prevent stale threat intelligence:
 
 - Default: **7 days**, counted per feed rather than from the bundle as a whole
 - Check per-feed `last_updated_ms` against `max_age_days`
-- Returns warnings (not errors) for stale feeds
+- Returns warnings (not errors) for stale feeds, on import and on the check
+  below; nothing re-checks a feed once it is imported
+- `max_age_days` on the check is optional and defaults to the configured
+  `air_gap.max_age_days`, the ceiling import applies
 
 ```json
 POST /api/v1/airgap/check-freshness
@@ -326,9 +346,12 @@ The lag, and it is worth stating plainly rather than leaving to be discovered:
   are in `content status` and on the portal's content screen, so the question
   "how far behind is this enclave" has an answer on both sides of the gap.
 
-A set older than the configured ceiling raises the same staleness alert a feed
-does, for the same reason: an estate whose content stopped moving usually has
-somebody who stopped carrying it rather than a channel that stopped publishing.
+No alert is raised when a set or a feed grows old. The age of a feed is stated
+as a warning when its bundle is imported or checked (see Freshness Checking),
+and the age of a content set is read in `content status`; nothing re-reads
+either afterwards. An estate whose content stopped moving usually has somebody
+who stopped carrying it, so a ceiling worth enforcing is one the estate's own
+monitoring watches on those dates.
 
 The format, the six sets and the refusals are in
 [Content Channel](content-channel.md).
@@ -368,7 +391,7 @@ warning on the import response rather than left to be discovered as a silence:
 ```json
 {
   "status": "ok",
-  "bundle_version": "2026.01.15",
+  "bundle_version": "1.0",
   "feeds_imported": 3,
   "iocs_loaded": 14832,
   "skipped_feeds": 0,

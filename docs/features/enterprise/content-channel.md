@@ -448,10 +448,11 @@ offline is as old as the last bundle somebody carried in. A bundle fetched from
 the portal the day it is published and imported the same day is a day behind an
 online estate; a bundle carried in monthly is a month behind, and during that
 month the agent is matching on content that does not know about anything
-published since. The agent does not pretend otherwise: the age of each set is in
-its status and in the air-gap freshness check, and a set older than the
-configured ceiling raises the same staleness alert the threat intelligence
-feeds do.
+published since. The agent does not pretend otherwise: each set's version and
+publication date are in `content status`, so the age of what is in force can be
+read on the inside at any time. No alert is raised when a set grows old: the
+age is read, not watched, and an estate that wants a ceiling alerts on that
+date itself.
 
 ## The API
 
