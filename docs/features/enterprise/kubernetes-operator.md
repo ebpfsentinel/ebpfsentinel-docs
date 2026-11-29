@@ -117,7 +117,7 @@ reason `NotLicensed`, names each block with the feature in brackets, and a
 
 | Kind | Block | Feature |
 |---|---|---|
-| `DLPPolicy` | `tlsProxy`, `l7Advanced` | `advanced-dlp` |
+| `DLPPolicy` | `patterns[custom]`, `tlsProxy`, `l7Advanced` | `advanced-dlp` |
 | `DLPPolicy` | `extendedTls` | `advanced-dlp` and `tls-intelligence` |
 | `EnterpriseSettings` | `intel` | `threat-intel-platforms` |
 | `EnterpriseSettings` | `sigma` | `sigma-rules` |
@@ -154,8 +154,13 @@ operator, so the condition always follows the licence installed.
 kubectl get dlppolicy sample-dlp -o jsonpath='{.status.conditions[?(@.type=="Licensed")].message}'
 ```
 
-Custom DLP patterns are not said this way yet: the agent reads them under
-`advanced-dlp` too, and the operator writes them whatever the licence carries.
+`patterns[custom]` is every entry of `DLPPolicy.spec.patterns` the agent
+does not ship: an id outside its built-in list, or a built-in id with another
+expression. The agent reads those under `advanced-dlp` alone, so without it
+the operator leaves them out entry by entry and names `spec.patterns[custom]`
+on the condition, while the patterns the agent ships, written with their id
+and expression unchanged, still reach the agents under any licence. A pattern
+written `enabled: false` is rendered nowhere and asks for nothing.
 
 ### Running a second tag on some nodes
 
@@ -258,6 +263,17 @@ Releases are listed on the
 
 The chart configures the operator and nothing about an agent: every agent-side
 setting, open source and enterprise alike, is a custom resource.
+
+Chart values the rest of this page does not name:
+
+| Value | Default | What it does |
+|---|---|---|
+| `installCRDs` | `true` | Installs the custom resource definitions with the chart. They carry `helm.sh/resource-policy: keep`, so turning this off or uninstalling deletes none of them nor any resource of their kind; `false` when the definitions are applied separately (`config/crd/crds.yaml` of the release). |
+| `agentAuth.token` | `""` | The agent credential inline, used only when `agentAuth.secretName` is empty. It lands in the pod specification in clear; for a trial, never in production. |
+| `healthPort` | `8081` | Port the operator serves `/healthz`, `/readyz` and `/metrics` on, and the Service and probes point at. |
+| `webhook.port` | `9443` | Port the admission webhook listens on inside the pod. |
+| `webhook.tls.validityDays` | `3650` | Validity of the certificate and authority the chart issues for the webhook. The pair is reused on every upgrade; delete its Secret and upgrade to issue a new one. |
+| `podSecurityContext.runAsGroup` | `65532` | Primary group of the operator process, distroless `nonroot`, numeric beside `runAsUser` so the kubelet can check it. |
 
 The agents the operator deploys need Linux 6.18 or later with BTF on every
 node they run on, and refuse to start below it. The executables allowed to
@@ -1461,7 +1477,14 @@ A step names one `intent` or lists alternatives under `anyOf`, never both;
 carries at most 256 rules, a step at most 16 alternatives and 16 matchers,
 so the API server can bound the cost of checking them. The API server
 refuses a matcher with no value or two kinds of value, `gt` or `lt` without
-exactly one integer, and `eqField` or `neField` without `otherField`; the
+exactly one integer, and `eqField` or `neField` without `otherField`. It also
+refuses two matchers of one list with the same `field` and `test`, in each of
+`hostRules[].when.matchers`, `hostRules[].when.anyOf[].matchers`,
+`hostRules[].followedBy.matchers` and `hostRules[].followedBy.anyOf[].matchers`:
+the agent reads one value list per field and test, so the second would replace
+the first and the rule would hold on events the author excluded. Write the
+values in one matcher instead (`text: ["/tmp/*", "*/curl"]` is either glob),
+or test the field two ways (`matches` and `notIn` on `exe` are two keys). The
 agent refuses at load a field the intention does not carry or a value of the
 wrong type, as it does for a rule written in its own grammar. Like
 `shippedHostRules`, the rules are refused on a `pod` profile agent.
@@ -1574,6 +1597,13 @@ These sections are not typed, and are set through `spec.config.raw`:
   survives a restart.
 - `firewall.dns_clients`: each client takes the full workload block, which
   belongs to a firewall rule rather than to the agent's settings.
+
+The overlay cannot open `agent.config_writes`: an agent the operator manages
+refuses configuration written over its own API, because the next reconcile
+would put the rendered document back and silently revert the write. An
+overlay setting it to anything but `refused` fails the render: the agents
+keep the document they run, and the event on the agent resource names
+`spec.config.raw` and `agent.config_writes`.
 
 ### Inside selected pods
 
@@ -1859,7 +1889,7 @@ console:
 |---|---|
 | `console.url` | The dashboard's base URL. `https://` only; empty turns reporting off. |
 | `console.cluster` | This cluster's name on the dashboard: lowercase letters, digits and hyphens. |
-| `console.tokenSecret.name`, `.key` | The Secret holding this cluster's token, mounted read-only into the operator. |
+| `console.tokenSecret.name`, `console.tokenSecret.key` | The Secret holding this cluster's token and its key (default `token`), mounted read-only into the operator. |
 
 A URL that is not `https://`, a missing cluster name or a missing token
 refuses the chart, and the operator refuses to start, since a cluster that
