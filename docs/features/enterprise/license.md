@@ -217,6 +217,13 @@ features, so `activate` refuses it. The file that crosses an air gap is the one
 A key carrying a fingerprint is refused on any other machine. A key carrying
 none, which is every key the portal issues, is accepted on any machine.
 
+A host where one of the three readings is missing (no machine id, no CPU brand,
+no network interface with an address) has no fingerprint. There `fingerprint`
+prints no hash: it says machine binding is unavailable, names each missing
+reading (`"fingerprint": null`, `"binding": "unavailable"` and `missing` under
+`-o json`), writes no file and exits 1, and `generate-request` refuses. Such a
+host takes a key carrying no fingerprint.
+
 ## Checking a License
 
 These are the customer's tools. They take published public keys and never a

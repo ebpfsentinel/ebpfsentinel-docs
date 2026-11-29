@@ -205,7 +205,11 @@ GET /api/v1/enterprise/tls-intelligence/clusters
 
 A handshake whose fingerprint sits farther from every known cluster than the
 clustering engine's outlier threshold raises a medium-severity alert with rule
-`tls-cluster-outlier:<ja4>`, naming its distance and the nearest cluster.
+`tls-cluster-outlier:<ja4>`, naming its distance and the nearest cluster, and
+counts in `ebpfsentinel_ent_tls_intel_clustering_outliers_total`. It is not
+listed under `/anomalies`: that list holds rarity anomalies alone, each with a
+`rarity_score` between 0 and 1, and a cluster distance is unbounded, so the two
+are never ranked on one scale.
 
 ## PQC Compliance Detection
 
@@ -361,7 +365,7 @@ Tracks TLS session ticket reuse across destinations. If the same session ticket 
 
 ### Handshake Timing for Beaconing
 
-Every ClientHello this service parses is a timestamp for the [C2 beaconing](ml-detection.md#c2-beaconing-detection) detector, keyed `(src, dst, dst_port, ja4)`: the same TLS fingerprint reaching the same destination at a regular interval is a suspect. A suspect raises a high-severity alert with rule `tls-beaconing:<ja4>`, on the destination port it beacons to, and is listed under `GET /api/v1/enterprise/ml/beaconing` as well. Every periodic handshake past the threshold raises one. Nothing here switches it on: `enterprise.beaconing.enabled` does, and it is refused while this service is disabled.
+Every ClientHello this service parses is a timestamp for the [C2 beaconing](ml-detection.md#c2-beaconing-detection) detector, keyed `(src, dst, dst_port, ja4)`: the same TLS fingerprint reaching the same destination at a regular interval is a suspect. A suspect raises a high-severity alert with rule `tls-beaconing:<ja4>`, on the destination port it beacons to, and is listed under `GET /api/v1/enterprise/ml/beaconing` as well. A key raises one alert when it first turns periodic and at most one per `window_secs` after that, however many periodic handshakes it keeps sending; the listing shows it on every one. Nothing here switches it on: `enterprise.beaconing.enabled` does, and it is refused while this service is disabled.
 
 ### ONNX TLS Feature Extraction
 
@@ -469,7 +473,10 @@ bus under the component `tls-intelligence`. From there they are:
 
 - listed on `GET /api/v1/alerts?component=tls-intelligence` and kept with the
   agent's other alerts;
-- exported by every configured [SIEM connector](siem-integration.md);
+- exported by every configured [SIEM connector](siem-integration.md). An
+  alert carrying a client JA4 exports it in every format:
+  `ebpfsentinel.tls.client.ja4` in ECS, `unmapped.ja4_fingerprint` in OCSF,
+  `ja4` in CEF and LEEF, and `ja4_fingerprint` in the syslog JSON document;
 - read by automated response, forensics and analytics like any other alert.
 
 `GET /api/v1/enterprise/tls-intelligence/alerts` keeps listing the most recent
@@ -506,7 +513,7 @@ ones, including those raised before the alert store opened at startup.
 | `POST` | `/api/v1/enterprise/tls-intelligence/threats` | `tls-intel add-threat` | operator | tls-intelligence | Add custom threat entry. |
 | `DELETE` | `/api/v1/enterprise/tls-intelligence/threats/{id}` | `tls-intel delete-threat` | operator | tls-intelligence | Remove threat entry. |
 | `GET` | `/api/v1/enterprise/tls-intelligence/threats/matches` | `tls-intel threat-matches` | viewer | tls-intelligence | List threat match detections. |
-| `GET` | `/api/v1/enterprise/tls-intelligence/anomalies` | `tls-intel anomalies` | viewer | tls-intelligence | List behavior anomaly alerts. |
+| `GET` | `/api/v1/enterprise/tls-intelligence/anomalies` | `tls-intel anomalies` | viewer | tls-intelligence | List rarity anomalies (cluster outliers are alerts, not listed here). |
 | `GET` | `/api/v1/enterprise/tls-intelligence/anomalies/config` | `tls-intel anomaly-config` | viewer | tls-intelligence | Current anomaly detector thresholds. |
 | `PUT` | `/api/v1/enterprise/tls-intelligence/anomalies/config` | `tls-intel set-anomaly-config` | operator | tls-intelligence | Replace the anomaly detector thresholds. |
 | `GET` | `/api/v1/enterprise/tls-intelligence/clusters` | `tls-intel clusters` | viewer | tls-intelligence | Fingerprint clusters with centroids and labels. |

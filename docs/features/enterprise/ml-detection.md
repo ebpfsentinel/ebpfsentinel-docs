@@ -236,6 +236,21 @@ forests keyed by entity** - the tenant and the workload the sample was attribute
 to - and a sample with no workload is keyed `unattributed`, which is its own
 entity rather than a sample folded into somebody else's baseline.
 
+Every datapath event names the cgroup the packet's socket belongs to. The
+workload is read off that cgroup through the same process table that names an
+alert's workload, and labelled the way an operator names it: `namespace:pod` on
+a Kubernetes node, else the container id, else the systemd unit, else the
+executable's file name with its cgroup (`curl@cgroup:<id>`), since one
+executable runs in many cgroups. No label holds a `/`, which the written form
+`tenant/workload` keeps for the tenant. A cgroup the process table holds nothing for yet is still a
+workload of its own, labelled `cgroup:<id>` with the kernel's number for it; a
+label is read again after a minute, so a container named once its processes are
+known moves to its name. The tenant is the one whose subnets hold the source or
+the destination address, by the rule the tenant alert views use, and is absent
+on a node without tenants. A transited flow, an XDP event and a packet from the
+root cgroup carry no cgroup and are `unattributed`. These labels are what
+`/rcf/scores` names and what `/rcf/attribution` takes as `tenant` and `workload`.
+
 The pool is bounded by `pool_capacity`. When it is full the least recently seen
 entity is evicted, and an entity silent for `entity_idle_secs` loses its baseline
 whether the pool is full or not. Evictions and creations are counted for the life
@@ -397,9 +412,12 @@ Statistical detection of Domain Generation Algorithm (DGA) domains and DNS tunne
 
 **DGA verdict:** entropy > threshold AND Markov log-likelihood < threshold.
 
-**DNS tunneling heuristic:** subdomain labels > 30 chars with high entropy and many unique subdomains to the same base domain.
+**DNS tunneling heuristics, two of them:**
 
-**Allowlist:** built-in patterns for CDNs and cloud providers (`*.cdn.cloudflare.net`, `*.amazonaws.com`, etc.). Configurable via API.
+1. **One query:** a subdomain label longer than `tunnel_label_length` (30) with an entropy above `tunnel_entropy_threshold` (3.0).
+2. **A spread over many queries:** the distinct subdomains asked under one base domain (its last two labels) are pooled for a minute. Once ten or more of them are pooled and their first labels average more than `tunnel_entropy_threshold` in entropy and more than half `tunnel_label_length` in length, the base domain raises one tunnelling alert for that minute. This is the shape of a tool that chunks its data into many short names, each too short to flag alone. Up to 1024 base domains and 256 subdomains under each are pooled at once.
+
+**Allowlist:** built-in patterns for CDNs and cloud providers (`*.cdn.cloudflare.net`, `*.amazonaws.com`, etc.). Configurable via API. An entry is matched case-insensitively on label boundaries: `example.com` allowlists that name alone, and `*.example.com` allowlists `example.com` and every name below it, never `evilexample.com`.
 
 **Every captured query is scored, and a verdict is an alert.** The DNS capture hands each outgoing query to the scorer, and a name flagged as a tunnel or a generated domain raises an alert with the component `dns`:
 
@@ -408,7 +426,7 @@ Statistical detection of Domain Generation Algorithm (DGA) domains and DNS tunne
 | `dns-entropy-tunnelling` | the name carries a subdomain long and random enough to carry data | high | T1071.004 DNS |
 | `dns-entropy-dga` | the name looks generated and is not a tunnel | medium | T1568 Dynamic Resolution |
 
-A name that is both is one tunnelling alert. An allowlisted name raises nothing, and a response is never scored.
+A name that is both is one tunnelling alert. A spread raises the tunnelling alert once per base domain per minute, naming the base domain. An allowlisted name raises nothing and is not pooled, and a response is never scored.
 
 The alert carries the flow of the query and the full workload block with its ancestry, resolved from the socket that sent it, so it names the process that asked rather than only the resolver it asked. A query relayed by the node's stub resolver is attributed to the resolver, since the resolver's socket is the one that sent it; a query sent straight to the network is attributed to the process that sent it. Where the agent cannot read the node's processes, the alert still carries the flow and the container, and no workload.
 
@@ -418,7 +436,7 @@ The alert carries the flow of the query and the full workload block with its anc
 
 Groups JA4 TLS fingerprints into behavioral clusters using **Mini-Batch K-Means** and flags outliers (novel or spoofed fingerprints).
 
-- 10-dimensional feature vector from `TlsClientHello` (cipher count, extension count, supported groups, signature algorithms, ALPN, versions, SNI, handshake version, key shares)
+- 9-dimensional feature vector from `TlsClientHello` (cipher count, extension count, supported groups, signature algorithms, ALPN, versions, SNI, handshake version, highest supported version). The number of key shares is not one of them: the parsed hello does not carry the key share extension, and a stand-in for it would spend part of the outlier budget on every hello
 - Pre-seeded with 8 known client profiles: Chrome, Firefox, Safari, Edge, curl, Python, Go, Java; the other clusters up to `k` are taken by observed handshakes, never by an empty placeholder
 - Features are scaled before distances are measured: cipher suite and extension counts are divided by 4 (their typical spread between clients), every other feature counts one per unit, and TLS versions are compared by their minor number, so `outlier_threshold` is a number of typical spreads (default 5.0)
 - Outlier detection: a handshake farther than `outlier_threshold` from every cluster centre, judged before it is learned, is an outlier; while a cluster is free it opens one, so the next handshake from the same client is no longer an outlier
@@ -441,9 +459,17 @@ stack, at the interval it was given.
 - **Verdict:** once a key holds `min_handshakes` handshakes inside `window_secs`,
   the intervals between them are measured. A deviation below a quarter of the
   mean interval makes the key a suspect, listed with its JA4, its handshake
-  count, the mean interval and its variance.
+  count, the mean interval and its variance. Two keys on one flow with
+  different JA4s are two suspects, listed side by side.
+- **Listed while current:** a suspect leaves the list when its next handshake
+  breaks the rhythm, when its key is evicted, and when its last handshake is
+  older than `window_secs` measured against the latest handshake the detector
+  saw on any key, so an implant that went quiet is no longer shown as active.
+  The detector's clock is the handshakes it reads: on a node that stops seeing
+  any TLS at all, the list stands as it was until the next handshake.
 - **Bounded:** `handshakes_per_tuple` timestamps per key, `max_tracked_tuples`
-  keys, the least recently seen evicted first.
+  keys, the least recently seen evicted first; suspects are held on their key,
+  so the list is never longer than `max_tracked_tuples`.
 - **Allowlist:** destination ports never judged, by default DNS, NTP and mDNS.
 
 The payload itself is not read: a channel whose handshakes are irregular, or
@@ -559,6 +585,8 @@ An anomaly alert, fused or from Random Cut Forest, is an alert like any other. I
 - listed by `GET /api/v1/alerts?component=ml-anomaly` beside the datapath's alerts, triaged and marked false positive the same way, and kept as long as they are;
 - published on the agent's security event bus, so the SIEM connectors export it and the tenant alert feed lists it. The alert names no source address, so automated response and auto-capture, which act on the address an alert names, have nothing to act on: neither accepts `ml-anomaly` in `components` (see [Auto-Response](../../configuration/auto-response.md#what-can-be-contained));
 - kept in the ML service's own listing, `GET /api/v1/enterprise/ml/alerts`, with the MITRE mapping above.
+
+Every SIEM format carries the technique, the engine and the score: ECS as `threat.technique.id` with `ebpfsentinel.ml.engine` and `ebpfsentinel.ml.score`, OCSF as `finding_info.attacks` with the engine and score under `unmapped`, CEF and LEEF as `mitreTechniqueId`, `mlEngine` and `mlAnomalyScore`, and the syslog JSON document as `mitre_technique_id`, `ml_engine` and `ml_anomaly_score` (see [SIEM Integration](siem-integration.md)).
 
 Where the datapath alert store could not be opened, the alert still reaches the bus and the ML listing, and is absent from `/api/v1/alerts` only.
 

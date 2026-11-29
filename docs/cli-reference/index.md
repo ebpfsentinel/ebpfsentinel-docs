@@ -1149,7 +1149,7 @@ ebpfsentinel-agent responses revoke resp-001
 | `--action <TYPE>` | `block_ip` or `throttle_ip` | Required |
 | `--target <IP>` | Target host address; a prefix is not a response target | Required |
 | `--ttl <DUR>` | Duration (e.g. `1h`, `30m`, `3600s`) | Required |
-| `--rate-pps <N>` | Rate limit in pps, required above zero on `throttle_ip` (IPv4 targets only) | None |
+| `--rate-pps <N>` | Rate limit in pps, required above zero on `throttle_ip` | None |
 
 ### fingerprints
 
@@ -1316,7 +1316,8 @@ ebpfsentinel-agent ebpf status
 # Uprobe inventory: library, path, program, symbol and offset
 ebpfsentinel-agent ebpf uprobes
 
-# Kernel feature probe: load mode, program types, helpers
+# Kernel feature probe: load mode, program types, helpers, and the programs
+# loaded with a kfunc switched off with the rules that lose something by it
 ebpfsentinel-agent ebpf kernel-features
 
 # What the agent sees of each pod on this node, uncovered first
@@ -1890,9 +1891,11 @@ MAC Address: 52:54:00:12:34:56
 Fingerprint: ca9240c0e28de9601b98e0f04b19f0d2...
 ```
 
-A component the host does not expose is reported as `unavailable` on stderr and
-folded into the hash as that word, so the fingerprint is still stable across
-restarts of the same machine.
+When the host does not expose a component, `fingerprint` prints no hash: it
+says machine binding is unavailable on this host, names each missing reading,
+and exits 1 (`--json` answers `"fingerprint": null`, `"binding": "unavailable"`
+and the `missing` list). A licence bound to a machine is refused on such a
+host; use one that is not bound, or restore the missing reading.
 
 The file `--output-file` writes is a report: it carries the fingerprint and its
 components and no list of features, so it is **not** the file `ebpfsentinel-license
