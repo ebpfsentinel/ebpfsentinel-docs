@@ -290,6 +290,7 @@ are this edition's, decided by the same middleware as every other route.
 | `GET` | `/api/v1/ebpf/guests` | viewer | `config:read` | none | The virtual machines and KubeVirt guests whose links the agent holds, named or reported unnamed with the reason. |
 | `GET` | `/api/v1/ebpf/raw-sockets` | viewer | `config:read` | none | Who else reads the node's traffic. |
 | `GET` | `/api/v1/ebpf/status` | viewer | `config:read` | none | Return the load status of each eBPF program. |
+| `GET` | `/api/v1/ebpf/uprobes` | viewer | `config:read` | none | The open source SSL uprobes attached for DLP, with their resolved offsets; the agent's own TLS probes are under `tls-probes`. |
 | `GET` | `/api/v1/fingerprints/summary` | viewer | `l7:read` | none | Fingerprint cache status. |
 | `GET` | `/api/v1/firewall/l7-rules` | viewer | `firewall:read` | none | List all L7 rules. |
 | `POST` | `/api/v1/firewall/l7-rules` | admin | `firewall:write` | none | Create a new L7 rule. |

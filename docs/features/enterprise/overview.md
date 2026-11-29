@@ -165,6 +165,7 @@ as a changed configuration file, datapath included. Each is described in
 | `GET` | `/api/v1/ebpf/guests` | `ebpf guests` | viewer | none | The virtual machines and KubeVirt guests whose links the agent holds, named or reported unnamed with the reason. |
 | `GET` | `/api/v1/ebpf/raw-sockets` | `ebpf raw-sockets` | viewer | none | Who else reads the node's traffic. |
 | `GET` | `/api/v1/ebpf/status` | `ebpf status` | viewer | none | Return the load status of each eBPF program. |
+| `GET` | `/api/v1/ebpf/uprobes` | `ebpf uprobes` | viewer | none | The open source SSL uprobes attached for DLP, with their resolved offsets. |
 | `GET` | `/api/v1/fingerprints/summary` | `fingerprints summary` | viewer | none | Fingerprint cache status. |
 | `GET` | `/api/v1/firewall/l7-rules` | `l7 list` | viewer | none | List all L7 rules. |
 | `POST` | `/api/v1/firewall/l7-rules` | `l7 add` | admin | none | Create a new L7 rule. |
