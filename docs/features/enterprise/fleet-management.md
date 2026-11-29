@@ -172,6 +172,10 @@ Both fields are required. `token` is the value registration returned.
   "status": "healthy",
   "uptime_seconds": 86400,
   "ebpf_loaded": true,
+  "programs": [
+    { "name": "tc-conntrack", "loaded": true },
+    { "name": "xdp-firewall", "loaded": true }
+  ],
   "active_rules": {
     "firewall": 42,
     "ids": 15,
@@ -192,7 +196,9 @@ Both fields are required. `token` is the value registration returned.
 ```
 
 - `status`: The agent's health, judged over its datapath
-- `active_rules`: Live rule counts from each domain engine (firewall, IDS, IPS, L7, ratelimit)
+- `ebpf_loaded`: Whether the datapath this agent runs is attached
+- `programs`: Every program that reported a load state, and whether it is attached; the same list the identity's `ebpf_programs` carries
+- `active_rules`: Live rule counts from each domain engine (firewall, IDS, IPS, L7, ratelimit), read off the services the API writes rules through, so a rule added a moment ago is counted
 - `config_version`: SHA-256 hex of the serialized YAML configuration the running datapath was built from
 - `metrics_snapshot`: Reserved for future enrichment (Prometheus metrics are write-only; scrape `/metrics` for live counters)
 - `pending_changes`: Whether the configuration file on disk has been edited since that datapath was built
@@ -302,7 +308,7 @@ Lightweight endpoint (< 100 bytes response) for config drift detection.
 
 The hash is taken over the configuration the file parses to rather than over its bytes, so reformatting it or adding a comment is not drift.
 
-The enterprise agent applies its configuration once, at startup: unlike the OSS agent it has no file watcher, no `SIGHUP` reload and no `/api/v1/config/reload` route, so `pending_changes: true` means a restart is outstanding rather than a reload.
+The enterprise agent reloads as the OSS agent does, on `SIGHUP`, on a change to the file and on `POST /api/v1/config/reload`, and a reload applies the rule sections. Its `enterprise` section is read at startup only (the Sigma rule files it names are read again), so `pending_changes: true` after an edit to that section means a restart is outstanding rather than a reload.
 
 Fleet managers can poll this endpoint to detect config drift across agents by comparing `config_version` hashes.
 
