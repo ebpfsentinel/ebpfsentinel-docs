@@ -4,7 +4,7 @@
 
 ## Overview
 
-Traffic analytics and trend analysis beyond real-time alerting. What it measures is the alerts the agent raises: every event reaching the pipeline arrives as an alert, from the local SIEM event stream, from the tenant alert stream or from a member cluster in a federated deployment. There is no direct datapath feed, so a packet that matches no rule is counted nowhere here - use Prometheus metrics for total traffic volume. The pipeline aggregates what it does receive at minute granularity and provides top talker identification, alert summaries, IOC hit tracking, period-over-period deltas, and statistical trend detection with anomaly flagging.
+Traffic analytics and trend analysis beyond real-time alerting. What it measures is the alerts the agent raises: every event reaching the pipeline arrives as an alert, from the local SIEM event stream or from a member cluster in a federated deployment. There is no direct datapath feed, so a packet that matches no rule is counted nowhere here - use Prometheus metrics for total traffic volume. The pipeline aggregates what it does receive at minute granularity and provides top talker identification, alert summaries, IOC hit tracking, period-over-period deltas, and statistical trend detection with anomaly flagging.
 
 Alerts carry no packet length, so **no byte figure is reported anywhere in this feature**. Counts are packets and connections: `total_packets` is one per alert-bearing packet observed.
 
@@ -31,12 +31,11 @@ Security Events (all domains)
 
 ### Sources
 
-Three feeds run in the agent, and they are the whole of what the pipeline sees:
+Two feeds run in the agent, and they are the whole of what the pipeline sees:
 
 | Feed | What it carries |
 |------|-----------------|
-| Local SIEM event stream | Every alert the agent raises, whatever the component that raised it: firewall, IDS/IPS, rate limiter, DDoS, DLP, DNS, NAT, load balancer, connection tracking, packet scrubbing |
-| Tenant alert stream | Alerts raised inside a tenant in a multi-tenant deployment |
+| Local SIEM event stream | Every alert the agent raises, whatever the component that raised it: firewall, IDS/IPS, rate limiter, DDoS, DLP, DNS, NAT, load balancer, connection tracking, packet scrubbing. A tenant's alerts reach analytics on this stream too |
 | Federated alert stream | Alerts forwarded by member clusters in a multi-cluster deployment |
 
 A SIEM event is decomposed into its sub-events by the ingestion methods below, chosen from the event's component and metadata:
@@ -50,7 +49,7 @@ A SIEM event is decomposed into its sub-events by the ingestion methods below, c
 | `ingest_dlp_event` | Alert (`dlp:{pattern_type}`) |
 | `ingest_dns_event` | Alert (`dns:query` or `dns:blocked`) |
 
-Every field of a traffic event is optional and an absent field is counted nowhere: a federated alert carries no ports and no protocol, so it contributes to the source-IP ranking and to nothing else. Ports and protocols are never filled with a placeholder, because a placeholder becomes the top entry of its own table.
+Every field of a traffic event is optional and an absent field is counted nowhere: a federated alert carries no ports and no protocol, so it contributes to the source-IP ranking and to nothing else, and a local alert raised on a packet that carried no port (an ICMP flood, a fragment) is counted by its source and not as port 0. Ports and protocols are never filled with a placeholder, because a placeholder becomes the top entry of its own table.
 
 ## Time Buckets
 
