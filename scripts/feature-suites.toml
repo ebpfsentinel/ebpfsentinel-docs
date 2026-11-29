@@ -2,7 +2,11 @@
 # it the website matrix links as a capability's page), read by
 # check-feature-suites.mjs. One line per page, keyed by its path under docs/
 # without the extension, exactly one of `suites` (oss/<name>, enterprise/<name>,
-# operator/<lane>/<name>, dashboard/<path under crates/dashboard-server>),
+# operator/<lane>/<name>, dashboard/<path under crates/dashboard-server>,
+# agent/<path>, console/<path under web/src>, each counting only where one of
+# its tests touches a route, metric, subcommand, key or kind the page names, or
+# `<suite>#<test title>` naming the one test that carries the page where the
+# page names nothing a test could be matched on),
 # `reason` (a page that sells nothing a suite could run) or `gap` (sells
 # something no suite runs yet). `gap_ceiling` is the number of gap lines.
 
@@ -30,7 +34,7 @@ suites = ["oss/16-rest-api-extended", "oss/145-alias-refresh-interval"]
 suites = ["oss/04-rest-api-domains"]
 
 [pages."features/authentication"]
-suites = ["oss/07-authentication", "oss/36-agent-jwks", "oss/08-tls"]
+suites = ["oss/07-authentication", "oss/36-agent-jwks"]
 
 [pages."features/bandwidth-fairness"]
 suites = ["oss/103-workload-shaping", "oss/28-ebpf-qos-scenarios"]
@@ -42,7 +46,7 @@ suites = ["oss/49-capture-pcap-export", "oss/142-auto-capture"]
 suites = ["operator/coexistence/03-clusterip"]
 
 [pages."features/conntrack"]
-suites = ["oss/18-ebpf-conntrack-scenarios", "oss/47-conntrack-kernel-ct-kill", "oss/65-conntrack-source-guard"]
+suites = ["oss/18-ebpf-conntrack-scenarios", "oss/65-conntrack-source-guard"]
 
 [pages."features/container-awareness"]
 suites = ["oss/54-container-cgroup-enrichment", "oss/130-podman-attribution", "oss/131-cri-runtimes-attribution", "oss/72-lxc-containers", "oss/138-docker-bridge-dns-and-segmentation"]
@@ -51,7 +55,7 @@ suites = ["oss/54-container-cgroup-enrichment", "oss/130-podman-attribution", "o
 suites = ["oss/22-ebpf-ddos-scenarios", "oss/15-rest-api-ddos", "oss/43-xdp-ratelimit-syncookie", "oss/40-scapy-amplification", "oss/147-ddos-half-open-released"]
 
 [pages."features/deployment-matrix"]
-suites = ["oss/09-docker", "oss/10-kubernetes", "oss/72-lxc-containers", "oss/73-hypervisor-guests", "oss/75-libvirt-guest", "oss/134-kubernetes-tailored-seccomp", "oss/57-bpf-token-only-load", "oss/132-start-up-refusals", "oss/133-every-object-both-loaders"]
+suites = ["oss/09-docker#healthz accessible inside Docker container", "oss/10-kubernetes#DaemonSet pod reaches Running state", "oss/72-lxc-containers#a process of the CT is filed under lxc with the name and OS its file gives", "oss/73-hypervisor-guests#a Proxmox tap is attached and named from the VM's configuration", "oss/75-libvirt-guest#the guest the rule names is denied on its tap, and the drop is alerted", "oss/134-kubernetes-tailored-seccomp#the agent creates its token and loads its programs under the profile", "oss/57-bpf-token-only-load#agent loads eBPF through a BPF token (no capabilities)", "oss/132-start-up-refusals", "oss/133-every-object-both-loaders#every object loads through a BPF token from a user namespace, bound to a device"]
 
 [pages."features/dlp"]
 suites = ["oss/27-ebpf-dlp-scenarios", "oss/60-container-dlp-cross"]
@@ -69,19 +73,19 @@ suites = ["enterprise/13-enterprise-ai-security", "enterprise/73-enterprise-encr
 suites = ["enterprise/10-enterprise-airgap"]
 
 [pages."features/enterprise/analytics"]
-suites = ["enterprise/11-enterprise-analytics", "enterprise/68-enterprise-heavy-hitter-on-the-bus"]
+suites = ["enterprise/11-enterprise-analytics"]
 
 [pages."features/enterprise/automated-response"]
 suites = ["enterprise/16-enterprise-response", "enterprise/25-enterprise-response-approval", "enterprise/26-enterprise-quarantine"]
 
 [pages."features/enterprise/bare-metal-load-balancer"]
-suites = ["enterprise/41-enterprise-vip-bgp-elected", "operator/coexistence/07-vip-speaker"]
+suites = ["enterprise/41-enterprise-vip-bgp-elected#vip bgp: a grant makes the node the speaker and the router learns the VIP", "operator/coexistence/07-vip-speaker"]
 
 [pages."features/enterprise/base-model"]
 suites = ["enterprise/40-enterprise-delivered-content", "enterprise/03-enterprise-ml"]
 
 [pages."features/enterprise/cases"]
-suites = ["enterprise/24-enterprise-investigation", "dashboard/src/routes/cases", "dashboard/tests/case_log_clickhouse"]
+suites = ["dashboard/src/routes/cases", "dashboard/tests/case_log_clickhouse"]
 
 [pages."features/enterprise/compliance-reports"]
 suites = ["enterprise/06-enterprise-compliance", "enterprise/57-enterprise-compliance-schedule", "enterprise/48-enterprise-crypto-and-reachability"]
@@ -90,10 +94,10 @@ suites = ["enterprise/06-enterprise-compliance", "enterprise/57-enterprise-compl
 suites = ["enterprise/40-enterprise-delivered-content"]
 
 [pages."features/enterprise/dashboard"]
-suites = ["dashboard/tests/agent_paths_contract", "dashboard/tests/state_pg", "dashboard/tests/tls_links"]
+suites = ["dashboard/tests/agent_paths_contract#every_agent_path_the_server_builds_is_one_an_agent_serves", "dashboard/tests/state_pg#a_session_outlives_the_process_that_signed_it_in", "dashboard/tests/state_pg#an_operator_cutoff_is_read_back_by_every_replica"]
 
 [pages."features/enterprise/dlp"]
-suites = ["enterprise/02-enterprise-dlp", "enterprise/18-enterprise-dlp-network-detect", "enterprise/44-enterprise-tls-catalogue-restart", "enterprise/17-enterprise-rootless-tls-probe"]
+suites = ["enterprise/02-enterprise-dlp", "enterprise/18-enterprise-dlp-network-detect", "enterprise/44-enterprise-tls-catalogue-restart", "enterprise/17-enterprise-rootless-tls-probe", "enterprise/50-enterprise-tls-redirect-dry-run"]
 
 [pages."features/enterprise/fleet-management"]
 suites = ["enterprise/12-enterprise-fleet", "enterprise/33-enterprise-host-rule-promotion", "enterprise/36-enterprise-firewall-tiers-and-promotion", "enterprise/49-enterprise-provider-tier-fence", "enterprise/56-enterprise-portal-enrolment", "enterprise/43-enterprise-remote-identities"]
@@ -114,7 +118,7 @@ suites = ["enterprise/29-enterprise-l7-block-source", "enterprise/20-enterprise-
 suites = ["enterprise/29-enterprise-l7-block-source"]
 
 [pages."features/enterprise/l7-per-protocol-policies"]
-suites = ["enterprise/70-enterprise-l7-policy-on-the-wire", "enterprise/46-enterprise-extended-l7-protocols"]
+suites = ["enterprise/70-enterprise-l7-policy-on-the-wire"]
 
 [pages."features/enterprise/license"]
 suites = ["enterprise/01-enterprise-license", "enterprise/55-enterprise-licence-revocation", "enterprise/58-enterprise-licence-clock", "enterprise/69-enterprise-licence-gating"]
@@ -123,19 +127,19 @@ suites = ["enterprise/01-enterprise-license", "enterprise/55-enterprise-licence-
 suites = ["enterprise/03-enterprise-ml", "enterprise/28-enterprise-ml-restart", "enterprise/31-enterprise-reset-baseline", "enterprise/64-enterprise-ml-anomaly-on-the-bus", "enterprise/60-enterprise-beaconing", "enterprise/30-enterprise-dns-entropy-workload", "enterprise/68-enterprise-heavy-hitter-on-the-bus"]
 
 [pages."features/enterprise/multicluster"]
-suites = ["enterprise/08-enterprise-federation", "enterprise/59-enterprise-federation-mtls", "enterprise/72-enterprise-api-tls-and-federation-links"]
+suites = ["enterprise/08-enterprise-federation", "enterprise/59-enterprise-federation-mtls", "enterprise/72-enterprise-api-tls-and-federation-links", "enterprise/45-enterprise-estate-stop-rootless"]
 
 [pages."features/enterprise/multitenancy"]
 suites = ["enterprise/04-enterprise-tenants", "enterprise/23-enterprise-tenant-attribution", "enterprise/67-enterprise-tenant-fence", "dashboard/src/auth/e2e_test", "dashboard/src/routes/policy_templates"]
 
 [pages."features/enterprise/network-forensics"]
-suites = ["enterprise/15-enterprise-forensics", "enterprise/39-enterprise-packet-capture"]
+suites = ["enterprise/15-enterprise-forensics", "enterprise/39-enterprise-packet-capture", "enterprise/24-enterprise-investigation"]
 
 [pages."features/enterprise/overview"]
 reason = "an index of the licensed pages, each of which names its own suites"
 
 [pages."features/enterprise/reachable-vulnerabilities"]
-suites = ["enterprise/32-enterprise-scanner-reports", "enterprise/48-enterprise-crypto-and-reachability"]
+suites = ["enterprise/32-enterprise-scanner-reports", "enterprise/48-enterprise-crypto-and-reachability#reachability: an SBOM component shipping the executable that reached a peer is reached by its path"]
 
 [pages."features/enterprise/regulated-estates"]
 suites = ["enterprise/65-enterprise-runtime-attestation", "dashboard/src/routes/seals", "dashboard/src/routes/controls", "dashboard/src/routes/cases"]
@@ -147,19 +151,19 @@ suites = ["enterprise/05-enterprise-siem", "enterprise/20-enterprise-otlp-siem",
 suites = ["enterprise/34-enterprise-sigma-import"]
 
 [pages."features/enterprise/tamper-protection"]
-suites = ["enterprise/62-enterprise-signed-stop", "enterprise/45-enterprise-estate-stop-rootless"]
+suites = ["enterprise/62-enterprise-signed-stop"]
 
 [pages."features/enterprise/threat-intel-platforms"]
-suites = ["enterprise/38-enterprise-intel-platforms", "enterprise/37-enterprise-suricata-and-crowdsec"]
+suites = ["enterprise/38-enterprise-intel-platforms"]
 
 [pages."features/enterprise/tls-intelligence"]
-suites = ["enterprise/14-enterprise-tls-intelligence", "enterprise/22-enterprise-tls-downgrade", "enterprise/27-enterprise-tls-redirect", "enterprise/44-enterprise-tls-catalogue-restart", "enterprise/50-enterprise-tls-redirect-dry-run", "enterprise/63-enterprise-tls-intelligence-on-the-wire"]
+suites = ["enterprise/14-enterprise-tls-intelligence", "enterprise/22-enterprise-tls-downgrade", "enterprise/27-enterprise-tls-redirect", "enterprise/63-enterprise-tls-intelligence-on-the-wire"]
 
 [pages."features/file-integrity"]
 suites = ["oss/94-file-watch", "oss/97-fim-inside-a-container"]
 
 [pages."features/firewall"]
-suites = ["oss/11-ebpf-firewall-scenarios", "oss/03-rest-api-firewall", "oss/42-xdp-firewall-reject", "oss/76-firewall-shadow", "oss/26-hot-reload-rules", "oss/23-ebpf-scrub-scenarios", "oss/46-scrub-byte-level"]
+suites = ["oss/11-ebpf-firewall-scenarios", "oss/03-rest-api-firewall", "oss/42-xdp-firewall-reject", "oss/76-firewall-shadow", "oss/26-hot-reload-rules", "oss/23-ebpf-scrub-scenarios", "oss/46-scrub-byte-level", "oss/47-conntrack-kernel-ct-kill"]
 
 [pages."features/foreign-programs"]
 suites = ["oss/88-host-integrity"]
@@ -168,10 +172,10 @@ suites = ["oss/88-host-integrity"]
 suites = ["oss/30-ebpf-geoip-scenarios"]
 
 [pages."features/hidden-ports"]
-suites = ["oss/79-hidden-ports-and-processes", "dashboard/tests/hidden_across_nodes", "console/app/contexts/fleet/domain/hidden-findings.domain"]
+suites = ["oss/79-hidden-ports-and-processes", "dashboard/tests/hidden_across_nodes", "console/app/contexts/fleet/domain/hidden-findings.domain#makes one finding of the same port hidden on several nodes"]
 
 [pages."features/hidden-processes"]
-suites = ["oss/79-hidden-ports-and-processes", "agent/crates/adapters/tests/hidden_process_simulation", "dashboard/tests/hidden_across_nodes", "console/app/contexts/fleet/domain/hidden-findings.domain"]
+suites = ["oss/79-hidden-ports-and-processes", "agent/crates/adapters/tests/hidden_process_simulation", "dashboard/tests/hidden_across_nodes", "console/app/contexts/fleet/domain/hidden-findings.domain#matches processes by name, never by pid, and keeps each node its pids"]
 
 [pages."features/host-rules"]
 suites = ["oss/78-host-rules-shadow-and-enforce", "oss/135-host-rules-sequences-and-counts"]
@@ -189,7 +193,7 @@ suites = ["oss/143-interface-groups"]
 suites = ["oss/13-ebpf-ips-scenarios", "oss/136-ips-rule-stops-the-process"]
 
 [pages."features/ipv6"]
-suites = ["oss/55-ipv6-full-path-sweep", "oss/50-nptv6-prefix-translation"]
+suites = ["oss/55-ipv6-full-path-sweep", "oss/50-nptv6-prefix-translation", "oss/17-ebpf-threatintel-scenarios", "oss/20-ebpf-loadbalancer-scenarios", "oss/23-ebpf-scrub-scenarios", "oss/65-conntrack-source-guard"]
 
 [pages."features/ja4-fingerprinting"]
 suites = ["oss/41-ja4-fingerprint-diversity"]
@@ -198,7 +202,7 @@ suites = ["oss/41-ja4-fingerprint-diversity"]
 suites = ["oss/90-network-readings"]
 
 [pages."features/l7-firewall"]
-suites = ["oss/29-ebpf-l7-scenarios", "oss/56-l7-smtp-ftp-smb-edge", "oss/38-mhddos-l7-attacks"]
+suites = ["oss/29-ebpf-l7-scenarios", "oss/56-l7-smtp-ftp-smb-edge", "oss/38-mhddos-l7-attacks", "enterprise/46-enterprise-extended-l7-protocols"]
 
 [pages."features/learning-mode"]
 suites = ["oss/87-restart-state-and-posture", "oss/138-docker-bridge-dns-and-segmentation"]
@@ -210,7 +214,7 @@ suites = ["oss/80-the-surface-of-this-host", "oss/90-network-readings"]
 suites = ["oss/20-ebpf-loadbalancer-scenarios", "oss/44-lb-dsr-maglev", "oss/139-lb-dnat-connections"]
 
 [pages."features/mass-encryption"]
-suites = ["oss/81-mass-encryption-shadow", "oss/82-mass-encryption-detected-and-stopped", "oss/85-encryption-over-the-network", "oss/101-encryption-written-through-a-file-share", "oss/108-encryption-from-another-machine", "oss/96-entropy-blind-spots"]
+suites = ["oss/81-mass-encryption-shadow", "oss/82-mass-encryption-detected-and-stopped", "oss/85-encryption-over-the-network", "oss/101-encryption-written-through-a-file-share", "oss/108-encryption-from-another-machine", "oss/96-entropy-blind-spots", "oss/104-encryption-calls"]
 
 [pages."features/mitre-attack"]
 suites = ["oss/51-mitre-assertions-sweep"]
@@ -219,7 +223,7 @@ suites = ["oss/51-mitre-assertions-sweep"]
 suites = ["oss/21-ebpf-nat-scenarios", "oss/50-nptv6-prefix-translation"]
 
 [pages."features/network-cryptography"]
-suites = ["oss/89-tls-handshakes-and-crypto-posture", "oss/104-encryption-calls"]
+suites = ["oss/89-tls-handshakes-and-crypto-posture"]
 
 [pages."features/network-policy"]
 suites = ["operator/coexistence/04-networkpolicy-enforce", "oss/87-restart-state-and-posture"]
@@ -267,7 +271,7 @@ suites = ["oss/90-network-readings"]
 suites = ["oss/71-tcp-health", "oss/152-tcp-send-timestamps"]
 
 [pages."features/threatintel"]
-suites = ["oss/17-ebpf-threatintel-scenarios", "oss/33-api-stix-feed"]
+suites = ["oss/17-ebpf-threatintel-scenarios", "oss/33-api-stix-feed", "enterprise/37-enterprise-suricata-and-crowdsec"]
 
 [pages."features/vlan"]
 suites = ["oss/11-ebpf-firewall-scenarios"]

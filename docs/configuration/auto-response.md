@@ -81,10 +81,9 @@ contain. `components` therefore accepts only the components whose alerts do:
 Any other name is refused at startup rather than accepted as a filter that
 would never match.
 
-A `throttle` reaches IPv4 sources only: the rate limiter's per-source map is
-keyed by a 32-bit address. An IPv6 source matching a throttle policy is logged
-as an enforcement failure and left alone; use a `block` policy to contain it,
-since the IPS blacklist holds both families.
+A `throttle` reaches sources of both families: the rate limiter keys its
+bucket by the source host, an IPv4 `/32` or an IPv6 `/128`, so an IPv6 source
+matching a throttle policy is held to the policy's rate the same way.
 
 ## OSS Limits
 

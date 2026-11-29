@@ -11,7 +11,7 @@ eBPFsentinel provides time-bounded incident response actions that automatically 
 | Action | Serialized Value | Description |
 |--------|-----------------|-------------|
 | **Block IP** | `block_ip` | Add the target host to the IPS blacklist, which drops all of its traffic. Both IP families. |
-| **Throttle IP** | `throttle_ip` | Give the target host a token bucket in the XDP rate limiter at `rate_pps` packets per second, with one second of burst. IPv4 targets only, since the rate limiter's per-source map is keyed by a 32-bit address. |
+| **Throttle IP** | `throttle_ip` | Give the target host a token bucket in the XDP rate limiter at `rate_pps` packets per second, with one second of burst. Both families: the bucket is keyed by the target host, an IPv4 `/32` or an IPv6 `/128`. |
 
 The target is a single host address. Both maps are keyed by one address, so a
 prefix is refused rather than silently narrowed.

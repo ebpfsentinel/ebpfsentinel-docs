@@ -237,6 +237,7 @@ numbers cover the stop:
 
 | Number | Default | What it bounds |
 |--------|---------|----------------|
+| `daemonset.bgpDaemon.repository`, `daemonset.bgpDaemon.tag`, `daemonset.bgpDaemon.pullPolicy` | `""`, `""`, `IfNotPresent` | A BIRD 2 image run as a sidecar for BGP announcement of the VIPs; empty repository runs none. See [BGP announcement](../../configuration/loadbalancer.md) |
 | `daemonset.preStopSleepSeconds` | `5` | How long the container is held before it is signalled, so every node has dropped this endpoint first. `0` removes the hook |
 | the agent's own stop budget | `20s` | The 5s server drain, the 2s capture close inside it, and a brokered warden call holding for up to 10s. Not a value: it is the same budget as `TimeoutStopSec` in the systemd unit |
 | `daemonset.terminationGracePeriodSeconds` | `30` | The whole of it. The hook and the stop are counted against this one number, so it has to exceed their sum (5 + 20) or a correct stop ends in `SIGKILL` |
@@ -313,6 +314,7 @@ attached, reports `ebpfsentinel_bpf_token_used 0` and answers `503` on
 | Key | Default | Description |
 |-----|---------|-------------|
 | `daemonset.podSecurityAdmission` | `privileged` | The PSA level these values are checked against at render time |
+| `daemonset.hostNetwork` | `true` | Share the node's network namespace. The XDP and TC programs attach to the node's own interfaces, which exist only there; `false` leaves the datapath the pod's veth and nothing else. Forbidden by `baseline` |
 | `daemonset.hostPID` | `false` | Host PID namespace, for the whole pod. DLP never needs it; the hidden process sweep is skipped without it |
 | `daemonset.bpfToken.bpffsPath` | `/sys/fs/bpf/ebpfsentinel` | Drives both `EBPFSENTINEL_BPFFS` and the agent's `bpf_token.bpffs_path`, so the two cannot drift |
 | `daemonset.bpfToken.pinLinksOnNode` | `true` | Give the warden the node's bpffs to pin the links on; `false` for kind and minikube |

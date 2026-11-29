@@ -62,7 +62,9 @@ jobs:
       # The tutorials play the website's clips from a copy under
       # `static/media/`, held to the hashes the website's render recorded, and
       # the licensed pages name the tier the website's price table sells each
-      # licence feature from. The website is private like the enterprise agent.
+      # licence feature from, and its install script reads the variables the
+      # binary install page names. The website is private like the enterprise
+      # agent.
       - name: Check out the website
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -72,6 +74,7 @@ jobs:
           sparse-checkout: |
             media/manifest.json
             src/app/core/licence/licence.generated.ts
+            get/install.sh
           sparse-checkout-cone-mode: false
 
       # The console's own tests stand behind the pages of its screens (cases,
@@ -127,6 +130,13 @@ jobs:
       - name: Check the configuration keys
         working-directory: ebpfsentinel-docs
         run: npm run check:config-keys
+
+      # A variable a page tells the reader to export and nothing reads does
+      # nothing: every EBPFSENTINEL_* name a page prints is spelt in a file of
+      # a product tree that is not Markdown, or carries its reason.
+      - name: Check the environment variables
+        working-directory: ebpfsentinel-docs
+        run: npm run check:env-vars
 
       # Every page under docs/features/ names the suites that stand behind it,
       # in the four trees that hold them, and each suite named exists and runs

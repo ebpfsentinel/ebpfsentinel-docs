@@ -1,0 +1,10 @@
+# Environment variables a page names that no product tree reads, read by
+# check-env-vars.mjs. One line each, keyed by the variable, exactly one of
+# `reason` (set by the reader for their own commands, read by nothing we ship)
+# or `gap` (a page promises it, nothing reads it yet). `gap_ceiling` is the
+# number of gap lines.
+
+gap_ceiling = 0
+
+[vars.EBPFSENTINEL_API_KEY]
+reason = "a shell variable the reader sets to hold their own API key, expanded by their shell into the X-API-Key header of the curl commands the pages print; no product reads it"

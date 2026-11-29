@@ -23,6 +23,8 @@ Four things are refused:
 
 An unknown key is an error rather than an ignored line. A typo, a key renamed by an upgrade, or a key copied from a different product all read the same way to the agent: something was asked for that this build cannot do. The message names the offending key and lists the keys that section accepts, so the correction is on the screen that reported the problem.
 
+A section written through `PUT /api/v1/config/{section}` (`config set`) is read the same way before anything is written. A write of `enterprise` or of a key under it is checked by these rules on the document it would produce, and refused with `400 INVALID_CONFIG` and the same message. The file is left untouched, so a mistyped key is reported to the person who sent it and not at the next start.
+
 Two states are **not** errors, because neither of them asks for anything:
 
 - The configuration file does not exist. The agent runs with no enterprise feature configured.
@@ -151,7 +153,7 @@ enterprise:
     markov_threshold: -4.0         # bigram log-likelihood
     tunnel_label_length: 30        # min label length for tunneling detection
     tunnel_entropy_threshold: 3.0
-    allowlist:
+    allowlist:                     # "name" is that name alone, "*.name" is it and every name below it
       - "*.cdn.cloudflare.net"
       - "*.cloudfront.net"
       - "*.amazonaws.com"
@@ -213,6 +215,8 @@ enterprise:
     elasticsearch:
       endpoint: https://es.example.com:9200
       api_key: base64-api-key
+      # username: ebpfsentinel             # Basic auth, read only when api_key is unset
+      # password: <password>
       index_pattern: "ebpfsentinel-{yyyy.MM.dd}"
     otlp:
       endpoint: http://otel-collector:4318   # OTLP/HTTP; events POSTed to {endpoint}/v1/logs
@@ -241,6 +245,17 @@ enterprise:
       marker_path: /var/lib/ebpfsentinel/compliance-schedule.json  # last run, kept across restarts
     retention_days: 90
     output_dir: /var/lib/ebpfsentinel/reports
+    # segmentation:                # the declared zones and flows; every report then
+    #   zones:                     # validates them and carries SEG.1
+    #     - name: dmz
+    #       subnets: ["10.20.0.0/24"]   # address/prefix
+    #     - name: app
+    #       subnets: []
+    #       vlans: [30]            # 1..=4094
+    #   allowed_flows:
+    #     - src_zone: dmz
+    #       dst_zone: app
+    #       ports: [443]
 
   # ── High Availability ───────────────────────────────────────────
   ha:
@@ -282,6 +297,8 @@ enterprise:
                                                # loopback, localhost and 0.0.0.0 are refused
     # management_api_key_file: /etc/ebpfsentinel/management-api-key  # X-API-Key sent to an
                                                # authenticating management cluster without mtls
+    # member_api_key_file: /etc/ebpfsentinel/member-api-key  # management only: X-API-Key sent to
+                                               # authenticating members without mtls
     ca_cert: /etc/ebpfsentinel/cluster-ca.crt
     heartbeat_interval_secs: 30
     degraded_threshold_secs: 90
@@ -336,6 +353,9 @@ enterprise:
       per_request_threshold_bytes: 10485760           # 10 MiB
       aggregate_threshold_bytes_per_hour: 104857600   # 100 MiB
       burst_requests_per_minute: 60
+      provider_overrides:               # per provider, any of the three thresholds above
+        OpenAI:
+          burst_requests_per_minute: 30
     agent_traffic:                      # which workload reaches which model provider or MCP server
       default_action: allow             # allow | deny, when no rule matches
       rules:                            # first match wins
@@ -395,7 +415,7 @@ enterprise:
   air_gap:                              # object, NOT a bool
     enabled: false
     bundle_dir: /var/lib/ebpfsentinel/bundles
-    max_age_days: 7
+    max_age_days: 7                     # feed age ceiling: import, and check-freshness asked without one
     auto_import: true
 
   # ── Fleet management ──────────────────────────────────────────

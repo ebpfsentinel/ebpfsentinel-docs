@@ -300,10 +300,17 @@ ebpfsentinel-agent \
 
 ## Environment Variables
 
+The listening address and port are read from the file only (`agent.bind_address`,
+`agent.http_port`); no variable overrides them. `RUST_LOG`, when set, replaces
+`agent.log_level` with a `tracing` filter.
+
+The CLI subcommands that talk to a running agent read where to reach it from two
+variables, the same as `--host` and `--port`:
+
 ```bash
-EBPFSENTINEL_BIND_ADDRESS=0.0.0.0
-EBPFSENTINEL_HTTP_PORT=8080
 RUST_LOG=info
+EBPFSENTINEL_HOST=127.0.0.1   # --host
+EBPFSENTINEL_PORT=8080        # --port
 ```
 
 ## Examples
