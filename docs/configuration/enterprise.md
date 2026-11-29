@@ -25,6 +25,8 @@ An unknown key is an error rather than an ignored line. A typo, a key renamed by
 
 A section written through `PUT /api/v1/config/{section}` (`config set`) is read the same way before anything is written. A write of `enterprise` or of a key under it is checked by these rules on the document it would produce, and refused with `400 INVALID_CONFIG` and the same message. The file is left untouched, so a mistyped key is reported to the person who sent it and not at the next start.
 
+`GET /api/v1/config` (`config show`) on the enterprise agent serves the `enterprise:` block beside the community sections, masked the same way: a value under a key naming a secret (`password`, `token`, `secret`, `api_key`, `access_key_id`, `secret_access_key`, `salt`, or a key ending in one of them such as `join_secret`) reads `***`, every value of a `headers` map reads `***`, and a webhook URL, or a URL carrying credentials or a query, keeps its scheme and host followed by `/***`. A key ending in `_file` or `_path` names where a secret lives and is served as written. A section read this way and written back keeps every secret it masked.
+
 Two states are **not** errors, because neither of them asks for anything:
 
 - The configuration file does not exist. The agent runs with no enterprise feature configured.
