@@ -52,7 +52,7 @@ ids:
 | `enabled` | `bool` | `true` | Enable or disable the IDS module |
 | `mode` | `string` | `alert` | `alert` (detect only) or `block` (requires IPS) |
 | `sampling` | `Sampling` | - | Sampling configuration (see below) |
-| `inspect_egress` | `bool` | `false` | Also run the classifier on the egress hook. Enables cgroup/container attribution of locally-originated (e.g. container outbound) traffic, since on egress the originating socket is bound to the packet |
+| `inspect_egress` | `bool` | `false` | Also run the classifier on the egress hook. Enables cgroup/container attribution of locally-originated (e.g. container outbound) traffic, since on egress the originating socket is bound to the packet. Egress is attached without it when a Suricata ruleset is imported: `flow:established` holds only once the server's half of the handshake was seen, and on the host that answers it leaves through egress |
 | `rules` | `[Rule]` | `[]` | Detection rules |
 | `suricata` | `Suricata` | - | Suricata rulesets compiled into detection rules at load (see below) |
 
