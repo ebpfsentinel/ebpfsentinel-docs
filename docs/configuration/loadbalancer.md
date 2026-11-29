@@ -304,6 +304,14 @@ Only a speaker ever populates the kernel `VIP_SET`; `standby` and
 answer ARP. With fixed roles, promotion is config-driven: change `role` to
 `primary` on the surviving node and reload.
 
+The ARP responder that answers requests for a VIP is reached only as a tail
+call of the firewall's XDP program, so it runs only with `firewall.enabled:
+true`. With the firewall off, or when the responder fails to load, the
+announce policy still applies: the speaker sends gratuitous ARP on takeover
+and exports its VIPs over BGP, but answers no ARP request. The program status
+`xdp_vip_announcer` then reads `0`, and `GET /api/v1/lb/vips` returns
+`arp_responder: false` with the reason in `arp_responder_reason`.
+
 ### Elected speaker
 
 With `role: elected` every node carries the same block and none of them

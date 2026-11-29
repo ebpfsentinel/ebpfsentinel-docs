@@ -238,6 +238,11 @@ re-announces ownership on failover with gratuitous ARP.
   standby node owns nothing - split-brain safe.
 - On speaker takeover the userspace agent emits one **gratuitous ARP**
   per owned VIP via a raw socket - a rare event, never done in eBPF.
+- The ARP responder exists only behind `xdp-firewall`, so it needs
+  `firewall.enabled: true`. With the firewall off the policy still runs:
+  the speaker sends gratuitous ARP on takeover and exports its VIPs over
+  BGP, but no ARP request is answered; `GET /api/v1/lb/vips` reports
+  `arp_responder: false` and the reason.
 
 ### Single-speaker election (split-brain safe)
 
