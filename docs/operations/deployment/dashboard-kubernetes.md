@@ -185,3 +185,45 @@ Sessions, revocations and everything operators did live in the pod's memory
 unless `stateStore` names a PostgreSQL database, and the chart refuses
 `replicaCount` above 1 or autoscaling without it. See
 [State store](../../configuration/dashboard.md#state-store).
+
+## Other values
+
+The values the steps above do not set, with what the chart does with each.
+
+| Value | Default | What it does |
+|---|---|---|
+| `corsAllowOrigins` | `[]` | Origins a browser may call the API from. Empty means same origin only, which is right when the SPA and the API share `publicUrl`. |
+| `trustedProxies` | private ranges | Proxies whose `X-Forwarded-For` names the client, for the per-client limits on sign-in, JWKS, CSP reports and the agent proxy. Narrow it to the ingress controller's pod CIDR; `[]` when nothing fronts the console, or every browser shares the ingress pod's bucket. |
+| `requestTimeoutSeconds` | `30` | Hard timeout on a call proxied to an agent. |
+| `logLevel` | `info` | `trace`, `debug`, `info`, `warn` or `error`. |
+| `fleetDiscovery.mode` | `static` | The only mode: agents are those listed under `fleetDiscovery.staticAgents` (step 5); the console never learns an agent from a peer that answered, and refuses to start on any other mode. |
+| `fleetDiscovery.staticAgents` | `[]` | The agents, one entry each (step 5). |
+| `fleetDiscovery.refreshIntervalSeconds` | `60` | How often every listed agent is probed again for health and licence, 5 to 3600. An agent added or removed is followed on the next probe. |
+| `compliance.signingKeySecret` | `""` | Secret holding `signing.pem`, the key signing compliance PDFs. Empty, reports are not signed. With `compliance.signingKeyPem` set, the chart creates the Secret under that name. |
+| `compliance.signingKeyPem` | `""` | Inline PEM for the Secret above. For a trial; production names a Secret it did not write. |
+| `compliance.existingSecret` | `""` | A Secret you created holding `signing.pem`, mounted instead of one the chart writes. |
+| `compliance.storageType` | `in_memory` | `in_memory` keeps a report in the state store (or the pod's memory without one) for `compliance.inMemoryTtlSeconds`; `filesystem` writes it under `compliance.storageDir` on one pod's disk, and the chart refuses it with more than one replica. |
+| `compliance.storageDir` | `/tmp/compliance` | Directory for `filesystem` storage. |
+| `compliance.inMemoryTtlSeconds` | `3600` | How long an `in_memory` report stays downloadable. |
+| `monitoring.enabled` | `true` | Renders a Prometheus Operator `ServiceMonitor` for `/metrics`. |
+| `monitoring.labels` | `{}` | Labels on the `ServiceMonitor`, for a Prometheus selecting monitors by label. |
+| `monitoring.interval` | `30s` | Scrape interval. |
+| `monitoring.scrapeTimeout` | `10s` | Scrape timeout. |
+| `monitoring.auth.mode` | `bearer` | `bearer` generates a token, mounts it into the pod and points the `ServiceMonitor` at it. `none` serves `/metrics` unauthenticated and the server warns at every start. |
+| `monitoring.auth.existingSecret` | `""` | A Secret holding key `token`, used instead of the generated one. |
+| `pdb.enabled` | `true` | Renders a `PodDisruptionBudget` once there is more than one replica or autoscaling is on; never for a single pod, which a budget would make undrainable. |
+| `pdb.minAvailable` | `2` | Pods kept during a voluntary disruption. |
+| `autoscaling.enabled` | `false` | Renders a `HorizontalPodAutoscaler` in place of `replicaCount`. Needs `stateStore` ([More than one replica](#more-than-one-replica)). |
+| `autoscaling.minReplicas` | `3` | Floor of the autoscaler. |
+| `autoscaling.maxReplicas` | `10` | Ceiling of the autoscaler. |
+| `autoscaling.targetCPUUtilizationPercentage` | `70` | Average CPU the autoscaler aims for. |
+| `autoscaling.targetRequestsPerSecond` | `""` | Average HTTP requests per second per pod, as a second target. Needs `prometheus-adapter` serving the custom metric; empty, CPU alone. |
+| `podSecurityContext.runAsNonRoot` | `true` | The pod refuses to start as root. |
+| `podSecurityContext.runAsUser` | `65532` | The distroless image's non-root user. |
+| `podSecurityContext.fsGroup` | `65532` | Group owning mounted volumes, so the Secrets and `compliance.storageDir` are readable. |
+| `podSecurityContext.seccompProfile.type` | `RuntimeDefault` | The container runtime's default seccomp filter. |
+| `securityContext.allowPrivilegeEscalation` | `false` | No process in the container gains privileges. |
+| `securityContext.readOnlyRootFilesystem` | `true` | The image is read-only; only mounted volumes are writable. |
+| `securityContext.runAsNonRoot` | `true` | As above, on the container. |
+| `securityContext.runAsUser` | `65532` | As above, on the container. |
+| `securityContext.capabilities.drop` | `[ALL]` | The server holds no Linux capability. |

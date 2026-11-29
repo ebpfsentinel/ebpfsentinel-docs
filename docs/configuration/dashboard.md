@@ -122,14 +122,13 @@ How the dashboard learns about agents.
 
 | Field | Type | Default | Validation |
 |---|---|---|---|
-| `mode` | enum | `static` | One of `static`, `kubernetes`, `operator`. |
-| `static_agents[]` | list | `[]` | Used when `mode == static`. |
+| `mode` | enum | `static` | `static`, the only mode: the console reads the agents listed in `static_agents` and discovers none. Any other value is refused at load. |
+| `static_agents[]` | list | `[]` | Every agent the console reads. |
 | `static_agents[].tenant` | string | (required) | Non-empty. |
 | `static_agents[].name` | string | (required) | Non-empty. |
 | `static_agents[].base_url` | URL | (required) | Must be `https://`. |
 | `static_agents[].api_token_env` | string | (required) | Env var name holding the agent API token. |
 | `static_agents[].tls_pin_sha256` | string | unset | Hex-encoded SHA-256 of the agent's TLS `SubjectPublicKeyInfo` DER. Pin mismatches are fatal - the agent is excluded and `ebpfsentinel_dashboard_tls_pin_mismatch_total{tenant}` increments. |
-| `poll_interval_seconds` | u64 | `60` | `5..=3600`. Legacy field - superseded by `refresh_interval_seconds` for the agent pool, kept for downstream consumers that still poll. |
 | `refresh_interval_seconds` | u64 | `60` | `5..=3600`. How often the agent pool re-probes every known agent's `/api/v1/license` + `/api/v1/agent/identity`. |
 
 ### `clickhouse` (optional)
@@ -221,9 +220,13 @@ printf %s "$TOKEN" | sha256sum | cut -d' ' -f1
 ```
 
 A report is filed under the cluster the token belongs to: a cluster posting
-under another cluster's name, or with no token, is answered `401`. Reports are
-held in memory, so after a restart every cluster reads as never reported until
-its next report, a minute later at most. The operator side is
+under another cluster's name, or with no token, is answered `401`. Each cluster's last
+report is kept in the [state store](#state-store), so every replica lists the
+same clusters whichever one the report reached, and a report older than the
+one held never replaces it; when the store cannot keep a report the operator
+is answered `503` and sends it again at its next interval. Without a state
+store the reports live in the process, and after a restart every cluster
+reads as never reported until its next report, a minute later at most. The operator side is
 [Reporting to a console](../features/enterprise/kubernetes-operator.md#reporting-to-a-console).
 
 ### `tamper` (optional)
@@ -837,7 +840,13 @@ Notable fields that **are** hot-reloadable:
 
 - `tenants[]` - adding, removing, or modifying tenants takes effect on
   the next request. Sessions for removed tenants return `404` plus an
-  audit event.
+  audit event. A tenant added is ingested into the history store from
+  that reload on and is covered by the next retention purge; a tenant
+  removed stops being ingested.
+- `fleet_discovery.static_agents[]` - an agent the next refresh tick
+  admits, whether listed by a reload, back from an outage or simply
+  answering after the server started, has its alert and forensic streams
+  opened at that tick; an agent the tick drops has them closed.
 - `oidc.client_secret_file`, every `jwt.signing_keys[].private_key_file`
   / `public_key_path`, and `clickhouse.password_file` are re-read from
   disk on every reload, so secret rotation is just a file replace +
@@ -890,6 +899,17 @@ The migration creates nine tables (prefixed with `table_prefix`):
 - `alerts` - per-event alert records partitioned by `(tenant_id, toYYYYMM(occurred_at))`
 - `forensic_events` - raw forensic events, same partitioning
 - `flow_aggregates_1h` - hourly flow buckets partitioned by `(tenant_id, toYYYYMM(bucket_start))`
+  and filled by the console itself: once a minute, on the replica holding
+  the lease, it reads every agent's connection table
+  (`GET /api/v1/conntrack/connections`, up to 10000 flows per agent) and
+  stores what each flow carried since the previous reading, in the hour the
+  reading falls in. The top talkers widget, a hunt `from flows` and every
+  flow reading of the history answer from these rows. What a reading cannot
+  see: a flow that opened and closed between two readings, the traffic a flow
+  carried before the console first read its agent (the first reading only
+  sets where counting starts, and so does the first reading after a restart
+  or a change of lease holder), and the flows of an agent whose connection
+  tracking is off.
 - `case_events` - the case log, one row per change to a case, append-only. The
   nightly purge does not reach it: a case's timeline is a record, and how long
   it is kept is the operator's decision rather than `retention_days`. See
@@ -999,8 +1019,8 @@ replica.
 
 What each replica still keeps to itself, by design: the sign-in rate limiter
 and the cooldowns on IOC search, rule replay and hunt export, so N replicas
-allow up to N times the configured rate; the cap on hunts running at once;
-and the book of clusters.
+allow up to N times the configured rate; and the cap on hunts running at
+once.
 
 ### One replica writes what nobody asked for
 
@@ -1043,6 +1063,16 @@ resumed automatically. The one control an interrupted rollout offers is
 **Roll back**, which gives every agent it reached what it held before,
 including the one in doubt; a rollback that is itself interrupted resumes
 where it stopped when pressed again, without writing an agent twice.
+
+A canary counts as having taken the change only when it runs it. An agent
+that writes the section into its file but names a setting in
+`pending_restart`, or answers `pending` because its reload had not finished,
+leaves the rollout **halted** after the canary: the write is kept in
+`writes` with what it waits on, `halted_because` names the canary and those
+settings, a promotion is refused, and the only control left is **Roll back**.
+An agent of the group answering the same way leaves the rollout **partially
+applied** rather than applied. The audit line of such a write reads
+`pending` instead of `ok`.
 
 When the store does not answer, the rollouts routes return `503` with
 `{"code":"unavailable"}` and nothing is changed; the entity page reports its
@@ -1133,10 +1163,13 @@ The server exposes a single Axum router with the following route layout:
 | `GET /auth/callback` | none | OIDC code exchange → session JWT cookie. |
 | `POST /auth/logout` | session | Clear session, redirect to IdP end-session. |
 | `POST /auth/refresh` | session | Refresh session via IdP refresh token. |
-| `POST /api/clusters/{cluster}/report` | cluster bearer token | File one cluster's report: `operator_version`, `agents[]` of `{namespace, name, desired, ready}` (at most 1000) and `policies` `{total, not_ready}`; an unknown field is refused. 204; 401 when the token is missing or not this cluster's; 400 when a bound is broken. See [`clusters`](#clusters-optional). |
-| `GET /api/v1/{tenant}/clusters` | session | Every configured cluster serving the tenant, sorted by name, each `reporting`, `stale` or `never_reported` with its last report time and age, operator version, agent resources, nodes desired and ready, and policies total and not ready. |
+| `POST /api/clusters/{cluster}/report` | cluster bearer token | File one cluster's report: `operator_version`, `agents[]` of `{namespace, name, desired, ready}` (at most 1000) and `policies` `{total, not_ready}`; an unknown field is refused. 204; 401 when the token is missing or not this cluster's; 400 when a bound is broken; 503 when the state store did not keep it. See [`clusters`](#clusters-optional). |
+| `GET /api/v1/{tenant}/clusters` | session | Every configured cluster serving the tenant, sorted by name, each `reporting`, `stale` or `never_reported` with its last report time and age, operator version, agent resources, nodes desired and ready, and policies total and not ready. 503 when the state store cannot be read. |
 | `GET /api/v1/{tenant}/sessions` | session, `ManageSessions` | The operators holding a session on the tenant: subject, email, roles, sign-in and expiry times. 503 when the state store does not answer. |
 | `DELETE /api/v1/{tenant}/sessions/{sub}` | session, `ManageSessions` | Sign the operator out everywhere. 204; 404 when they hold no session on the tenant; 403 when the target is a platform administrator and the caller is not; 409 when the revocation list is full; 503 when the state store does not answer. |
+| `POST /api/v1/{tenant}/compliance/{framework}/signed-reports` | session, `ViewCompliance` | Render and sign a PDF of an agent's completed report: `report_id`, `org_name`, and `agent` to ask one agent rather than every agent of the tenant. The framework, period and every control's status and evidence count are read off the agent, never off the body. 201 with the signature and the SHA-256 of the PDF; 400 without an organisation or when `report_id` is not a UUID; 404 when no agent of the tenant holds the report; 409 when it is not completed or several agents hold one under that id; 422 when it is of another framework than the path; 503 when there is nowhere to keep the PDF. |
+| `GET /api/v1/{tenant}/compliance/signed-reports/{report_id}/pdf` | session, `ViewCompliance` | The signed PDF. 404 when the dashboard does not hold it. |
+| `GET /api/v1/{tenant}/compliance/signed-reports/{report_id}/metadata` | session, `ViewCompliance` | Where the signed PDF downloads from, and whether the key that verifies it is published. 404 when the dashboard does not hold it. |
 | `GET/POST/PUT/DELETE /api/v1/{tenant}/*` | session | Proxy fan-out to agents for the tenant. |
 | `GET /api/v1/{tenant}/alerts/stream` | session | SSE merge from all agents (alerts). |
 | `GET /api/v1/{tenant}/forensics/stream` | session | SSE merge from all agents (forensics). |
