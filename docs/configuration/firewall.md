@@ -63,7 +63,7 @@ firewall:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | `bool` | `true` | Enable/disable the firewall |
-| `mode` | `string` | `alert` | `block` (deny→drop) or `alert` (deny→log only) |
+| `mode` | `string` | `alert` | `block` (a deny drops the packet and raises an alert) or `alert` (a deny passes the packet and raises an alert) |
 | `default_policy` | `string` | `pass` | Action when no rule matches: `pass` or `drop`. A reload applies a change to the kernel and to what `GET /api/v1/exposure/listeners` reads, without a restart |
 | `rules` | `[Rule]` | `[]` | Firewall rules list |
 | `anti_lockout` | `AntiLockout` | see below | Anti-lockout safety mechanism |

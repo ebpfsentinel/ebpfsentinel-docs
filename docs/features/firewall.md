@@ -29,10 +29,10 @@ reached from both:
 
 The firewall operates in one of two modes:
 
-- **block** (default) - `deny` rules drop packets (`XDP_DROP`)
-- **alert** - `deny` rules log the packet but pass it through (`XDP_PASS` + RingBuf event)
+- **alert** (default) - `deny` rules pass the packet and raise a firewall alert for each match (`XDP_PASS` + RingBuf event, action `log`)
+- **block** - `deny` rules drop packets (`XDP_DROP`) and raise a firewall alert for each drop
 
-Alert mode is useful for testing rules in production before enforcing them.
+Alert mode shows what a rule would stop before it stops anything: each match reaches the alert pipeline, its routes and the console exactly as a drop does. Set `mode: block` to enforce.
 
 ### Multi-Phase Pipeline
 
