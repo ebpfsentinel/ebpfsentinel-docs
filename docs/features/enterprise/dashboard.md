@@ -50,6 +50,15 @@ Configuration screens lock themselves on an agent reporting
 [Kubernetes operator](kubernetes-operator.md) is read-only in the console and the
 two cannot drift.
 
+Every key a configuration screen can write, the defaults it seeds an empty
+section with included, is one the agent parses: the console's CI resolves
+each against the open-source agent's configuration and, under `enterprise`, the
+enterprise layer's, and fails on a key either has dropped. Both refuse an
+unknown key when the agent starts, so a screen writing one would stop the agent
+at its next restart. The ML detection screen offers every key the detectors
+read, the per-entity forest pool, its idle time and observation floor, the
+adaptive threshold, calibration, explanations and alert grouping included.
+
 ## The incident graph
 
 Two screens draw an incident as a graph rather than a list, with one model and
