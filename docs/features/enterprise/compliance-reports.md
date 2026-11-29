@@ -171,7 +171,18 @@ to read it from, which is a different statement from a section reporting zero.
 | Multi-Tenant Isolation | 3 (isolation, RBAC, quotas) | Tenant status provided |
 | Multi-Cluster Federation | 2 (cluster health, policy consistency) | Federation status provided |
 | Air-Gap Network Isolation | 1 (enforcement) | Air-gap status provided |
-| Network Segmentation Validation | 1 (zone topology compliance) | Segmentation policy configured |
+| Network Segmentation Validation | 1 (zone topology compliance) | `enterprise.compliance.segmentation` configured |
+
+Policy consistency (MC.2) compares the policy set each member cluster reports applied in its
+heartbeat (`"<type>:<name>"`, the same list `GET /api/v1/federation/status` shows on the member).
+Only the clusters still answering, online or degraded, are compared: an offline cluster's set is
+the one it held when it went silent, and cluster health (MC.1) already counts it. The control
+passes when every answering cluster applies the same policies, is partial when one lacks a
+policy another applies, with the evidence naming each cluster and what it lacks, and is not
+evaluated when no cluster answers. A policy pushed to a subset of clusters makes the same
+difference on purpose, which is why the result is partial rather than failed and the evidence
+is listed for a reader to tell the two apart. A payload replaced for one cluster by an override
+is the same policy, so policy contents are not compared.
 
 ## How a Control Is Judged
 
@@ -187,7 +198,7 @@ agent when the report is generated:
 | Audit trail and its retention | The audit service (enabled, backed by a persistent store) and `audit.retention_days` |
 | Alerting | `alerting.enabled` |
 | API authentication | The authentication stack the API listener was built with (JWT, OIDC, API keys) |
-| SIEM export | The SIEM connector, its exported events and its export errors |
+| SIEM export | The SIEM connector and whether its latest export was delivered: met while no export has failed since the last one that got through, unmet from the first failure after it, whatever the totals of exported events and errors since start |
 | RBAC | The roles defined in advanced RBAC |
 | TLS floor, post-quantum tracking | The TLS intelligence crypto policy (minimum version, blocked ciphers) and whether PQC tracking is on |
 | Anomaly detection, forensics | Whether the ML and forensics services run |
@@ -370,6 +381,17 @@ If the renderer fails, the route answers `500` and the body is not a PDF. It nev
 with something that is not a document under the `application/pdf` content type, because nothing
 downstream can tell the two apart.
 
+### Signed PDF from the Console
+
+The dashboard can also issue a PDF of a completed report carrying the organisation's name and the
+dashboard's own Ed25519 signature, so an auditor holding the published key can check it was not
+edited since. The browser names the report and the organisation, nothing else: the dashboard reads
+the report back from the agent that produced it, and the framework, the period and every control's
+status and evidence count printed and signed are the ones the agent wrote. A report still being
+generated, one no agent of the tenant holds, or one of another framework than the route names is
+refused rather than signed. The dashboard, not the agent, serves it: a `POST` to
+`/api/v1/{tenant}/compliance/{framework}/signed-reports` on the dashboard's own port; see [Dashboard configuration](../../configuration/dashboard.md#route-surface).
+
 ## Configuration
 
 > A mistake in this block stops the agent: an unknown key, a value of the wrong type
@@ -397,6 +419,17 @@ enterprise:
       webhook_url: https://soar.example.com/hooks/compliance   # optional
     retention_days: 90
     output_dir: /var/lib/ebpfsentinel/reports
+    segmentation:                  # optional; every report then carries SEG.1
+      zones:
+        - name: dmz
+          subnets: ["10.20.0.0/24"]
+        - name: app
+          subnets: ["10.30.0.0/24"]
+          vlans: [30]
+      allowed_flows:
+        - src_zone: dmz
+          dst_zone: app
+          ports: [443]
 ```
 
 | Field | Type | Default | Description |
@@ -411,6 +444,7 @@ enterprise:
 | `schedule.email_recipients` | list | - | Addresses emailed each scheduled report (requires `schedule.smtp`) |
 | `schedule.smtp` | object | - | SMTP server for email delivery (`host`, `port`, `from`, `username?`, `password?`, `starttls`) |
 | `schedule.webhook_url` | string | - | URL POSTed a JSON report summary on each scheduled run |
+| `segmentation` | object | - | The segmentation the estate declares: `zones` (`name`, `subnets` as CIDR, `vlans` in 1-4094) and `allowed_flows` (`src_zone`, `dst_zone`, `ports`). Every report validates it and carries the Network Segmentation Validation section; without it the section is left out. A zone without a name, a name used twice, a subnet that is not `address/prefix` or a VLAN outside 1-4094 is refused at startup; a flow naming an undeclared zone or a zone with neither subnet nor VLAN is accepted and fails SEG.1, since that is what the control judges |
 | `schedule.marker_path` | string | `/var/lib/ebpfsentinel/compliance-schedule.json` | File keeping the instant the schedule last ran, so the period runs across restarts rather than starting again at every boot |
 
 ## REST API
