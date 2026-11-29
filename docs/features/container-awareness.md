@@ -117,9 +117,12 @@ container:
 ## Docker Enricher
 
 The Docker enricher connects to the Docker Engine API over a Unix socket and
-keeps one LRU cache, written from two places.
+keeps one LRU cache, written from two places. Every path it asks for carries
+API version 1.44, served by Docker Engine 25 and later; Docker Engine 29
+refuses anything older, and a daemon older than 25 refuses this one, which
+the agent logs as `docker event stream failed` with `event stream refused`.
 
-`GET /v1.43/events`, filtered to container `create`, `start`, `die` and
+`GET /v1.44/events`, filtered to container `create`, `start`, `die` and
 `destroy`, stays open for the life of the agent. Every event carries the
 container's id, name, image and labels, so the cache is written as the daemon
 acts: a container that appears after the agent started is named on its first
@@ -128,7 +131,7 @@ served stale until the TTL runs out. The connection reconnects with a capped
 backoff and the applier reads from a bounded queue, so a daemon restart or a
 burst of churn costs events, never unbounded memory.
 
-`GET /v1.43/containers/{id}/json` is what a cache miss falls back to - an id
+`GET /v1.44/containers/{id}/json` is what a cache miss falls back to - an id
 first seen before the stream was connected, or one the stream never mentioned -
 and it is the only call that learns `created_at`, so an entry written by the
 stream is completed by exactly one inspect the first time it is looked up.
@@ -201,7 +204,8 @@ graceful degradation.
 ## Podman Enricher
 
 Podman serves the Docker Engine API on its own socket, so the Podman
-enricher speaks the same wire as the Docker one - the same event stream
+enricher speaks the same wire as the Docker one, at the same version 1.44: a
+Podman whose compatible API stops below 1.44 refuses it - the same event stream
 keeps the cache current and the same inspect fills a miss - and the
 alert carries the same `name`, `image` and `labels`. What differs is
 how many runtimes a node has. Rootful Podman is one daemonless runtime

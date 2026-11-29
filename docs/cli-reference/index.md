@@ -1825,11 +1825,12 @@ grammar, the same `-o table|json`, the same token resolution and the same exit
 codes. The one difference is where a command looks by default: the enterprise
 agent serves its whole API, open source routes included, on port `8444`, so
 `--port` defaults to `8444` here (`--host`, `--port`, `EBPFSENTINEL_HOST` and
-`EBPFSENTINEL_PORT` still apply). Two open source commands answer with a sentence
+`EBPFSENTINEL_PORT` still apply). One open source command answers with a sentence
 rather than a table, because this agent serves the same thing elsewhere:
 `capture`, since it records traffic through
-[network forensics](../features/enterprise/network-forensics.md) (`forensics captures`), and `ebpf uprobes`,
-since it reports its TLS probes under `/api/v1/enterprise/tls-probes`.
+[network forensics](../features/enterprise/network-forensics.md) (`forensics captures`).
+`ebpf uprobes` lists the open source SSL uprobes this agent runs beside its own
+TLS probes, which `tls-probes` reports.
 
 Given no subcommand it runs as the daemon. The commands below are the ones it
 adds. `fingerprint`, `generate-request` and `import-activation` are meant to

@@ -1418,6 +1418,52 @@ on an agent whose pod profile turns the table off. See
 [Protocol on the wrong port](../../configuration/l7.md#protocol-on-the-wrong-port)
 and [Shipped rules](../../configuration/host-rules.md#shipped-rules).
 
+`hostRules` takes the estate's own rules, rendered under `host_rules.rules`.
+The agent keys a rule's matchers by field and suffix, with values of the
+field's type, which a structural schema cannot carry; here each matcher is an
+entry naming its `field`, its `test` (`in`, the default, `notIn`, `matches`,
+`regex`, `gt`, `lt`, `eqField`, `neField`) and its values in exactly one of
+`text` (text, paths, digests, addresses), `integers`, `boolean` or
+`otherField`:
+
+```yaml
+spec:
+  config:
+    processTable:
+      enabled: true
+    hostRules:
+      - id: shell-then-connect
+        severity: critical
+        workload:
+          podSelector:
+            matchLabels: {app: web}
+        when:
+          intent: process.starts
+          matchers:
+            - field: exe
+              test: matches
+              text: ["/bin/*sh"]
+        followedBy:
+          within: 30s
+          intent: process.connects
+          matchers:
+            - field: remote_port
+              test: notIn
+              integers: [53, 443]
+      - id: connect-fan-out
+        when:
+          intent: process.connects
+          count: {min: 50, within: 10s, distinct: remote_address}
+```
+
+A step names one `intent` or lists alternatives under `anyOf`, never both;
+`count` sits beside the matchers of the first step only. The API server
+refuses a matcher with no value or two kinds of value, `gt` or `lt` without
+exactly one integer, and `eqField` or `neField` without `otherField`; the
+agent refuses at load a field the intention does not carry or a value of the
+wrong type, as it does for a rule written in its own grammar. Like
+`shippedHostRules`, the rules are refused on a `pod` profile agent.
+
 ### Learning, hidden entries, packages and flow records
 
 Four more node sections are typed under `config`. The first three are on in
@@ -1526,8 +1572,6 @@ These sections are not typed, and are set through `spec.config.raw`:
   survives a restart.
 - `firewall.dns_clients`: each client takes the full workload block, which
   belongs to a firewall rule rather than to the agent's settings.
-- `host_rules.rules`: host rules have a grammar of their own; only `shipped`
-  is typed.
 
 ### Inside selected pods
 
