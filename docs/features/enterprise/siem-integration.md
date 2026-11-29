@@ -53,9 +53,9 @@ Each event wraps an OSS alert with enterprise metadata:
 | `event_id` | UUIDv7 (time-ordered) |
 | `tenant_id` | Optional multi-tenancy scope |
 | `alert` | Original OSS alert |
-| `export_timestamp_ms` | When the exporter sent the event, not when it was queued. Absent until then |
-| `destination_name` | Connector that handled the event, filled during export |
-| `delivery_attempt` | Retry counter (0 = first) |
+| `export_timestamp_ms` | When the export loop read the event off the buffer to send it, in epoch milliseconds, not when it was queued. Set on every delivery, a redelivery included |
+| `destination_name` | The connector carrying this copy (`splunk`, `syslog`, ...): each destination of the fan-out receives the event under its own name |
+| `delivery_attempt` | How many deliveries of this event already failed: `0` on the first, `1` on the first redelivery. Counted in the buffer beside the event, so a batch replayed after a restart still says it is a redelivery |
 | `l7_enrichment` | Enterprise L7 enrichment, when the advanced L7 pipeline produced one. A side channel, so the OSS alert stays as the datapath wrote it |
 
 ## ECS Mapping
@@ -83,7 +83,8 @@ off every destination.
 | `destination.ip`, `destination.port` | Destination address. Left off entirely when the agent resolved no socket |
 | `network.transport` | tcp/udp/icmp. Left off with the addresses |
 | `process.executable`, `process.name` | The binary the writing process was running, and its own name. DLP, when the path was resolved |
-| `process.pid`, `process.thread.id` | The process and thread the write came from, when the alert carries them |
+| `process.pid` | The process the write came from: the kernel's thread group id, the number `ps` shows |
+| `process.thread.id` | The thread inside it that wrote: what the kernel calls the pid. A multi-threaded writer has one `process.pid` and as many of these as it has threads |
 | `ebpfsentinel.process.executable_dev`, `ebpfsentinel.process.executable_inode` | The executable's `(dev, ino)` identity. ECS has no attribute for it, so it sits under the custom namespace rather than being dropped |
 | `ebpfsentinel.process.executable_source` | How the path was obtained: `process_at_alert_time` |
 | `ebpfsentinel.flow_source` | How the five-tuple was obtained: `kernel_socket` or `task_socket_correlation`. Absent means the address fields are absent too |
@@ -100,8 +101,10 @@ off every destination.
 | `threat.indicator.type` | Threat type (if present) |
 | `threat.indicator.confidence` | Confidence as the keyword ECS defines (if present): `None` for 0, `Low` for 1-29, `Medium` for 30-69, `High` for 70 and above |
 | `ebpfsentinel.confidence` | The same confidence as the 0-100 number, beside the keyword |
-| `threat.framework`, `threat.technique.id` | `MITRE ATT&CK` and the technique, when the L7 enrichment names one |
-| `threat.technique.name`, `threat.tactic.name` | The technique's name and its tactic, from the L7 enrichment |
+| `threat.framework`, `threat.technique.id` | `MITRE ATT&CK` and the technique the alert names (every ML anomaly names one), else the one the L7 enrichment names. The alert's own wins when both are present |
+| `threat.technique.name`, `threat.tactic.name` | The technique's name and its tactic, from the same source |
+| `ebpfsentinel.ml.engine`, `ebpfsentinel.ml.score` | The ML engine that raised the anomaly (`baseline`, `ewma` or `fused`) and its score. ECS has no attribute for either |
+| `ebpfsentinel.tls.client.ja4` | The client JA4 fingerprint the TLS intelligence attached. ECS defines `tls.client.ja3` and nothing for JA4, so it sits under the custom namespace |
 | `vulnerability.category` | The OWASP category, as a one-element array, from the L7 enrichment |
 | `http.request.method`, `url.path` | The HTTP request the L7 enrichment saw |
 | `ebpfsentinel.l7.http_fingerprint` | A stable hash of the HTTP method and path. ECS has no field for a request fingerprint, so it sits under the custom namespace |
@@ -141,6 +144,7 @@ nothing, and the kernel's swapper opens no connections.
 | OCSF | `process` (file, name, pid, `process.user.uid`), `container` with its `image`, and one `resources[]` entry of type `pod`; the source word, cgroup, service account and systemd unit sit under `unmapped`; the ancestors nest as `process.parent_process`, each holding its own, with the kernel start time and whether it has exited under `xattributes`, and `ancestry_truncated` or `ancestry_incomplete` under `unmapped` when true |
 | CEF | `workloadSource`, `spid`, `sproc`, `filePath`, `suid`, then `cgroupId`, `containerId`, `containerImage`, `podName`, `podNamespace`, `serviceAccount`, `systemdUnit`, `parentPid` and `workloadAncestry` as additional extensions, because the six `cs` slots are already spoken for |
 | LEEF | `workloadSource`, `processId`, `processName`, `executablePath`, `userId`, `cgroupId`, `containerId`, `containerImage`, `podName`, `podNamespace`, `serviceAccount`, `systemdUnit`, `parentPid`, `workloadAncestry` |
+| Syslog JSON | A `workload` object: `source`, `pid`, `exe`, `command_line`, `uid`, `cgroup_id`, `container`, `image`, `pod`, `namespace`, `service_account`, `unit`, `exe_hash`, `ancestry` and `parent_pid`, each only when resolved |
 | Splunk HEC | The `workload` object of the event, serialized whole under its own names |
 
 Where the other end of the flow is an address another node of the fleet
@@ -192,6 +196,7 @@ Key properties:
   acknowledgement by position would retire whatever had arrived at the head
   instead of what was actually sent.
 - **Recovery** - on startup, scans stored events to rebuild sequence positions
+- **Delivery attempts** - a failed export counts one attempt against every event of the batch, in a table beside the events; the next read hands each event back with `delivery_attempt` raised, and an acknowledgement or an eviction removes the count with the event
 
 Batches are flushed when either the batch size or flush interval is reached, whichever comes first. A submission that fills a batch wakes the export loop immediately rather than leaving the burst to wait out the interval.
 
@@ -266,7 +271,8 @@ Index lifecycle (ILM on Elasticsearch, ISM on OpenSearch) is configured on the c
   | `flexString1` | `ExecutableSource` | How the executable path was obtained |
   | `flexString2` | `FlowSource` | How the five-tuple was obtained |
 
-- **Process attribution**: `sproc` (binary name), `filePath` (full path), `spid`, `fileId` (executable inode)
+- **Process attribution**: `sproc` (binary name), `filePath` (full path), `spid` (the process, the kernel's thread group id), `threadId` (the writing thread, the kernel's pid; CEF has no standard key for it), `fileId` (executable inode)
+- **Detection**: `mitreTechniqueId`, `mitreTechniqueName`, `mitreTactic` when the alert names an ATT&CK technique, `mlEngine` and `mlAnomalyScore` on an ML anomaly, `ja4` when the TLS intelligence attached a client fingerprint, as additional extensions since the six `cs` slots are spoken for
 - **Escaping**: `\\` and `\|` in header fields, where a line break becomes a space; `\\` and `\=` in extension values, where a line break is written `\n` or `\r`
 - **Wrapped in RFC 5424 syslog** (facility=1/user, severity mapped to syslog levels)
 
@@ -275,7 +281,8 @@ Index lifecycle (ILM on Elasticsearch, ISM on OpenSearch) is configured on the c
 - **Format**: `LEEF:2.0|eBPFsentinel|Agent|1.0|{event_id}|x09|{tab-delimited key=value pairs}`; `x09` declares the tab as the attribute delimiter
 - **Fields**: `devTime` (ISO 8601 UTC with milliseconds, e.g. `2024-03-08T16:00:00.123Z`), `devTimeFormat` (`yyyy-MM-dd'T'HH:mm:ss.SSSX`, the pattern QRadar reads `devTime` with), `sev` (an integer from 1 to 10: Low→3, Medium→5, High→7, Critical→10, the same points as CEF), `action`, `ruleId`, `msg`, `component`, then `src`, `dst`, `srcPort`, `dstPort`, `proto` when a socket was resolved
 - **Optional fields**, each only when the alert carries the value: `tenantId`, `threatType`, `confidence` (0 to 100), `attackType`, `matchedDomain`, `dataType`
-- **Process attribution**: `processName`, `executablePath`, `processId`, `executableDev`, `executableInode`, `executableSource`, `flowSource`
+- **Process attribution**: `processName`, `executablePath`, `processId` (the process, the kernel's thread group id), `threadId` (the writing thread, the kernel's pid), `executableDev`, `executableInode`, `executableSource`, `flowSource`
+- **Detection**: `mitreTechniqueId`, `mitreTechniqueName`, `mitreTactic`, `mlEngine`, `mlAnomalyScore` and `ja4`, each only when the alert carries it
 - **Escaping**: tabs and line breaks in values become spaces (tab is the attribute delimiter); `\\` and `\|` are escaped in the event id, a header field
 - **Wrapped in RFC 5424 syslog**
 
@@ -284,13 +291,17 @@ Index lifecycle (ILM on Elasticsearch, ISM on OpenSearch) is configured on the c
 - **Format**: chosen by `format`, `json` by default
   - `json`: the agent's own flat JSON document; the syslog message id is the rule id
   - `ocsf`: one OCSF 1.3.0 Detection Finding (class `2004`, category `2`) per alert; the syslog message id is `OCSF`
-- **Fields** (`json`): All core + optional fields (threat_type, confidence, attack_type, matched_domain, data_type)
+- **Fields** (`json`):
+  - `event_id`, `timestamp`, `severity`, `rule_id`, `rule_name`, `alert_id`, `action`, `component`, `message`, always
+  - `src_ip`, `dst_ip`, `src_port`, `dst_port`, `protocol` when a socket was resolved, and all five absent otherwise, as in every other format
+  - `executable_path`, `process_name`, `pid` (the process, the kernel's thread group id), `tid` (the writing thread), `executable_dev`, `executable_inode`, `executable_source`, `flow_source`, and the `workload` object above; `pid` and `executable_path` come from the workload block only where the alert named none
+  - `tenant_id`, `threat_type`, `confidence`, `attack_type`, `matched_domain`, `data_type`, `mitre_technique_id`, `mitre_technique_name`, `mitre_tactic`, `ml_engine`, `ml_anomaly_score`, `ja4_fingerprint`, each only when the alert carries it
 - **Fields** (`ocsf`):
   - `severity_id` 2 to 5 for low to critical
   - `action_id` / `disposition_id`: `Allowed` / `Detected` for an alert-mode rule, `Denied` / `Blocked` for a block-mode rule
   - `finding_info.analytic.uid` is the rule id, `finding_info.attacks` the MITRE ATT&CK technique when the alert carries one
   - `src_endpoint`, `dst_endpoint` and `connection_info` carry the flow, and are all three absent when the agent resolved no socket
-  - `process` and `actor.process` carry the writing process: `process.file.path`, `process.file.name`, `process.file.uid` (the executable inode), `process.name`, `process.pid` and `process.tid`, and the object is absent when nothing about the process was resolved
+  - `process` and `actor.process` carry the writing process: `process.file.path`, `process.file.name`, `process.file.uid` (the executable inode), `process.name`, `process.pid` (the process, the kernel's thread group id) and `process.tid` (the writing thread, the kernel's pid), and the object is absent when nothing about the process was resolved
   - `container` and one `resources[]` entry of type `pod` carry the container, its image, the pod and the namespace, and both are absent for a host process
   - `metadata.tenant_uid` is the tenant in multi-tenant mode
   - `confidence_score` is the threat-intelligence confidence
