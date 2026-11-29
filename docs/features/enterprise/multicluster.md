@@ -59,6 +59,15 @@ member, so it has no address to fill in: a member without `advertiseEndpoint`
 registers nothing. Point it at a Service or load balancer address of your own
 that reaches the members' enterprise port.
 
+The management cluster's own key toward its members is
+`enterprise.multi_cluster.member_api_key_file`, a file holding an API key every
+member accepts, sent as `X-API-Key` on health probes, policy pushes and estate
+stops. It is needed when members authenticate their API and are not reached
+over `mtls`; an empty value is refused, so is the key on an enabled member, and
+a file the agent cannot read at start stops it. From a `FederationPolicy`
+with `isManagement: true`, `spec.memberApiKeySecretRef` (a Secret `name` and
+`key`) is mounted into the agent pod and written as `member_api_key_file`.
+
 Validation:
 
 - Name and endpoint must be non-empty
@@ -418,6 +427,7 @@ enterprise:
 | `management_endpoint` | string | - | Management cluster URL. Required on an enabled member (`is_management: false`), which otherwise has nowhere to send its heartbeat. Must start with `http://` or `https://` |
 | `advertise_endpoint` | string | - | Base URL the management cluster reaches this member at (member only). Must start with `http://` or `https://`, name a host, carry no credentials; a loopback, `localhost` or unspecified host is refused. Absent, the bind address and the federation port are advertised when that address is routable, and nothing is registered otherwise |
 | `management_api_key_file` | string | - | File holding an API key the management cluster accepts, sent as `X-API-Key` on registration, heartbeats and forwarded alerts. Needed when the management cluster authenticates its API and the member presents no client certificate. Must not be empty when set; a file that cannot be read, or holds nothing, stops the agent at startup |
+| `member_api_key_file` | string | - | Management cluster only. File holding an API key every member accepts, sent as `X-API-Key` on health probes, policy pushes and estate stops. Needed when members authenticate their API and are not reached over `mtls`; without it every push and stop is refused with 401 and every probe fails, so a member is reported unreachable while its own heartbeats arrive. Must not be empty when set, refused on a member; a file that cannot be read, or holds nothing, stops the agent at startup |
 | `ca_cert` | string | - | CA certificate for mTLS between clusters. Must not be empty when set |
 | `heartbeat_interval_secs` | u64 | `30` | Heartbeat interval, must be > 0 and strictly below `degraded_threshold_secs` |
 | `degraded_threshold_secs` | u64 | `90` | Seconds until degraded status, must be > 0 and strictly below `offline_threshold_secs` |
@@ -493,7 +503,10 @@ elsewhere.
 ### Migration (phased rollout)
 
 `mtls` defaults **off**, so an existing unauthenticated federation keeps working
-after upgrade. To migrate without downtime:
+after upgrade. Without it, each direction is authenticated by an API key: the
+member presents `management_api_key_file` to the management cluster, and the
+management cluster presents `member_api_key_file` to every member, which must
+list that key in its `auth.api_keys`. To migrate without downtime:
 
 1. Issue a server + client certificate per node from a shared CA (the enterprise
    `tls_ca` tooling can generate them).
