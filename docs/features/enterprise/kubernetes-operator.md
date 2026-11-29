@@ -1457,7 +1457,9 @@ spec:
 ```
 
 A step names one `intent` or lists alternatives under `anyOf`, never both;
-`count` sits beside the matchers of the first step only. The API server
+`count` sits beside the matchers of the first step only. An agent resource
+carries at most 256 rules, a step at most 16 alternatives and 16 matchers,
+so the API server can bound the cost of checking them. The API server
 refuses a matcher with no value or two kinds of value, `gt` or `lt` without
 exactly one integer, and `eqField` or `neField` without `otherField`; the
 agent refuses at load a field the intention does not carry or a value of the
