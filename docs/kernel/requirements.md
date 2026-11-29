@@ -236,7 +236,7 @@ Every algorithm keeps its state in one `RL_BUCKETS` map (`LruPerCpuHashMap`) hol
 - `LB_SERVICES` (HashMap, 4096 entries) → `LbServiceConfigV2` (8 bytes: algorithm, mode, backend count, first backend id)
 - `LB_BACKENDS` (HashMap, 65536 entries) → `LbBackendEntry`
 
-Up to 4096 services, each with up to 256 backends.
+The map holds 4096 services; the agent runs at most 64 (`loadbalancer.services`), and a file naming more is refused when it is loaded or reloaded. Each service has up to 256 backends.
 
 ### Conntrack: Kernel Netfilter Kfuncs
 

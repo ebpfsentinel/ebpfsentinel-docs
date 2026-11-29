@@ -15,6 +15,11 @@ firewall:
     enabled: true
     interfaces: ["eth0"]
     ports: [22]
+  schedules:                            # Named time windows a rule may name (optional)
+    business_hours:
+      entries:
+        - days: [mon, tue, wed, thu, fri]
+          time: "08:00-18:00"
   scrub:
     enabled: true
     max_mss: 1440
@@ -59,7 +64,7 @@ firewall:
 |-------|------|---------|-------------|
 | `enabled` | `bool` | `true` | Enable/disable the firewall |
 | `mode` | `string` | `alert` | `block` (deny→drop) or `alert` (deny→log only) |
-| `default_policy` | `string` | `pass` | Action when no rule matches: `pass` or `drop` |
+| `default_policy` | `string` | `pass` | Action when no rule matches: `pass` or `drop`. A reload applies a change to the kernel and to what `GET /api/v1/exposure/listeners` reads, without a restart |
 | `rules` | `[Rule]` | `[]` | Firewall rules list |
 | `anti_lockout` | `AntiLockout` | see below | Anti-lockout safety mechanism |
 | `scrub` | `Scrub` | see below | Packet normalization settings |
@@ -369,6 +374,19 @@ firewall:
       schedule: business_hours
       max_states: 1000
 ```
+
+A rule with a schedule is installed only while one of the schedule's entries
+is active: on one of its `days` (`mon` to `sun`, or the full English name),
+from the start of `time` up to, not including, its end. The agent refuses a
+configuration, at startup and on reload, where:
+
+- a rule names a schedule that `schedules` does not declare;
+- a schedule has no entry, or an entry has no day;
+- a day is not one of the names above;
+- `time` is not `HH:MM-HH:MM`, or does not end after it starts. A window
+  crossing midnight is written as two entries, one each side of it.
+
+A refused reload keeps the rules already running.
 
 ### Policy routing (multi-WAN)
 

@@ -434,6 +434,11 @@ firewall:
     enabled: true
     interfaces: ["eth0"]
     ports: [22]
+  schedules:
+    business_hours:
+      entries:
+        - days: [mon, tue, wed, thu, fri]
+          time: "08:00-18:00"
   scrub:
     enabled: true
     max_mss: 1440
