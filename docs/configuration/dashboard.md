@@ -678,10 +678,15 @@ is listed under, and each cached apart:
   webhooks, a case's investigations and forensic evidence, the scanner
   reports across tenants) use it only when the session is a platform
   administrator. A session holding a role on the tenant alone, tenant
-  administrator included, keeps the tenant scope: on a node shared with
-  another tenant that screen lists the agent among `failed_agents`. The
-  console's own exchange of node addresses and peer lists, which belongs to
-  the node, is made in the node scope as well.
+  administrator included, keeps the tenant scope. A node shared with another
+  tenant answers it with a bare 404, which the console tells apart from a 404
+  the agent explains: a call addressed to that one node answers `403`
+  `{"error": "held_by_platform"}`, and a merged reading lists the node among
+  `failed_agents` with the reason `held_by_platform`. The screen says the
+  platform administrator holds the reading (the node's configuration, its
+  webhooks, its own audit trail) rather than showing an empty list, a
+  default or an error. The console's own exchange of node addresses and peer
+  lists, which belongs to the node, is made in the node scope as well.
 
 The role a token carries is the same in either scope. An agent serving one
 tenant ignores the claim, so both scopes read the same there.

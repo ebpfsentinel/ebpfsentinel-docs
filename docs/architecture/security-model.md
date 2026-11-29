@@ -468,11 +468,12 @@ The dashboard server enforces a strict, nonce-based CSP on every HTTP response:
 default-src 'self';
 script-src  'self' 'nonce-<per-request>' 'strict-dynamic';
 style-src   'self' 'nonce-<per-request>';
+style-src-attr 'unsafe-hashes' 'sha256-YHUI4IMykJ7n5sDFEsxxDOvEvFU0suOaKbivPZWX70Y=';
 img-src     'self' data:;
 font-src    'self';
 connect-src 'self' <oidc-issuer-origins>;
 object-src  'none';
-base-uri    'none';
+base-uri    'self';
 frame-ancestors 'none';
 form-action 'self';
 upgrade-insecure-requests;
@@ -484,7 +485,14 @@ report-uri  /csp-report
 A cryptographically random 128-bit nonce is generated per request using the OS CSPRNG, base64-encoded, and injected into:
 
 - The `Content-Security-Policy` HTTP header (`'nonce-…'` in `script-src` and `style-src`)
-- All `<script>` tags in the SPA `index.html` fallback response (`nonce="…"` attribute)
+- All `<script>` and `<style>` tags in the SPA `index.html` fallback response (`nonce="…"` attribute)
+- The root component (`ngCspNonce="…"`), which Angular copies onto every style element it adds at runtime
+
+The build inlines no critical CSS: the inliner loads the stylesheet through an `onload` handler, which no nonce can authorise. `base-uri 'self'` admits the page's own `<base href="/">`, so a deep link such as `/rules/ids` loads its scripts from the root.
+
+### `style-src-attr`
+
+A nonce covers style elements, never a `style` attribute. The icon set draws its stroke width through one fixed attribute, `stroke-width:var(--ng-icon__stroke-width, 2)`, and `style-src-attr` admits that attribute by its hash and nothing else: any other inline style, including one an injected fragment would carry, is refused. A dashboard test hashes the attribute and compares it with the header, and a front test scans the icon set for any other `style` value, so a new icon version cannot widen the policy unnoticed.
 
 ### `connect-src` allowlist
 
