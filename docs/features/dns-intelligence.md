@@ -18,8 +18,33 @@ The TC classifier identifies DNS traffic (UDP and TCP port 53) and emits DNS que
 2. **Domain-to-IP cache** - maintains a mapping of domains to resolved IPs (used for alert enrichment across all domains)
 3. **Blocklist evaluation** - queries are checked against inline patterns and external feed-sourced blocklists
 4. **Threat intel injection** - when a blocked domain resolves to an IP, that IP is automatically injected into the threat intel kernel tables (the slot `THREATINTEL_SLOT` names). The IP is removed when the DNS TTL expires (+grace period). This bridges domain-level blocklists with IP-level kernel enforcement
-5. **Domain reputation integration** - DNS data feeds into the domain reputation scoring engine. CTI matches contribute a `CtiMatch` factor (weight 0.8) to the score; domains exceeding the `auto_block_threshold` are auto-blocked
+5. **Domain reputation** - every answered name feeds the domain reputation engine with the factors below; a domain whose score reaches `auto_block_threshold` is auto-blocked when `auto_block_enabled` is set
 6. **GeoIP reputation scoring** - domains resolving to IPs in `high_risk_countries` receive a `HighRiskCountry` reputation factor (weight 0.4), accelerating their path toward the auto-block threshold
+
+### Reputation Factors
+
+The score is `1 - (1 - w1) * (1 - w2) * ...` over the factors a domain holds,
+one of each kind, decayed by `decay_half_life_hours` since the domain was last
+seen. A name that earns no factor never enters the reputation table.
+
+| Factor | Weight | Earned when |
+|--------|--------|-------------|
+| `BlocklistHit` | 0.9 | The name matches a blocklist pattern: from the `domains` list, a blocklist feed, or a threat intel feed |
+| `CtiMatch` | 0.8 | The pattern it matched came from a threat intel feed (a STIX domain indicator, a CTI connector) |
+| `L7RuleMatch` | 0.5 | An L7 rule with action `deny`, `reject` or `log` matched a request addressed to the name (HTTP `Host`, TLS server name) |
+| `HighRiskCountry` | 0.4 | An address it resolves to is geolocated in `high_risk_countries` (needs GeoIP) |
+| `HighEntropy` | 0.3 | The second-level label's Shannon entropy is above 3.5 bits per character, the mark of a generated name |
+| `ShortTtl` | 0.2 | After at least three answers, the average TTL is under 60 seconds (fast flux) |
+| `FrequentQueries` | 0.1 | The name is answered more than 100 times within one minute |
+
+Every factor but `HighRiskCountry` is read with no GeoIP database. A blocklist
+hit alone (0.9) reaches the default threshold of 0.8, and a CTI-fed domain
+holds both its hit and its CTI match (0.98), so at the default threshold a
+listed domain is auto-blocked on its first answer. The weaker factors add up:
+a generated name with a short TTL scores 0.44, and only clears the threshold
+together with a stronger signal. The resolution history behind the TTL and
+rate factors keeps up to 65,536 names and forgets those idle for a minute
+when it fills.
 
 ### High-Risk Country Reputation
 

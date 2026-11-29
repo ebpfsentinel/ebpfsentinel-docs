@@ -106,7 +106,7 @@ the host's own services.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `enabled` | `bool` | `false` | Enable domain reputation scoring |
+| `enabled` | `bool` | `false` | Enable domain reputation scoring. Every answered name is scored from the factors listed in [DNS Intelligence](../features/dns-intelligence.md#reputation-factors), with or without GeoIP |
 | `auto_block_threshold` | `float` | `0.8` | Auto-block domains scoring above this |
 | `auto_block_enabled` | `bool` | `false` | Enable automatic blocking of high-score domains |
 | `auto_block_ttl_secs` | `integer` | `3600` | TTL for auto-blocked domains in seconds |
