@@ -121,7 +121,11 @@ of input, the agent:
 1. loads every object that reads the kernel (process, signal, drop-reason and
    TCP health tracepoints, the DLP and crypto uprobes, the four LSM objects);
 2. hands each tracepoint, kprobe and uprobe program to the warden, which keeps
-   one only under a name and a type it knows, and closes its own copy.
+   one only under a name and a type it knows, and closes its own copy. Each
+   name is handed once per agent process: a second hold of the same name is
+   refused, so an agent taken over after it started reading input cannot swap a
+   held program for one of its own. A restarted agent is a new process and
+   hands its programs over afresh.
 
 From then on the agent names a held program and, for a uprobe, the executable
 and offset; the warden attaches the raw tracepoints to the one tracepoint

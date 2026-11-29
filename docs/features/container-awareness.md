@@ -520,20 +520,6 @@ subjects:
     namespace: ebpfsentinel
 ```
 
-### Namespace hook
-
-The OSS enricher exposes a `NamespaceHook` trait that is called on every
-resolved namespace. The OSS agent registers no hook, so the call is a
-no-op. **Enterprise multi-tenancy** plugs the tenant engine in as a
-namespace hook to map Kubernetes namespaces to tenant ids without
-touching OSS code.
-
-```rust
-pub trait NamespaceHook: Send + Sync {
-    fn on_namespace_resolved(&self, namespace: &str) -> Option<String>;
-}
-```
-
 ### Metrics
 
 The Kubernetes enricher keeps its own counters - pods cached, lookups served,
