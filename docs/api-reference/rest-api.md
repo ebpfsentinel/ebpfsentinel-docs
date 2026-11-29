@@ -408,6 +408,32 @@ not hold. In that case `reason` explains why and `missing_required` is empty.
 Only helpers are probed; kfuncs and map types carry no probe and stay covered by
 the documented kernel floor.
 
+Two lists say what loaded with less than it was built for. `degraded_programs`
+names each program loaded with an optional kfunc switched off because the module
+that registers it was absent (`fou`, `xfrm_interface`), with the kfuncs, the
+reason, and `declared`: `false` when the kernel's BTF does not name the kfunc at
+all, `true` when it does and the kernel still refused the program calling it. `weakened_rules` names each configured rule
+that loses something by it, with the area it belongs to; a reload recomputes it.
+Both are empty on a host that loaded everything. A program stays degraded until
+the agent restarts with the module loaded:
+
+```json
+"degraded_programs": [
+  {
+    "program": "tc_nat_egress",
+    "kfuncs": ["bpf_skb_set_fou_encap"],
+    "declared": false,
+    "reason": "the kernel BTF does not declare `bpf_skb_set_fou_encap`"
+  }
+],
+"weakened_rules": [
+  {
+    "area": "nat",
+    "detail": "NAT rule via-fou adds a FOU header, but this kernel has no bpf_skb_set_fou_encap (load the fou module, then restart the agent): the rule translates without the encapsulation"
+  }
+]
+```
+
 Four blocks beside the probe say what actually attached on this host rather
 than what the kernel claims to support: `attribution`, `process_tracing`,
 `workload_firewall` and `process_signal`, each carrying `attached` and the
@@ -3753,8 +3779,8 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 | `rate_pps` | integer | No | Rate limit in packets/sec, required above zero for `throttle_ip` |
 
 A `block_ip` adds the target to the IPS blacklist and covers both IP families.
-A `throttle_ip` installs a token bucket in the XDP rate limiter and reaches
-IPv4 targets only, since its per-source map is keyed by a 32-bit address.
+A `throttle_ip` installs a token bucket in the XDP rate limiter keyed by the
+target host, an IPv4 `/32` or an IPv6 `/128`, so it covers both families too.
 
 #### DELETE /api/v1/responses/{id}
 

@@ -42,8 +42,10 @@ Five programs call kfuncs that a kernel module registers rather than the kernel 
 `fou` and `xfrm_interface` are not: without them the NAT programs load with their tunnel calls switched off and every translation still runs. What goes is the tunnel itself, so each enabled NAT rule carrying an `ipsec` or `fou` block is named at start-up, for example:
 
 ```text
-NAT rule via-fou adds a FOU header, but this kernel has no bpf_skb_set_fou_encap (load the fou module): the rule translates without the encapsulation
+NAT rule via-fou adds a FOU header, but this kernel has no bpf_skb_set_fou_encap (load the fou module, then restart the agent): the rule translates without the encapsulation
 ```
+
+The same lines stay readable after start-up, under `weakened_rules` on [`/api/v1/ebpf/kernel-features`](../api-reference/rest-api.md#get-apiv1ebpfkernel-features), with the program and the kfuncs it lost under `degraded_programs`. A reload recomputes them against the new rules. Loading the module afterwards changes nothing in a running agent: the call was switched off when the program loaded, so the tunnel comes back with a restart.
 
 `fou6` registers no kfunc but carries IPv6 FOU encapsulation, so it is loaded alongside. Load them now and at every boot:
 
