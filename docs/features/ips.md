@@ -27,6 +27,7 @@ The listing says so too, so a conflict does not have to be caught in the boot lo
 - **Capacity** - once `max_blacklist_size` is reached, further blacklisting is refused until entries expire, nothing is evicted
 - **Whitelist** - IPs that should never be blocked (management networks, known-good services)
 - **Manual control** - add or remove IPs via CLI or REST API, which take the same kernel path as auto-blacklisting
+- **Refused by the kernel** - a manual entry the kernel will not hold (its LPM trie is full, for instance) is refused with `507 BLACKLIST_NOT_INSTALLED` and left out of the blacklist, rather than listed as a block that drops nothing
 
 ### Per-Country Blacklist Thresholds
 
