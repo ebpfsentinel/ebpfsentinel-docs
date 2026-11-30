@@ -48,6 +48,31 @@ over REST. It reads every policy resource whose `spec.target` selects an agent,
 folds them into one document, writes that document into a Secret named
 `<agent>-config` and mounts it at `/etc/ebpfsentinel/config.yaml`.
 
+A target selects agent resources in one of three ways: `all: true`, a list of
+`names`, or a Kubernetes label selector. The selector reads both
+`spec.target.labelSelector.matchLabels` and
+`spec.target.labelSelector.matchExpressions`, with the operators `In`, `NotIn`,
+`Exists` and `DoesNotExist`, and an agent is selected only when every label and
+every expression holds. As in Kubernetes, `NotIn` matches an agent that carries
+no such label. The same selection decides the rendered document, the policy's
+status and the admission check for conflicting policies.
+
+```yaml
+apiVersion: ebpfsentinel.io/v1
+kind: FirewallPolicy
+metadata:
+  name: edge-only
+spec:
+  target:
+    labelSelector:
+      matchLabels:
+        tier: edge
+      matchExpressions:
+        - key: environment
+          operator: NotIn
+          values: [staging]
+```
+
 The document goes into a Secret rather than a ConfigMap because the agent's own
 format takes API keys, the API-key salt, SMTP and feed credentials and
 object-store keys as literal values. No policy carries a credential inline: each
