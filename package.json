@@ -52,7 +52,8 @@
     "generate:lockdown-programs": "node scripts/generate-lockdown-programs.mjs",
     "check:lockdown-programs": "node scripts/generate-lockdown-programs.mjs --check",
     "generate:enterprise-tiers": "node scripts/generate-enterprise-tiers.mjs",
-    "check:enterprise-tiers": "node scripts/generate-enterprise-tiers.mjs --check"
+    "check:enterprise-tiers": "node scripts/generate-enterprise-tiers.mjs --check",
+    "check:dashboard-screens": "node scripts/check-dashboard-screens.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",

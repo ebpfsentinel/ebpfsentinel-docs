@@ -35,7 +35,8 @@ screen that would answer 404.
 ## What it covers
 
 The console has a screen for the agent's own surface and one for each enterprise
-feature that has something to show:
+feature that has something to show. [Dashboard screens](../../dashboard/index.md) lists every screen of
+the sidebar, its path, what it needs and what it does; by area:
 
 | Area | Screens |
 |------|---------|

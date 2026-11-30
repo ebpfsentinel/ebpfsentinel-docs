@@ -146,6 +146,14 @@ jobs:
         working-directory: ebpfsentinel-docs
         run: npm run check:feature-suites
 
+      # Every screen the console's sidebar lists is named by a page under
+      # docs/dashboard/, read off the console's own navigation model, so a
+      # screen added to the sidebar and to no page fails here, and so does a
+      # page naming a screen the console no longer has.
+      - name: Check that every console screen has a page
+        working-directory: ebpfsentinel-docs
+        run: npm run check:dashboard-screens
+
       # The API explorer renders a copy of the agent's document rather than
       # reading it, because the page is prerendered. A copy nobody compares
       # drifts, and this one had: three routes and a release behind.

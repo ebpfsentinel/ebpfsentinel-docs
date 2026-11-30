@@ -8,7 +8,7 @@ built with Docusaurus. Last updated: 2026-11-06. Cross-repo rules live in `../CL
 - `docs/` - the pages: `getting-started/`, `tutorials/`, `features/` (one page per capability,
   `features/enterprise/` for the licensed ones), `configuration/`, `api-reference/`,
   `cli-reference/`, `kernel/`, `operations/`, `integrations/`, `compliance/`, `architecture/`,
-  `portal/`, `development/`, `examples/`, plus `intro.md` and `faq.md`.
+  `portal/`, `dashboard/` (one page per console context, every screen of its sidebar), `development/`, `examples/`, plus `intro.md` and `faq.md`.
 - `sidebars.ts` - every page is reachable from it; a page missing there is a page nobody finds.
 - `scripts/` - one checker or generator per fact the pages state about another tree.
 - `.github/workflows/ci.yml` - checks out `ebpfsentinel`, `ebpfsentinel-enterprise` and
@@ -35,6 +35,7 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:lockdown-programs` | the programs `lockdown=confidentiality` refuses on the agent and warden page, from the agent's `tests/integration/lockdown-programs.toml`, the list its lockdown suite runs |
 | `check:cni-matrix`, `check:host-rule-limits`, `check:shipped-host-rules` | the CNI coexistence matrix and the host rule tables, generated from the sources |
 | `check:enterprise-tiers` | the tier in each `features/enterprise/` edition header and the overview's `Lowest tier` column, from the website's `licence.generated.ts`; every licensed page has an overview row |
+| `check:dashboard-screens` | every screen path the console's navigation model (`web/src/app/layout/nav-model.ts`) lists is named by a page under `docs/dashboard/`, and every console path those pages name sits at or under a listed one |
 | `check:no-waf-claim`, `check:no-protection-claim` | the agent is never called a WAF, mass encryption is never sold as protection |
 | `check:no-typographic-dash` | none of the four typographic dashes in any tracked file |
 | `check:pinned-actions` | every third-party action a workflow names is pinned to a commit (`owner/repo@<sha> # vX.Y.Z`) |
@@ -47,6 +48,7 @@ dictionary knows goes in `cspell-words.txt`.
 does not name carries a line in `scripts/rest-routes.toml` / `scripts/config-keys.toml` / `scripts/env-vars.toml` / `scripts/feature-suites.toml` (`suites`, `reason`
 or `gap`, the gap count equal to `gap_ceiling`), and each prints one summary line the meta runner
 `scripts/audit-surfaces.sh` collects.
+`check:dashboard-screens` prints the same line with no manifest: every screen is named by a page or it fails.
 
 When a check fails, regenerate (`pnpm generate:<name>`) or fix the page; never edit a generated
 table by hand and never loosen a checker to make a page pass.

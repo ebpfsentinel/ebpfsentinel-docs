@@ -1,0 +1,22 @@
+# Fleet screens
+
+> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+
+The screens that read the hosts under management, change them through a
+canary and a second operator, and read what each node finds about itself.
+
+| Screen | Path | Needs | What it does |
+|--------|------|-------|--------------|
+| Hosts | `/fleet` | - | Scorecards over the whole fleet and the agent inventory under a filter bar (the version filter offers the versions actually present), in pages, ordered and with columns picked by the reader. New hosts are enrolled from a dialog on this screen. Opening a host shows its detail and the panels it serves: kernel features, host rules, signed content, hidden findings, observers, what it runs and exposes, the roles its API decides calls against, and the federation hub it runs. A tenant administrator stops an agent there where it lists this console's stop key; stops waiting for a second administrator are listed on this screen. Settings are at `/fleet/edit`; see [Fleet management](../features/enterprise/fleet-management.md) |
+| Kernel features | `/kernel-features` | - | What one node's kernel enables beyond the floor, and for a capability it lacks, what runs instead and what would turn it on. Hidden sweeps are set at `/kernel-features/hidden-checks` and drop reason counting at `/kernel-features/kernel-drops` |
+| Rollouts | `/rollouts` | - | Configuration changes proposed for a group from a configuration screen: the reason, the document and the hosts on one page. A second operator approves or rejects it, the change reaches one canary first, then it is promoted to the rest or rolled back. The one who proposed it can only reject it |
+| Agent versions | `/upgrades` | - | Which version each node runs and the releases the index offers. An operator proposes a release, a second operator approves it, the canary is watched before the rest follow, and a node that stops answering halts the upgrade where it stands |
+| Policy templates | `/policy-templates` | licence feature `multi-tenancy` | A configuration written once by the platform administrator, with placeholders each tenant fills. The tenant reads what applying it would change on one of its agents and files a rollout a second operator approves from `/rollouts`; each template names the tenants still on an older revision |
+| Containers | `/containers` | - | The containers the agents attributed traffic to, led by resolved containers carrying no namespace or pod, and the alerts they could not place. Edited at `/containers/edit` |
+| Pod coverage | `/pod-coverage` | - | What each node agent sees of the pods on its node, uncovered first: a pod on the host network or a flow wrapped in a tunnel is reported per pod as unseen |
+| Clusters | `/clusters` | - | Every cluster whose operator reports to this console, the ones that went quiet or never started named at the top |
+| File drift | `/file-drift` | licence feature `fleet-management` | Each watched path the nodes do not hold alike, its fingerprints most held first with the nodes holding each, the nodes not compared named above. What the fleet agrees on downloads as the expected state a node is handed. Edited at `/file-drift/edit`, profiles at `/file-drift/profiles` |
+| Host rules | `/host-rules` | - | One host's rules over what its programs do, each naming an intention of the agent's catalogue. A shadow rule shows what it would have done and to which workloads, and whoever may push configuration puts it in force on that host after a second press. Rule settings at `/host-rules/edit`, profiles at `/host-rules/profiles`, share writes at `/host-rules/share-writes`, the process table at `/host-rules/process-table` |
+| Hidden findings | `/hidden-findings` | - | Listening ports and running processes the kernel holds but the usual tools do not list, grouped by finding, most widespread first, with the nodes whose sweep is off or that could not be asked named beside each list |
+| Observers | `/observers` | - | Packet sockets open on each node grouped by the executable holding them, unfiltered ones first, and eBPF programs on the network path the agent did not load, grouped by type, hook and name |
+| Kernel drop reasons | `/kernel-drops` | - | Why the kernel dropped packets, each reason summed over the nodes counting it, busiest first, with the nodes and interfaces behind each figure and the nodes not counting named |
