@@ -87,6 +87,14 @@ With Docker, from the agent container before `docker compose down`:
 docker exec ebpfsentinel ebpfsentinel-agent uninstall
 ```
 
+With Podman, as uid 0: Podman's runtime joins the user namespace the agent
+made for itself, where 0 is the one id mapped, onto the agent's 65534 outside
+(integration suite `166-podman-deployment.bats` runs it):
+
+```bash
+podman exec --user 0:0 ebpfsentinel ebpfsentinel-agent uninstall
+```
+
 ## What this does not cover
 
 A pin is a file on the host bpffs. Root on the node can remove it, and a

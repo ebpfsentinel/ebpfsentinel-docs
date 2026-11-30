@@ -23,9 +23,17 @@ release tags them with its version. The two files that run them, a compose file
 and the agent's seccomp profile, are published beside the binaries in the same
 release: [Docker Compose](#docker-compose) below fetches and verifies them.
 
-The two containers are run end to end under Docker Engine only. Running the
-agent and the warden themselves as Podman containers is not run by any test
-lane yet: that is our gap, not a statement about Podman. Containers Podman
+The two containers are run end to end under Docker Engine, and under rootful
+Podman from the same file, unmodified, with `podman compose` handing it to
+`podman-compose`: integration suite `166-podman-deployment.bats` brings it up,
+checks that the agent runs unprivileged, loads its programs through the
+warden, enforces a deny rule and has its load-balancer ICMP checks sent by the
+warden, then removes the pins and takes it down. Docker Compose as the
+provider, over Podman's Docker-compatible socket, fails to create the agent:
+it sends the seccomp profile's content, as the Docker API takes it, and Podman
+reads that field as a path (`opening seccomp profile failed: ... file name too
+long`, recorded in the suite). Running them under rootless Podman is not run
+by any test lane yet: that is our gap, not a statement about Podman. Containers Podman
 runs beside the agent are a different matter: the agent names them, rootful
 and rootless, through the sockets mounted below, and a suite asserts it.
 
@@ -203,6 +211,8 @@ services:
     security_opt:
       - seccomp=./ebpfsentinel-agent.json
       - apparmor=unconfined
+    tmpfs:
+      - /sys/fs/bpf:mode=1777    # a container's /sys is read-only
     volumes:
       - ./ebpfsentinel.yaml:/etc/ebpfsentinel/config.yaml
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
@@ -212,10 +222,6 @@ services:
       - ebpfsentinel-state:/var/lib/ebpfsentinel
       - ebpfsentinel-captures:/var/lib/ebpfsentinel/captures
       - /etc/machine-id:/etc/machine-id:ro
-      - type: tmpfs              # a container's /sys is read-only
-        target: /sys/fs/bpf
-        tmpfs:
-          mode: 0o1777
 
 volumes:
   warden-sock:

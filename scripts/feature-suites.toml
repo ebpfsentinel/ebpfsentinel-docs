@@ -211,7 +211,7 @@ suites = ["oss/87-restart-state-and-posture", "oss/138-docker-bridge-dns-and-seg
 suites = ["oss/80-the-surface-of-this-host", "oss/90-network-readings"]
 
 [pages."features/loadbalancer"]
-suites = ["oss/20-ebpf-loadbalancer-scenarios", "oss/44-lb-dsr-maglev", "oss/139-lb-dnat-connections"]
+suites = ["oss/20-ebpf-loadbalancer-scenarios", "oss/44-lb-dsr-maglev", "oss/139-lb-dnat-connections", "oss/166-podman-deployment"]
 
 [pages."features/mass-encryption"]
 suites = ["oss/81-mass-encryption-shadow", "oss/82-mass-encryption-detected-and-stopped", "oss/85-encryption-over-the-network", "oss/101-encryption-written-through-a-file-share", "oss/108-encryption-from-another-machine", "oss/96-entropy-blind-spots", "oss/104-encryption-calls"]

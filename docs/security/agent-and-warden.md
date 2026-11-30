@@ -19,7 +19,7 @@ The warden reads its policy once, from a file the agent binary writes from its c
 
 | Family | Switched on by | Fenced to |
 |---|---|---|
-| `routing` | `routing.enabled` | the default route through each configured gateway, and the ICMP health probe to each configured target out of its gateway's interface |
+| `routing` | `routing.enabled`, or a load-balancer service checked by `icmp` | the default route through each configured gateway, the ICMP health probe to each configured target out of its gateway's interface, and the ICMP check of each backend of such a service, by its route |
 | `neighbour` | load-balancer announce | the configured VIPs on the announce interface |
 | `conntrack-restore` | high availability (enterprise) | |
 | `runtime` | Docker or Podman awareness | those runtimes |

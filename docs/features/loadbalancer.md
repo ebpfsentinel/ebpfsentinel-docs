@@ -120,6 +120,8 @@ loadbalancer:
         recovery_threshold: 2   # alias of healthy_threshold
 ```
 
+An `icmp` check sends one echo request to each backend's address. A rootless agent, in its own user namespace, can open neither a raw socket nor a ping socket over the host network namespace, so it asks its warden to send the echo: the warden sends it out of whichever interface the kernel's route to the backend picks, and only to the backends the configuration it read at start names, which must then be IP addresses. Integration suite `166-podman-deployment.bats` runs it with the agent and the warden as Podman containers: the backend that answers stays healthy, the one that does not goes unhealthy. A `tcp` check is a plain connect and needs nothing from the warden.
+
 See [Configuration: Load Balancer](../configuration/loadbalancer.md) for the full reference.
 
 ## CLI Usage

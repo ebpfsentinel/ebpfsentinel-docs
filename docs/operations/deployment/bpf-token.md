@@ -170,7 +170,7 @@ use are fenced by the values it names:
 
 | Family | On when | Fenced to |
 |---|---|---|
-| `routing` | `routing.enabled` | the default route through each configured gateway, on its interface, and the ICMP probe to each configured health-check target |
+| `routing` | `routing.enabled`, or a load-balancer service checked by `icmp` | the default route through each configured gateway, on its interface, the ICMP probe to each configured gateway health-check target, and the ICMP probe to each backend of a service checked by `icmp`, out of the interface its route picks |
 | `neighbour` | the load balancer announces (`loadbalancer.announce.role` not `disabled`) | the configured VIPs, on the announce interface |
 | `conntrack-restore` | high availability is on (enterprise) | |
 | `runtime` | `container.docker` or `container.podman` enabled | those runtimes |
@@ -214,6 +214,7 @@ the capabilities in the init network namespace:
 | Conntrack retroactive teardown on a new deny rule | warden netlink | warden (`CAP_NET_ADMIN`) |
 | Multi-WAN policy routing (`ip rule` / `ip route`) | warden netlink | warden (`CAP_NET_ADMIN`) |
 | Multi-WAN ICMP gateway probe | warden raw ICMP socket bound to the gateway's interface | warden (`CAP_NET_RAW`) |
+| Load-balancer ICMP backend check | warden raw ICMP socket, unbound, by the route to the backend | warden (`CAP_NET_RAW`) |
 | Gratuitous ARP on VIP takeover | warden `AF_PACKET` | warden (`CAP_NET_RAW`) |
 | DLP target discovery (`libssl` in other processes and containers) | warden `/proc` scan | warden (`CAP_SYS_PTRACE`) |
 | DLP and crypto uprobe attach, kTLS kprobes | warden `BPF_LINK_CREATE` on a program it holds, named by the agent | warden (`CAP_BPF` + `CAP_PERFMON`) |

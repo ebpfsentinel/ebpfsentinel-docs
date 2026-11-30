@@ -82,7 +82,7 @@ The probe targets each backend's own `addr:port` - there is no separate target f
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `protocol` | `string` | `tcp` | `tcp` (connect to the backend's port) or `icmp` (ping the backend's address) |
+| `protocol` | `string` | `tcp` | `tcp` (connect to the backend's port) or `icmp` (one echo request to the backend's address, sent by the warden under a rootless agent) |
 | `interval_secs` | `integer` | `10` | Seconds between probes, must be > 0 |
 | `timeout_secs` | `integer` | `5` | Seconds before probe timeout, must be > 0 and must not exceed `interval_secs` |
 | `unhealthy_threshold` | `integer` | `3` | Consecutive failures before marking unhealthy, must be > 0 (alias: `failure_threshold`) |
