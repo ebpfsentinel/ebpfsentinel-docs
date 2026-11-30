@@ -23,6 +23,12 @@ release tags them with its version. The two files that run them, a compose file
 and the agent's seccomp profile, are published beside the binaries in the same
 release: [Docker Compose](#docker-compose) below fetches and verifies them.
 
+The two containers are run end to end under Docker Engine only. Running the
+agent and the warden themselves as Podman containers is not run by any test
+lane yet: that is our gap, not a statement about Podman. Containers Podman
+runs beside the agent are a different matter: the agent names them, rootful
+and rootless, through the sockets mounted below, and a suite asserts it.
+
 ## What the split does at startup
 
 1. The **warden** starts first, holding `CAP_SYS_ADMIN` / `CAP_NET_ADMIN` /
