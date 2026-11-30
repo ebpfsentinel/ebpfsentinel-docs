@@ -94,7 +94,17 @@ makes it land.
 
 Every policy resource carries a `Ready` condition, saying whether every agent
 it selects runs it, and a `Conflicted` condition naming each value an agent
-dropped in favour of another resource's. An agent resource carries the
+dropped in favour of another resource's. `Ready` is `True` only when each
+selected agent's document carries the resource at its current generation
+(the agent lists it in `status.appliedPolicies` as `Kind/name@generation`),
+the agent itself is `Ready` and its `ConfigDrift` is not `True`. Otherwise the
+reason says what is left: `RenderPending` while an agent still carries an
+earlier generation, the agent's own reason (`NoNodeScheduled`,
+`RolloutInProgress`) while its pods are not ready, `ConfigDrift` when one runs
+another document; the message names each agent and what it said. `Synced`
+says the resource is in every document, whatever the pods run. A change to an
+agent resource asks every policy in its namespace to look again, so the
+condition follows a rollout as it finishes. An agent resource carries the
 same two, about its rollout and about the policies it folded in, and a
 `ConfigDrift` condition saying whether every agent runs the configuration
 document the operator rendered: `False` when all do, `True` when one runs
@@ -114,7 +124,7 @@ carried before the pass, so a restart or a new leader does not repeat them.
 | Reason | Type | When |
 |---|---|---|
 | `Accepted` | Normal | a new generation of the resource was read and acted on |
-| `Programmed` | Normal | every agent the resource selects now runs it |
+| `Programmed` | Normal | every agent the resource selects now runs its current generation: carried in the document, the agent `Ready` and not drifted |
 | `Degraded` | Warning | the resource was running everywhere and no longer is; the note carries the `Ready` reason and message |
 | `Unselected` | Warning | no agent in the namespace selects the resource |
 | `Refused` | Warning | a value the resource sets was dropped for another resource's; the note names both and which one runs |
@@ -625,7 +635,8 @@ registered for those namespaces only. `webhook.enabled=false` removes it.
 ### Stopping the agents only in order
 
 With `tamperProtection.enabled` and a licence carrying `tamper-protection`,
-the operator writes a `ValidatingAdmissionPolicy` that refuses the ways of
+the operator writes a `ValidatingAdmissionPolicy` (or, with
+`tamperProtection.engine: kyverno`, a Kyverno `ClusterPolicy`) that refuses the ways of
 stopping the agents a cluster administrator has without touching a node:
 deleting an agent `DaemonSet`, its configuration Secret, its `ServiceAccount`
 or its `EbpfSentinelAgent`, narrowing where it runs, changing the image,
@@ -633,7 +644,9 @@ placement or features of the `EbpfSentinelAgent`, scaling the operator to
 zero, deleting the operator or the namespaces holding them. Only the service
 accounts named in `tamperProtection.allowedServiceAccounts` get through. A
 `DaemonSet` that disappears anyway is written again and reported, and a node
-that loses its agent pod while nobody drains it is raised.
+that loses its agent pod while nobody drains it is raised. Under a licence
+without `tamper-protection` the operator writes neither engine's policy and
+removes the one it wrote before, logging that nothing is refused.
 [Tamper protection on Kubernetes](tamper-protection.md#on-kubernetes)
 describes each refusal, the Kyverno variant and what it does not cover.
 
@@ -1868,6 +1881,9 @@ kubectl --as=system:serviceaccount:ops:break-glass delete ebpfsentinelagents --a
 helm uninstall ebpfsentinel-operator -n ebpfsentinel --kube-as-user system:serviceaccount:ops:break-glass
 kubectl delete validatingadmissionpolicybinding,validatingadmissionpolicy ebpfsentinel-tamper-protection
 ```
+
+Under the Kyverno engine the last step is
+`kubectl delete clusterpolicy ebpfsentinel-tamper-protection`.
 
 `helm uninstall` leaves the custom resource definitions in place, so every resource written against them survives: each
 definition carries `helm.sh/resource-policy: keep`. Deleting a definition

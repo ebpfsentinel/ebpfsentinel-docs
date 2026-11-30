@@ -225,14 +225,21 @@ controller):
 Cluster-admin is refused like anyone else: the policy names who may, not who
 may not. The refusal names the protection, so the person refused knows which
 account to use. The native policy needs Kubernetes 1.30 or later and nothing
-installed beside it. `engine: kyverno` writes no native policy and renders
-the same rules as a Kyverno `ClusterPolicy` instead, for an estate whose
-admission already runs through Kyverno; that variant holds the release
-namespace and those listed in `tamperProtection.namespaces` from deletion,
-since a chart cannot see where the agents live.
+installed beside it. `engine: kyverno` writes no native policy: the operator
+writes the same rules, with the same messages, as a Kyverno `ClusterPolicy`
+named `ebpfsentinel-tamper-protection` instead, for an estate whose admission
+already runs through Kyverno. Like the native policy, it follows the
+namespaces the agents live in and the operator's own, and is put back when
+deleted or edited. The chart grants the operator `clusterpolicies` in
+`kyverno.io` only under that engine. Where Kyverno is not installed the
+operator logs once that it is not and nothing is refused, keeps running, and
+writes the policy as soon as Kyverno answers.
 
-The protection needs the licence to carry `tamper-protection`. Asked for
-without it, the operator logs that nothing is refused and writes no policy.
+The protection needs the licence to carry `tamper-protection`, whichever
+engine is named. Asked for without it, the operator logs that the licence
+does not carry it and nothing is refused, writes no policy, and removes the
+one it wrote under a licence that carried it: a licence that loses the
+feature restarts the operator, and the policy is gone once it is back.
 
 What the operator reports, whichever engine refuses:
 
@@ -251,8 +258,9 @@ What it does not cover:
 
 - Admission is never asked about its own objects, so an administrator can
   delete the policy or its binding. The operator puts both back within thirty
-  seconds and raises `TamperPolicyRestored`: possible, never silent. Under
-  the Kyverno engine, the Kyverno policy is as exposed as any other.
+  seconds and raises `TamperPolicyRestored`: possible, never silent. The
+  Kyverno policy is put back the same way, and the Kyverno admission webhook
+  itself, like any other, is whatever the estate protects it with.
 - Whoever reaches etcd or the API server's own flags is past admission. The
   operator writes the `DaemonSet` again and says so.
 - An edit of the image or the command of the agent `DaemonSet` is not refused;
