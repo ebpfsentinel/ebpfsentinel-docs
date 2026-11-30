@@ -434,11 +434,6 @@ firewall:
     enabled: true
     interfaces: ["eth0"]
     ports: [22]
-  schedules:
-    business_hours:
-      entries:
-        - days: [mon, tue, wed, thu, fri]
-          time: "08:00-18:00"
   scrub:
     enabled: true
     max_mss: 1440
@@ -485,6 +480,11 @@ firewall:
     - id: log-all
       priority: 1000
       action: log
+  schedules:
+    business_hours:
+      entries:
+        - days: [mon, tue, wed, thu, fri]
+          time: "08:00-18:00"
 ```
 
 The REST API accepts `"pass"`/`"allow"` and `"deny"`/`"drop"`/`"block"` as synonyms for the action field. The `"reject"` action also accepts `"reset"` as a synonym.
