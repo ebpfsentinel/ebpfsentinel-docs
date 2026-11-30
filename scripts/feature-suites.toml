@@ -259,7 +259,7 @@ suites = ["oss/90-network-readings"]
 suites = ["oss/48-responses-time-bounded"]
 
 [pages."features/routing"]
-suites = ["oss/32-ebpf-routing-scenarios", "oss/53-multiwan-failover"]
+suites = ["oss/32-ebpf-routing-scenarios", "oss/53-multiwan-failover", "oss/165-multiwan-link-down"]
 
 [pages."features/segments"]
 suites = ["oss/87-restart-state-and-posture", "dashboard/src/routes/segments", "dashboard/src/routes/segment_policy"]

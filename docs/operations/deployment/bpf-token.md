@@ -92,7 +92,7 @@ narrow, typed, peer-authenticated protocol over an `AF_UNIX` socket:
   `nf_conntrack` / `fou` resolve in the agent) and the pre-opened `AF_PACKET`
   pcap fds.
 - **conntrack** table read, single-flow teardown, and flush.
-- **route** programming (multi-WAN failover).
+- **route** programming and the gateway **ICMP probe** (multi-WAN failover).
 - **gratuitous ARP** on VIP takeover.
 - on-demand **pcap** capture sockets.
 - the DLP **`/proc` scan** for processes linking `libssl` (reading another
@@ -170,7 +170,7 @@ use are fenced by the values it names:
 
 | Family | On when | Fenced to |
 |---|---|---|
-| `routing` | `routing.enabled` | the default route through each configured gateway, on its interface |
+| `routing` | `routing.enabled` | the default route through each configured gateway, on its interface, and the ICMP probe to each configured health-check target |
 | `neighbour` | the load balancer announces (`loadbalancer.announce.role` not `disabled`) | the configured VIPs, on the announce interface |
 | `conntrack-restore` | high availability is on (enterprise) | |
 | `runtime` | `container.docker` or `container.podman` enabled | those runtimes |
@@ -213,6 +213,7 @@ the capabilities in the init network namespace:
 | Conntrack snapshot / event poller | warden reads `/proc/net/nf_conntrack` | warden (init netns) |
 | Conntrack retroactive teardown on a new deny rule | warden netlink | warden (`CAP_NET_ADMIN`) |
 | Multi-WAN policy routing (`ip rule` / `ip route`) | warden netlink | warden (`CAP_NET_ADMIN`) |
+| Multi-WAN ICMP gateway probe | warden raw ICMP socket bound to the gateway's interface | warden (`CAP_NET_RAW`) |
 | Gratuitous ARP on VIP takeover | warden `AF_PACKET` | warden (`CAP_NET_RAW`) |
 | DLP target discovery (`libssl` in other processes and containers) | warden `/proc` scan | warden (`CAP_SYS_PTRACE`) |
 | DLP and crypto uprobe attach, kTLS kprobes | warden `BPF_LINK_CREATE` on a program it holds, named by the agent | warden (`CAP_BPF` + `CAP_PERFMON`) |

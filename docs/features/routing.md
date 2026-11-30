@@ -31,7 +31,9 @@ Each gateway can have an independent health probe:
 
 Each gateway is probed on its own `interval_secs`, and the probe leaves by that gateway's `interface` so it measures that path rather than whichever one the default route currently takes. An `icmp` probe is bound to the interface; a `tcp:<port>` probe is not, so it reports on the elected path and is the wrong choice for a gateway that is not currently carrying traffic. A gateway naming no interface is probed unbound.
 
-A gateway added through the API joins the probe rotation without a restart, and one removed leaves it.
+An `icmp` probe needs a raw socket, or a ping socket the host's `net.ipv4.ping_group_range` grants, over the host network namespace. A rootless agent in its own user namespace has neither, so it asks its warden to send the echo: the warden sends it out of the gateway's interface and only to the targets the configuration it read at start names, which must then be IP addresses. Integration suite `165-multiwan-link-down.bats` runs the failover and the return on that path.
+
+A gateway added through the API joins the probe rotation without a restart, and one removed leaves it. Under a warden, a gateway or target added that way is refused by the warden until it restarts on a configuration that names it, as its route is.
 
 ## Gateway States
 
