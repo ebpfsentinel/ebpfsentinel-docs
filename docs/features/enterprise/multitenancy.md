@@ -398,6 +398,13 @@ Dynamic tenant changes propagate to the kernel **live, without a restart**: afte
 | `active` | Tenant is operational, rules are enforced |
 | `suspended` | Tenant rules are inactive, API operations blocked, alerts suppressed |
 
+A suspended tenant keeps its id and its resolution entries, but its traffic is
+keyed under the default tenant (id 0) and meets the default tenant's rules, not
+its own. Its API key is refused with 403 and the code `TENANT_SUSPENDED`. Its
+alerts are still raised and acted on locally, but they are not exported to a
+SIEM, not recorded in the tenant's view and not forwarded to the federation.
+Activating the tenant restores its rules, its key and its sinks at once.
+
 A tenant written in YAML takes its starting status from its `state` key,
 `active` when omitted or `suspended`; any other value refuses the file. A
 suspension made through the API on a tenant from YAML lasts until the agent
