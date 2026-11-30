@@ -168,6 +168,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
     "last_runtime_write": {
       "method": "POST",
       "path": "/api/v1/firewall/rules",
+      "subject": "ci-pipeline",
       "at": 1793000420
     }
   }
@@ -181,7 +182,9 @@ compare it with the digest of what they wrote. `runtime_writes` counts the
 policy writes the API accepted outside that document since the process
 started, with the last one beside it; triage, a feed refresh, a reload, a
 capture and other writes that change no policy the document owns are not
-counted. A reload does not reset the count and a restart does. The operator
+counted. `subject` names who sent the last write: the subject of the token,
+or the name of the API key; it is absent when the API runs without
+authentication. A reload does not reset the count and a restart does. The operator
 reads this block to report drift, see
 [Rolling an upgrade out](../operations/upgrade-rollout.md#what-drift-means).
 
@@ -2398,7 +2401,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 
 #### POST /api/v1/ips/blacklist
 
-Manually add an IP to the IPS blacklist. Drives the same path the DNS-blocklist and reputation auto-block features already use, so the entry is visible through `GET /api/v1/ips/blacklist` and is subject to the policy's TTL cap and expiry sweeper. Returns `201` on success and `400` for an unparseable address or a full blacklist. Requires `admin` role.
+Manually add an IP to the IPS blacklist. Drives the same path the DNS-blocklist and reputation auto-block features already use, so the entry is visible through `GET /api/v1/ips/blacklist` and is subject to the policy's TTL cap and expiry sweeper. Returns `201` on success, `400` for an unparseable address, a whitelisted or already blacklisted address or a full blacklist, and `507` with code `BLACKLIST_NOT_INSTALLED` when the IPS is in block mode and the kernel refused the host route (a full LPM trie, for instance): the entry is then not in the blacklist either, so in block mode a `201` means the kernel holds the route that drops the source. Requires `admin` role.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:8080/api/v1/ips/blacklist \
@@ -2804,7 +2807,10 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" "http://localhost:8080/api/v
 
 #### GET /api/v1/audit/rules/{id}/history
 
-Rule change history for a specific rule.
+Rule change history for a specific rule, newest version first. Each version
+names the channel it came through in `actor` and, for a change sent through an
+authenticated API, the identity that sent it in `subject` (the subject of the
+token, or the name of the API key). See [Audit Trail](../features/audit.md).
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/audit/rules/fw-001/history

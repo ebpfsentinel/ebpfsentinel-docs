@@ -579,6 +579,109 @@ report(
   'Take the role from WRITE_ROLES in crates/agent/src/http/middleware/rbac.rs.',
 );
 
+// The role table of the authentication page names, in words, what an operator
+// may write and what is kept to an admin. Each phrase stands for the routes
+// below; the words are read off the page and the roles off WRITE_ROLES.
+const ROLE_PHRASES = new Map([
+  ['namespaced firewall rules', ['/api/v1/firewall/rules']],
+  ['ips rule modes', ['/api/v1/ips/rules']],
+  ['alert triage', ['/api/v1/alerts']],
+  ['learning sessions', ['/api/v1/learning/sessions']],
+  ['packet traces and policy replays', ['/api/v1/trace', '/api/v1/netpol/replay']],
+  ['threat-feed refresh', ['/api/v1/threatintel/feeds/refresh']],
+  ['the dns cache', ['/api/v1/dns/cache']],
+  ['the domain blocklist', ['/api/v1/domains/blocklist']],
+  ['configuration', ['/api/v1/config/']],
+  ['l7 rules', ['/api/v1/firewall/l7-rules']],
+  ['conntrack', ['/api/v1/conntrack/']],
+  ['ips blacklist', ['/api/v1/ips/blacklist']],
+  ['rate limiting', ['/api/v1/ratelimit/']],
+  ['nat', ['/api/v1/nat/']],
+  ['ddos', ['/api/v1/ddos/']],
+  ['zones', ['/api/v1/zones']],
+  ['routing', ['/api/v1/routing/']],
+  ['load balancing', ['/api/v1/lb/']],
+  ['qos', ['/api/v1/qos/']],
+  ['alias content', ['/api/v1/aliases/']],
+  ['manual responses', ['/api/v1/responses/']],
+  ['captures', ['/api/v1/captures/']],
+]);
+const ADMIN_LIST_OPENER = 'Every write that changes the whole node (';
+
+function phraseList(text) {
+  const items = text
+    .replace(/\.$/, '')
+    .split(', ')
+    .map((item) => item.trim());
+  const last = items.pop() ?? '';
+  return [...items, ...last.split(' and ')].map((item) => item.toLowerCase()).filter(Boolean);
+}
+
+function rolesOnTheAuthenticationPage() {
+  const authPage = join(repoRoot, 'docs', 'features', 'authentication.md');
+  const name = relative(repoRoot, authPage);
+  const row = readFileSync(authPage, 'utf8')
+    .split('\n')
+    .find((line) => line.startsWith('| `operator` |'));
+  const cell = row?.split('|')[2]?.trim() ?? '';
+  const opener = cell.indexOf(ADMIN_LIST_OPENER);
+  const closer = cell.indexOf(')', opener);
+  if (opener === -1 || closer === -1) {
+    fail([
+      `The operator row of ${name} no longer reads "<operator writes>. ${ADMIN_LIST_OPENER}<admin writes>)".`,
+      'Update this check with the page.',
+    ]);
+  }
+  const operatorWrites = phraseList(cell.slice(0, opener).trim());
+  const adminWrites = phraseList(cell.slice(opener + ADMIN_LIST_OPENER.length, closer));
+  const rowsUnder = (prefixes) =>
+    [...writeRoles.entries()].filter(([pair]) => {
+      const path = pair.slice(pair.indexOf(' ') + 1);
+      return prefixes.some(
+        (prefix) =>
+          path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`),
+      );
+    });
+
+  const wrong = [];
+  const claimed = new Set();
+  for (const [phrases, role] of [
+    [operatorWrites, 'Yes (write)'],
+    [adminWrites, 'Yes (admin)'],
+  ]) {
+    for (const phrase of phrases) {
+      const prefixes = ROLE_PHRASES.get(phrase);
+      if (!prefixes) {
+        wrong.push(`"${phrase}" (${name}) names no route this check knows: add it to ROLE_PHRASES`);
+        continue;
+      }
+      const under = rowsUnder(prefixes);
+      if (under.length === 0) wrong.push(`"${phrase}" (${name}) matches no row of WRITE_ROLES`);
+      for (const [pair, truth] of under) {
+        claimed.add(pair);
+        if (truth !== role) {
+          const said = role === 'Yes (write)' ? 'operator' : 'admin-only';
+          const held = truth === 'Yes (write)' ? 'operator' : 'admin-only';
+          wrong.push(`"${phrase}" (${name}) says ${said}, the agent holds ${pair} ${held}`);
+        }
+      }
+    }
+  }
+  for (const [pair, truth] of writeRoles) {
+    if (truth === 'Yes (write)' && !claimed.has(pair)) {
+      wrong.push(`${pair} is open to an operator and ${name} does not say so`);
+    }
+  }
+  return wrong;
+}
+
+report(
+  problems,
+  'write the role table of the authentication page holds to another role than the agent holds it to',
+  rolesOnTheAuthenticationPage().sort(),
+  'Take the role from WRITE_ROLES in crates/agent/src/http/middleware/rbac.rs and move the words between the two lists of the operator row.',
+);
+
 if (spec.size < OSS_FLOOR || entSpec.size < ENTERPRISE_FLOOR) {
   problems.push(
     `only ${spec.size} open-source and ${entSpec.size} enterprise operations were read ` +
