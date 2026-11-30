@@ -257,9 +257,15 @@ releases with `cosign`:
 cosign verify-blob \
   --bundle content-manifest.cosign.bundle \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/ebpfsentinel/.*/publish-content\.yml@.*$' \
+  --certificate-identity https://github.com/ebpfsentinel/ebpfsentinel-private-release/.github/workflows/publish-content.yml@refs/heads/main \
+  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-private-release \
   content-manifest.json
 ```
+
+The identity is exact on purpose: one workflow, in one repository, on its
+reviewed default branch, signs every bundle. A pattern that accepted any
+repository or any branch would accept a manifest signed by a workflow of the
+same name somewhere it was never reviewed.
 
 That one needs a network, a transparency log and a clock you trust, which is
 exactly why it is not what the agent relies on.
@@ -291,7 +297,8 @@ cd /var/lib/ebpfsentinel/content/attestation
 cosign verify-blob \
   --bundle content-manifest.cosign.bundle \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/ebpfsentinel/.*/publish-content\.yml@.*$' \
+  --certificate-identity https://github.com/ebpfsentinel/ebpfsentinel-private-release/.github/workflows/publish-content.yml@refs/heads/main \
+  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-private-release \
   content-manifest.json
 ```
 
