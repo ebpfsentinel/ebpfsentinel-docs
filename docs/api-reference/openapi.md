@@ -13,7 +13,7 @@ There are **two** documents, not one. The open-source agent describes its own su
 | JSON document | `http://localhost:8080/api-docs/openapi.json` | `http://localhost:8444/api-docs/openapi.json` |
 | Committed copy | `openapi.json` at the repository root | `openapi.json` at the repository root |
 | Paths / operations | 134 / 151 | 336 / 390 |
-| Schema components | 279 | 634 |
+| Schema components | 280 | 635 |
 | Tags | 35 | 59 |
 
 The counts are read from the two committed `openapi.json` files, and CI fails when either moves and this table does not.

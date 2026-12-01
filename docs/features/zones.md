@@ -150,6 +150,8 @@ inter-zone policies whose source it is.
 | POST | `/api/v1/zones/policies` | Create an inter-zone policy |
 | DELETE | `/api/v1/zones/policies/{id}` | Remove an inter-zone policy |
 
+Zones and zone policies created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+
 `POST /api/v1/zones` takes `{name, interfaces?, default_policy?}` - `name` is
 the zone id, and an absent `default_policy` denies. `POST /api/v1/zones/policies`
 takes `{source_zone, dest_zone, action}`. A policy is addressed by

@@ -237,6 +237,8 @@ ebpfsentinel-agent --output json qos status
 | POST | `/api/v1/qos/classifiers` | Create a classifier (requires `admin` role) |
 | DELETE | `/api/v1/qos/classifiers/{id}` | Delete a classifier (requires `admin` role) |
 
+Pipes, queues and classifiers created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+
 See [REST API Reference](../api-reference/rest-api.md) for details.
 
 ## Code Architecture

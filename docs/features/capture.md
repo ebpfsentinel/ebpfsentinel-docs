@@ -162,6 +162,8 @@ ebpfsentinel-agent capture list
 | `GET` | `/api/v1/captures` | List all capture sessions |
 | `DELETE` | `/api/v1/captures/{id}` | Stop a running capture |
 
+A capture started through `POST /api/v1/captures/manual` runs until its duration ends or the agent restarts, a configuration reload leaving it running (`ebpfsentinel-lifetime: until-restart`); deleting one leaves no setting behind (`none`). See [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write).
+
 All endpoints require authentication (Bearer JWT, OIDC, or API key).
 
 See the full [API reference](../api-reference/rest-api.md#captures) for request/response schemas.

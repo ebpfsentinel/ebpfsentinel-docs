@@ -116,6 +116,8 @@ ebpfsentinel-agent responses revoke resp-1234
 | `GET` | `/api/v1/responses` | List active response actions |
 | `DELETE` | `/api/v1/responses/{id}` | Revoke a response action early |
 
+An action created through `POST /api/v1/responses/manual` is written down with its time to live: a reload keeps it, a restart puts it back for the time it has left when the agent has a storage path, and it ends when its time runs out (`ebpfsentinel-lifetime: until-expiry`). Revoking one through `DELETE /api/v1/responses/{id}` is written down too (`stored`). See [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write).
+
 All endpoints require authentication (Bearer JWT, OIDC, or API key).
 
 `GET /api/v1/responses` answers `actions` and `active_count`, and both only

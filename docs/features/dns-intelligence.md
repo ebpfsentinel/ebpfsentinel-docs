@@ -136,6 +136,8 @@ ebpfsentinel-agent domains unblock example.com
 | POST | `/api/v1/domains/blocklist` | Add domain to runtime blocklist |
 | DELETE | `/api/v1/domains/blocklist/{domain}` | Remove domain from blocklist |
 
+A domain added to or removed from the blocklist through these routes is kept by a configuration reload, which rereads only whether DNS blocking is on, and a restart starts from the configuration file (`ebpfsentinel-lifetime: until-restart`, [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)).
+
 ## Code Architecture
 
 | Crate | Path | Role |

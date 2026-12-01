@@ -172,4 +172,6 @@ The push needs the admin role. An external alias feeds the kernel IP set that no
 | GET | `/api/v1/aliases/status` | Total alias count |
 | PUT | `/api/v1/aliases/{id}/content` | Set content for an external alias (admin) |
 
+Content written through `PUT /api/v1/aliases/{id}/content` is kept by a configuration reload while the alias stays external, and a restart starts without it: the answer carries `ebpfsentinel-lifetime: until-restart` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)).
+
 See [REST API Reference](../api-reference/rest-api.md) for details.

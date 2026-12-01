@@ -217,6 +217,8 @@ ebpfsentinel-agent alerts mark-fp alert-001
 | GET | `/api/v1/alerts/{id}` | Read one alert by identifier |
 | POST | `/api/v1/alerts/{id}/false-positive` | Mark alert as false positive |
 
+A false positive or a triage written through these routes is kept in the alert store: a reload and a restart both keep it (`ebpfsentinel-lifetime: stored`, [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)).
+
 `GET /api/v1/alerts` accepts `component`, `min_severity`, `rule_id`,
 `false_positive`, `from`, `to` (both nanoseconds since the epoch, inclusive),
 `tactic`, `technique`, `limit` (default 100, max 1000) and `offset`. The

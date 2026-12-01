@@ -106,6 +106,8 @@ ebpfsentinel-agent ips set-mode block-reverse-shell --mode alert
 | DELETE | `/api/v1/ips/blacklist/{ip}` | Remove an IP from the blacklist and from the kernel |
 | GET | `/api/v1/ips/domain-blocks` | List domain-based blocks |
 
+A rule changed through `PATCH /api/v1/ips/rules/{id}` lasts until the next configuration reload, which puts the rule back as the file gives it (`ebpfsentinel-lifetime: until-reload`). A blacklist entry added through `POST /api/v1/ips/blacklist` is kept by a reload and, when the agent has a storage path, put back after a restart for the time it has left (`until-expiry`); a removal is written down the same way (`stored`). See [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write).
+
 Each item of `GET /api/v1/ips/rules` carries:
 
 | Field | Meaning |

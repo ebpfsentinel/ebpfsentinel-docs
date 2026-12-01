@@ -13,6 +13,8 @@
 
   "ebpfsentinel_dashboard_agents_total": "Dashboard registry: dashboard-server",
   "ebpfsentinel_dashboard_agent_probe_failed_total": "Dashboard registry: dashboard-server",
+  "ebpfsentinel_dashboard_audit_events_evicted_total": "Dashboard registry: dashboard-server",
+  "ebpfsentinel_dashboard_audit_events_not_kept_total": "Dashboard registry: dashboard-server",
   "ebpfsentinel_dashboard_clickhouse_batch_size": "Dashboard registry: dashboard-server",
   "ebpfsentinel_dashboard_clickhouse_inserts_total": "Dashboard registry: dashboard-server",
   "ebpfsentinel_dashboard_clickhouse_insert_failures_total": "Dashboard registry: dashboard-server",
