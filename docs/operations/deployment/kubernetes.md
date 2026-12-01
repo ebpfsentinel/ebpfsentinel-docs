@@ -39,6 +39,7 @@ helm install ebpfsentinel charts/ebpfsentinel \
 
 `agent.interfaces` names the node interfaces the eBPF programs attach to. The
 pod runs with `hostNetwork: true`, so these are the node's own interface names.
+The chart sets none by default and refuses to render without one.
 
 Verify:
 
@@ -168,6 +169,7 @@ cluster, so it works the same air-gapped.
 
 ```sh
 helm upgrade --install ebpfsentinel <chart> \
+  --set agent.interfaces='{eth0}' \
   --set daemonset.tailoredSeccomp.enabled=true
 ```
 
@@ -294,7 +296,7 @@ attached, reports `ebpfsentinel_bpf_token_used 0` and answers `503` on
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `agent.interfaces` | `[eth0]` | Node interfaces to attach to |
+| `agent.interfaces` | `[]` | Node interfaces to attach to. No name fits every node, so the chart sets none and refuses to render until this is set (or `configOverride` carries the whole file) |
 | `agent.bindAddress` | `0.0.0.0` | Listen address for HTTP, gRPC and metrics |
 | `agent.allowUnauthenticatedApi` | `false` | Lets the agent boot on a non-loopback bind with `auth.enabled: false`. Off, because authentication is on by default; turning it on leaves the firewall, IPS and config-reload routes open to anything that can reach the pod |
 | `agent.allowPlaintextApi` | `true` | Lets the agent serve a non-loopback bind without TLS. On, because the pod binds `0.0.0.0` and the chart ships no certificate, so the key and the configuration cross the cluster network in the clear. Mount a certificate under `agent.tls` and set this `false`, or carry mTLS in a service mesh |
@@ -378,7 +380,8 @@ auto_response:
 
 ```bash
 helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
-  --version <version> -n ebpfsentinel -f response-values.yaml
+  --version <version> -n ebpfsentinel -f response-values.yaml \
+  --set agent.interfaces='{eth0}'
 ```
 
 ### Full configuration
@@ -417,6 +420,7 @@ replaced one node at a time (`maxUnavailable: 1`).
 ```bash
 helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
   --version <version> -n ebpfsentinel \
+  --set agent.interfaces='{eth0}' \
   --set container.kubernetes.enabled=true
 ```
 
@@ -585,7 +589,8 @@ kubectl -n ebpfsentinel logs -l app.kubernetes.io/name=ebpfsentinel -c agent | g
 kubectl -n ebpfsentinel create secret generic ebpfsentinel-auth \
   --from-literal=api-key="sk-$(openssl rand -hex 32)"
 helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
-  -n ebpfsentinel --set auth.existingSecret=ebpfsentinel-auth
+  -n ebpfsentinel --set agent.interfaces='{eth0}' \
+  --set auth.existingSecret=ebpfsentinel-auth
 ```
 
 The Secret is mounted read-only and its path becomes `auth.bootstrap_key_path`;

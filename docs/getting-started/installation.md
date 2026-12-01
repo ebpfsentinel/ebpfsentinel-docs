@@ -131,8 +131,12 @@ warden as a native sidecar beside the agent:
 
 ```bash
 helm install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
-  --version <version> -n ebpfsentinel --create-namespace
+  --version <version> -n ebpfsentinel --create-namespace \
+  --set agent.interfaces='{eth0}'
 ```
+
+`agent.interfaces` names the node's own interfaces; the chart sets none and
+refuses to render without one.
 
 The chart needs Kubernetes 1.30 or later. See
 [Kubernetes Deployment](../operations/deployment/kubernetes.md) for the values and

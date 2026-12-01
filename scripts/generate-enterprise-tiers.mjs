@@ -79,6 +79,9 @@ const FEATURES = {
 const STATED = {
   // The licence system is what every paid key goes through.
   'license.md': 'professional',
+  // The limiter wraps every route the enterprise API port serves, whatever
+  // the key carries, so it is sold with the edition itself.
+  'api-rate-limiting.md': 'professional',
   // The console and its screens carry no licence feature; the price table
   // sells cases and hunting, and the console that serves them, from Enterprise.
   'dashboard.md': 'enterprise',

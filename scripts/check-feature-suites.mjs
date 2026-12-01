@@ -18,6 +18,7 @@
 //   oss/<name>                ebpfsentinel/tests/integration/suites/<name>.bats
 //   agent/<path>              ebpfsentinel/<path>.rs
 //   enterprise/<name>         ebpfsentinel-enterprise/tests/integration/suites/<name>.bats
+//   enterprise-test/<path>    ebpfsentinel-enterprise/<path>.rs
 //   operator/<lane>/<name>    ebpfsentinel-operator/tests/<lane>/suites/<name>.bats
 //   dashboard/<path>          ebpfsentinel-dashboard/crates/dashboard-server/<path>.rs
 //   console/<path>            ebpfsentinel-dashboard/web/src/<path>.spec.ts
@@ -26,6 +27,9 @@
 // claim a suite on a host cannot drive: a hidden process is one, since the
 // positive case needs a procfs listing that disagrees with the kernel, which
 // a test supplies as an argument and a suite would need a rootkit for.
+// `enterprise-test/` is the same for the enterprise tree: the API limiter's
+// promise covers every route the agent mounts, which a test enumerates from
+// the router's source and a suite could only sample.
 //
 // `console/` names a front specification because some of what the product
 // sells is a reading the front computes and no back end holds: the console

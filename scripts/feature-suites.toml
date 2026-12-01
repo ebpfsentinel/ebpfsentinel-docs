@@ -2,7 +2,8 @@
 # it the website matrix links as a capability's page), read by
 # check-feature-suites.mjs. One line per page, keyed by its path under docs/
 # without the extension, exactly one of `suites` (oss/<name>, enterprise/<name>,
-# operator/<lane>/<name>, dashboard/<path under crates/dashboard-server>,
+# enterprise-test/<path>, operator/<lane>/<name>,
+# dashboard/<path under crates/dashboard-server>,
 # agent/<path>, console/<path under web/src>, each counting only where one of
 # its tests touches a route, metric, subcommand, key or kind the page names, or
 # `<suite>#<test title>` naming the one test that carries the page where the
@@ -136,7 +137,10 @@ suites = ["enterprise/04-enterprise-tenants", "enterprise/23-enterprise-tenant-a
 suites = ["enterprise/15-enterprise-forensics", "enterprise/39-enterprise-packet-capture", "enterprise/24-enterprise-investigation"]
 
 [pages."features/enterprise/overview"]
-reason = "an index of the licensed pages, each of which names its own suites"
+suites = ["enterprise/01-enterprise-license", "enterprise/67-enterprise-tenant-fence"]
+
+[pages."features/enterprise/api-rate-limiting"]
+suites = ["enterprise-test/crates/enterprise-adapters/tests/rate_limited_surface"]
 
 [pages."features/enterprise/reachable-vulnerabilities"]
 suites = ["enterprise/32-enterprise-scanner-reports", "enterprise/48-enterprise-crypto-and-reachability#reachability: an SBOM component shipping the executable that reached a peer is reached by its path"]

@@ -120,6 +120,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'features/enterprise/overview',
             'features/enterprise/license',
+            'features/enterprise/api-rate-limiting',
             'features/enterprise/dlp',
             'features/enterprise/dashboard',
             {

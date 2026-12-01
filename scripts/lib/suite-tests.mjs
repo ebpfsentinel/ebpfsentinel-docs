@@ -1,7 +1,8 @@
 // The tests a suite holds, each with its title and the text it runs, read by
 // the gates that tie a page or a matrix row to suites. A suite is named the way
 // scripts/feature-suites.toml names it (oss/<name>, agent/<path>,
-// enterprise/<name>, operator/<lane>/<name>, dashboard/<path>, console/<path>).
+// enterprise/<name>, enterprise-test/<path>, operator/<lane>/<name>,
+// dashboard/<path>, console/<path>).
 //
 // The text of a test is its own body and the body of every function it calls,
 // followed transitively: a function of the suite file or of a library the
@@ -25,6 +26,9 @@ export function suiteFile(parent, id) {
   if (parts[0] === 'enterprise' && parts.length === 2) {
     return join(parent, 'ebpfsentinel-enterprise', 'tests', 'integration', 'suites', `${parts[1]}.bats`);
   }
+  if (parts[0] === 'enterprise-test' && parts.length >= 2) {
+    return join(parent, 'ebpfsentinel-enterprise', `${parts.slice(1).join('/')}.rs`);
+  }
   if (parts[0] === 'operator' && parts.length === 3) {
     return join(parent, 'ebpfsentinel-operator', 'tests', parts[1], 'suites', `${parts[2]}.bats`);
   }
@@ -37,7 +41,7 @@ export function suiteFile(parent, id) {
   return null;
 }
 
-export const SUITE_FORMS = 'oss/, agent/, enterprise/, operator/<lane>/, dashboard/, console/';
+export const SUITE_FORMS = 'oss/, agent/, enterprise/, enterprise-test/, operator/<lane>/, dashboard/, console/';
 
 const uncommented = (text, marker) =>
   text
