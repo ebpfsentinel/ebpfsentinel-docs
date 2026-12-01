@@ -122,9 +122,12 @@ Tokens minted by the dashboard also carry an ML-DSA-65 signature over the
 whole token, sent in the `X-Ebpfsentinel-Token-Cosignature` header and
 checked against the ML-DSA-65 key the dashboard publishes in its JWKS under
 the same `kid`. `auth.pq_tokens` decides what is required: `prefer` (default)
-accepts a token without one and refuses a wrong one, `require` refuses a
-classical-only token, `disable` ignores it. Tokens from your identity provider
-are never asked for one. Details and the static-key variant in
+is held as `require` as soon as the key set publishes an ML-DSA-65 key, as
+the dashboard's does, and otherwise accepts a token without one and refuses
+a wrong one; `require` refuses a classical-only token whatever the key set;
+`disable` ignores it. An identity provider publishes no ML-DSA-65 key, so its
+classical signature is accepted under `prefer`. Details and the static-key
+variant in
 [Authentication Configuration](../configuration/auth.md#post-quantum-token-cosignature).
 
 ### OIDC (JWKS Discovery)

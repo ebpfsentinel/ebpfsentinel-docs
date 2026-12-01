@@ -72,10 +72,12 @@ Each entry with a `private_key_file` also signs with an ML-DSA-65 key
 derived from its Ed25519 key (HKDF-SHA256), so nothing new has to be
 generated or stored. The JWKS publishes it under the same `kid` as an
 `AKP` entry (`alg: ML-DSA-65`), and every agent token goes out with that
-cosignature in `X-Ebpfsentinel-Token-Cosignature`; the agent holds it to
-`auth.pq_tokens`. A verify-only entry (`public_key_path` alone) publishes
-no ML-DSA-65 key, so tokens minted under it are classical only and an
-agent set to `pq_tokens: require` refuses them.
+cosignature in `X-Ebpfsentinel-Token-Cosignature`. Because the JWKS
+publishes that key, an agent left at `auth.pq_tokens: prefer` holds every
+token to it as if set to `require`: a token reaching the agent without its
+cosignature is refused. A verify-only entry (`public_key_path` alone)
+publishes no ML-DSA-65 key, so tokens minted under it are classical only and
+an agent set to `pq_tokens: require` refuses them.
 
 | Field | Type | Default | Validation |
 |---|---|---|---|
@@ -127,9 +129,39 @@ How the dashboard learns about agents.
 | `static_agents[].tenant` | string | (required) | Non-empty. |
 | `static_agents[].name` | string | (required) | Non-empty. |
 | `static_agents[].base_url` | URL | (required) | Must be `https://`. |
-| `static_agents[].api_token_env` | string | (required) | Env var name holding the agent API token. |
+| `static_agents[].api_token_env` | string | unset | Env var name holding the agent API key, used when `agent_tokens_file` lists none for the agent. Required unless `agent_tokens_file` is set; non-empty when given. The console reads the environment it started with, so a key given here changes only with a restart. |
 | `static_agents[].tls_pin_sha256` | string | unset | Hex-encoded SHA-256 of the agent's TLS `SubjectPublicKeyInfo` DER. Pin mismatches are fatal - the agent is excluded and `ebpfsentinel_dashboard_tls_pin_mismatch_total{tenant}` increments. |
 | `refresh_interval_seconds` | u64 | `60` | `5..=3600`. How often the agent pool re-probes every known agent's `/api/v1/license` + `/api/v1/agent/identity`. |
+| `agent_tokens_file` | path | unset | A YAML file mapping each tenant to its agents' names and the key each agent's API answers to. A key listed here wins over `api_token_env`. Re-read on change and on `SIGHUP`, see [Agent keys](#agent-keys). |
+
+#### Agent keys
+
+An agent shuts its API from its first start and prints its key once, so the
+console reaches it only with that key. Keep the keys in the file
+`fleet_discovery.agent_tokens_file` names, readable by the console alone
+(`0600`), one map per tenant, one key per agent name as listed in
+`static_agents`:
+
+```yaml
+acme:
+  edge-fw-01: <the key the agent printed at its first start>
+  edge-fw-02: <...>
+globex:
+  core-01: <...>
+```
+
+The console reads the file at startup and stops if it cannot read it or it
+is not that shape. It then re-reads the file whenever it is saved (a
+`notify` watcher on its directory, debounced 500 ms) and on `SIGHUP`, and
+every successful re-read probes the whole fleet at once rather than at the
+next refresh tick. A file that turns unreadable or malformed later is
+logged at `error`, naming the line and never the value, and the keys read
+before stay in force, so a half-saved edit never locks the console out of
+its fleet. An empty file lists no key; a blank key counts as none.
+
+Enrolling a host on a running console is therefore two saves and no
+restart: list the agent under `static_agents`, and its key in this file.
+Changing the path itself takes a restart.
 
 ### `clickhouse` (optional)
 
@@ -694,8 +726,9 @@ is listed under, and each cached apart:
 The role a token carries is the same in either scope. An agent serving one
 tenant ignores the claim, so both scopes read the same there.
 
-The pool probe reads each agent's licence and identity with the key named by
-`api_token_env` and no minted token; the agent resolves that key to a caller
+The pool probe reads each agent's licence and identity with the agent's key
+(from `agent_tokens_file`, else the variable `api_token_env` names) and no
+minted token; the agent resolves that key to a caller
 naming no tenant. Keep the key out of any namespace that names a tenant on
 the agent, or a shared node fences the probe and leaves the pool.
 
@@ -803,7 +836,46 @@ every other `/api/v1/{tenant}/...` route: a tenant outside the session's
 reach is `403`, values and apply need the right to push agent configuration,
 and the comparison needs the right to read the dashboard. Every write is an
 `auth.audit` event naming the template, and applying also records the
-rollout it filed.
+rollout it filed. A template belongs to no tenant, so writing, editing or
+deleting one, and a refusal to do so, is filed on the
+[platform trail](#the-consoles-audit-trail); keeping a tenant's values and
+applying are filed on that tenant's trail.
+
+## The console's audit trail
+
+Every act taken through the console, and every refusal of one, is a line on
+an audit trail: who, what, on which resource, from which address, and
+whether it was done or refused. Each tenant has its own trail, read on
+`/audit-license` by whoever holds `ViewAudit` on the tenant and exported as
+CSV or JSON by whoever holds `ExportAudit`. An act that belongs to no tenant,
+such as writing a [policy template](#policy-templates) every tenant may
+apply, is filed on the platform trail, which only a platform administrator
+reads, on the same screen and in the same two formats.
+
+| Route | Auth | What it answers |
+|---|---|---|
+| `GET /api/v1/{tenant}/audit/logs` | session, `ViewAudit` | The tenant's trail, newest first, filtered by `actor` (substring, case ignored), `action` (exact) and `window` (`15m`, `1h`, `24h`, `7d`), at most `limit` rows (default 200, capped at 1000). |
+| `GET /api/v1/{tenant}/audit/logs/export?format=` | session, `ExportAudit` | The whole trail as `audit.csv` or `audit.json`. |
+| `GET /api/audit/platform/logs` | session, platform administrator | The platform trail, with the same filters and limit. 403 for anybody else. |
+| `GET /api/audit/platform/logs/export?format=` | session, platform administrator | The whole platform trail as `platform-audit.csv` or `platform-audit.json`. 403 for anybody else. |
+
+**Bound.** A trail keeps its newest 10 000 lines. Filing one more forgets the
+oldest line of that same trail, never a line of another tenant, and the
+console counts every line forgotten so. Export the trail on a schedule
+shorter than the time your estate takes to write 10 000 lines if you need
+more of it. The trail lives in the [state store](#state-store) where one is
+configured, and in memory otherwise.
+
+**Metrics.** Two counters on `<observability.metrics_path>` say when the
+trail is not the whole story:
+
+- `ebpfsentinel_dashboard_audit_events_evicted_total` - lines forgotten to
+  keep a trail within its 10 000. A rising rate means the oldest acts are
+  leaving the console faster than your exports take them away.
+- `ebpfsentinel_dashboard_audit_events_not_kept_total` - lines the state
+  store refused to keep, each also logged at `warn` with the act it
+  described. Anything above zero is an act the trail does not hold: alert
+  on it.
 
 ## Hot-reload
 
@@ -835,6 +907,7 @@ warning and is ignored - restart the process to take effect.
 | `observability.metrics_path` | The metrics route is mounted at startup. |
 | `state_store.*` | The connection pool is opened and migrated once, before anything is served. |
 | `upgrades.api_server` | The Kubernetes client, and the service account token it carries, are built once. |
+| `fleet_discovery.agent_tokens_file` | The file is watched from startup; edit it in place, it is re-read on its own. |
 
 Notable fields that **are** hot-reloadable:
 
@@ -843,10 +916,12 @@ Notable fields that **are** hot-reloadable:
   audit event. A tenant added is ingested into the history store from
   that reload on and is covered by the next retention purge; a tenant
   removed stops being ingested.
-- `fleet_discovery.static_agents[]` - an agent the next refresh tick
-  admits, whether listed by a reload, back from an outage or simply
-  answering after the server started, has its alert and forensic streams
-  opened at that tick; an agent the tick drops has them closed.
+- `fleet_discovery.static_agents[]` - every reload probes the fleet at
+  once rather than at the next refresh tick. An agent a probe admits,
+  whether listed by a reload, back from an outage or simply answering after
+  the server started, has its alert and forensic streams opened then; an
+  agent a probe drops has them closed. Its key is read from
+  [`agent_tokens_file`](#agent-keys), which is re-read on its own.
 - `oidc.client_secret_file`, every `jwt.signing_keys[].private_key_file`
   / `public_key_path`, and `clickhouse.password_file` are re-read from
   disk on every reload, so secret rotation is just a file replace +
@@ -1182,6 +1257,8 @@ The server exposes a single Axum router with the following route layout:
 | `PUT /api/v1/{tenant}/policy-templates/{id}/values` | session, push agent configuration | The tenant's values for a template. |
 | `GET /api/v1/{tenant}/policy-templates/{id}/preview` | session | The rendered template beside what one agent of the tenant holds. |
 | `POST /api/v1/{tenant}/policy-templates/{id}/apply` | session, push agent configuration | Files a configuration rollout in the tenant's book. |
+| `GET /api/v1/{tenant}/audit/logs`, `GET /api/v1/{tenant}/audit/logs/export` | session, `ViewAudit` / `ExportAudit` | The tenant's audit trail, listed or as a file. See [The console's audit trail](#the-consoles-audit-trail). |
+| `GET /api/audit/platform/logs`, `GET /api/audit/platform/logs/export` | session, platform administrator | The platform audit trail, listed or as a file. |
 | `GET /api/v1/{tenant}/enterprise/forensics/captures/{id}/pcapng?agent={id}` | session, analyst or above | Packet capture download, streamed from the one agent that wrote it, never fanned out. 403 below analyst, 400 without `agent`. |
 | `GET /api/v1/{tenant}/cases` | session | The tenant's cases, one summary each. 503 without a history store. |
 | `POST /api/v1/{tenant}/cases` | session, analyst or above | Open a case over up to 100 alerts. 409 when one of them is already in another case. |

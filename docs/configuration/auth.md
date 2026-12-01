@@ -64,7 +64,7 @@ auth:
 | `metrics_auth_required` | `bool` | `true` | Whether `/metrics` requires authentication when auth is enabled |
 | `api_keys` | `[ApiKey]` | `[]` | Static API keys |
 | `api_key_salt` | `string` | random | Salt for API key hashing. A random 32-byte value is generated if omitted |
-| `pq_tokens` | `prefer` \| `require` \| `disable` | `prefer` | What a JWT's ML-DSA-65 cosignature has to be (see [Post-quantum token cosignature](#post-quantum-token-cosignature)) |
+| `pq_tokens` | `prefer` \| `require` \| `disable` | `prefer` | What a JWT's ML-DSA-65 cosignature has to be; `prefer` is `require` wherever the key set publishes an ML-DSA-65 key (see [Post-quantum token cosignature](#post-quantum-token-cosignature)) |
 | `jwt` | `JwtConfig` | - | JWT (RS256) settings |
 | `oidc` | `OidcConfig` | - | OIDC (JWKS) settings |
 
@@ -213,22 +213,38 @@ the dashboard's JWKS under the same `kid` as the Ed25519 key, as an entry with
 not know that entry reads past it.
 
 `auth.pq_tokens` says what the agent does with it, on the REST API, on gRPC and
-on the enterprise API alike:
+on the enterprise API alike. Where both ends are ours, both signatures are
+required: the default, `prefer`, is held as `require` as soon as the key set
+the agent trusts publishes an ML-DSA-65 key, which the dashboard's JWKS always
+does for a key it signs with.
 
-| Value | A token with a valid cosignature | A token without one | A token with a wrong one |
-|---|---|---|---|
-| `prefer` (default) | accepted | accepted | refused |
-| `require` | accepted | refused | refused |
-| `disable` | accepted, cosignature ignored | accepted | accepted, cosignature ignored |
+| Value | Key set publishes an ML-DSA-65 key | A token with a valid cosignature | A token without one | A token with a wrong one |
+|---|---|---|---|---|
+| `prefer` (default) | yes: held as `require` | accepted | refused | refused |
+| `prefer` (default) | no | accepted | accepted | refused |
+| `require` | either | accepted | refused | refused |
+| `disable` | either | accepted, cosignature ignored | accepted | accepted, cosignature ignored |
 
 A cosignature that does not verify is refused under `prefer` too: a token
-somebody bothered to cosign and got wrong is not a classical token.
+somebody bothered to cosign and got wrong is not a classical token. The
+refusal is a `401` whose message names the half at fault: `the post-quantum
+half of the token is missing` or `the post-quantum half of the token does
+not verify`.
 
-The setting applies to `auth.jwt` tokens. With `jwks_url` the key is read off
-the JWKS; with `public_key_path` it is read from `ml_dsa_public_key_path`, and
-without that file `require` refuses every token. Tokens issued by your own
-identity provider through `auth.oidc` and API keys are never asked for a
-cosignature: the identity provider signs what it signs.
+The key set is read as it stands at each verification, so a rotation that
+publishes or withdraws the ML-DSA-65 key moves the policy with it, and the
+agent logs the change. With `jwks_url` the key is read off the JWKS; with
+`public_key_path` it is read from `ml_dsa_public_key_path`, and without that
+file `require` refuses every token. Tokens issued by your own identity
+provider through `auth.oidc` are held to the same setting; an identity
+provider publishes no ML-DSA-65 key, so under `prefer` its classical
+signature alone is accepted. `disable` is only ever what this file says. API
+keys are never asked for a cosignature.
+
+`GET /api/v1/crypto/posture` reports it per key source, under `tokens`: the
+source (`jwt-jwks`, `jwt-pem` or `oidc`), the policy configured, the policy
+in force, whether an ML-DSA-65 key is published, and why. The agent logs the
+same line at startup (`token cosignature posture`).
 
 ```yaml
 auth:
