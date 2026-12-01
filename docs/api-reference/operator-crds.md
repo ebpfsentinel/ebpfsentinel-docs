@@ -645,7 +645,7 @@ Enterprise kind, reconciled only when the licence carries `multi-tenancy`, which
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `description` | string |  |  |
-| `id` | string, required |  | Stable identifier. Every rule created under this tenant carries it, so renaming it re-keys the data plane. |
+| `id` | string, required |  | Stable identifier. Every rule created under this tenant carries it, so renaming it re-keys the data plane. A DNS label: lowercase letters, digits and hyphens, at most 63, starting and ending with a letter or digit, so it also fits a container label and a URL path. Two tenants on one agent never share it. At most 63 characters. |
 | `interfaces` | array of string | `[]` | Interfaces this tenant is confined to. Empty means every interface the agent is attached to. |
 | `name` | string, required |  | Display name shown in the dashboard and the audit log. |
 | `namespaceSelector` | object |  | Namespaces whose labels this selector matches belong to this tenant as well, so a customer namespace created with the right labels is onboarded without this resource being edited. The operator resolves it and lists the result in `status.tenantNamespaces`; a namespace two tenants claim is given to neither and named there instead. `{}` selects every namespace, which is almost never what is meant. |

@@ -594,6 +594,8 @@ to be known, rather than leaving it to a condition on the resource's status:
   name the policy reads;
 - a value another policy of the same kind already sets differently on some
   of the same agents, naming that policy;
+- a `TenantPolicy` id another `TenantPolicy`, created before it, already
+  holds on some of the same agents, naming that policy;
 - a `LoadBalancerConfig` address pool that overlaps a pool of another policy,
   or takes a name another one already uses.
 
@@ -956,6 +958,17 @@ host's records on the node, which a Kubernetes node does not keep, and a
 enricher instead ([guest naming](../../configuration/container.md#guest-naming)).
 
 ### Namespaces a tenant holds
+
+A tenant's `id` is a DNS label: lowercase letters, digits and hyphens, at
+most 63, starting and ending with a letter or digit, so it also fits the
+container label the agent attributes workloads by and the path of the
+routes that suspend and resume it. Anything else is refused before it is
+stored. Two `TenantPolicy` resources claiming one id on the same agent are
+never merged: the one created first is served, and the later one is refused
+by the admission webhook, or, with the webhook out of reach, left out of the
+agent's configuration with `Ready` `False`, reason `Conflicted`, and the
+holder named in the message. It suspends and resumes nothing while it is
+left out, since the id belongs to the other one.
 
 A `TenantPolicy` names its namespaces one by one with `namespaces`, selects
 them by label with `namespaceSelector`, or both. Every 30 seconds the leader
