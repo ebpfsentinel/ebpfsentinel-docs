@@ -51,6 +51,8 @@ Seven types of automated response actions can be configured per policy:
 
 `BlockIp`, `RateLimitIp`, and `IsolateFlow` are enforced at the eBPF kernel level via the `OssEnforcementAdapter`, which calls into the OSS IPS blacklist and firewall services to inject actual blocking rules into eBPF maps. `WebhookNotify` executes an HTTP POST to the configured SOAR endpoint. All actions are recorded in the audit trail.
 
+An enforcing action is recorded as `success` only once the node carried it out. Where the agent could not wire enforcement (its open-source configuration unreadable or its services not built, which the agent logs at startup), every block, rate limit, isolation, quarantine, release and kill is recorded as `skipped` with the reason `no enforcement is wired`, never as done.
+
 ### QuarantineCgroup and ReleaseCgroup
 
 The step between blocking one flow and stopping a program. The workload that owns the offending flow keeps its memory, its logs and its open files, and loses the network: its next `connect()`, `sendmsg()` and `bind()` are refused by the kernel, and the connections it already holds are torn down. It is undoable, by its own expiry and by a release, which is what makes it the action to reach for when an operator wants the process alive to look at.
@@ -562,7 +564,7 @@ When `BlockIp`, `RateLimitIp`, or `IsolateFlow` actions fire, the `OssEnforcemen
 | Action | eBPF Enforcement |
 |--------|-----------------|
 | `BlockIp` | Adds source/destination IP to the IPS blacklist eBPF map |
-| `RateLimitIp` | Adds a rate-limit entry for the IP in the XDP rate limiter |
+| `RateLimitIp` | Adds a rate-limit entry for the IP in the XDP rate limiter, keyed on the whole address: an IPv4 source in the IPv4 config map, an IPv6 source as a /128 in the IPv6 one |
 | `IsolateFlow` | Injects a deny rule into the XDP firewall for the specific 5-tuple |
 | `KillProcess` | Arms the thread group in the signal program's target map, which signals it at that task's next system call |
 
