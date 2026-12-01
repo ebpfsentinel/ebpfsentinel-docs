@@ -102,15 +102,14 @@ large enough, see
 
 **Go to the checkout** takes you to our reseller's own page, where the
 card is taken and the tax added; we never see the card. You come straight back
-to a list headed **From payment to a first agent reporting**: the five steps on
-this page that are left, each ticked from what the portal already holds and
-each with a link to the screen where it is done; once a deployment is
-registered, the step for a first agent reporting opens that deployment and its
-checklist. The payment reads as waiting
-until our reseller has reported it, usually within a minute; **Check again**
-reads everything once more. The list is also reachable from your organisation's
-**Overview** while anything on it is left, and goes away once the last step
-is done. Once our reseller has reported the payment, the owners, administrators
+to your organisation's **Overview**, under a band headed **From payment to a
+first agent reporting**: the steps on this page, each ticked from what the
+portal already holds and each with a link to the screen where it is done; once
+a deployment is registered, the step for a first agent reporting opens that
+deployment and its checklist. The payment reads as waiting until our reseller
+has reported it, usually within a minute; **Check again** reads everything once
+more. The band stays on the **Overview** while anything on it is left, and goes
+away once the last step is done. Once our reseller has reported the payment, the owners, administrators
 and billing members of the organisation also receive a mail saying the subscription
 is active and what is left to do, so nobody has to sit on the screen waiting
 for it.

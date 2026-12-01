@@ -17,7 +17,7 @@ service cannot share a name.
 Each deployment in the list says how many of its agents are reporting, the day
 it was registered, and whether it is **In service** or **Retired**.
 
-**Retire it**, then **Yes, retire it**, closes the deployment: every join secret
+The menu at the end of a deployment's row holds **Retire it**; choosing it, then **Yes, retire it**, closes the deployment: every join secret
 created for it is revoked and nothing new can join it. Agents already reporting
 keep reporting, and keep counting against what you bought, until they are
 removed or stop. A retired deployment can still have its telemetry turned off

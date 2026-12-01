@@ -21,6 +21,20 @@ others of its subject:
 | [Access and licence](access.md) | Sessions, auditor tokens, profile, licence |
 | [Agent configuration](configuration.md) | The screens that edit one section of an agent's configuration |
 
+## The rail
+
+The rail on the left groups the screens by the job somebody opens them for:
+**Home**, **Investigate**, **Detections**, **Policies**, **Hosts and
+workloads**, **Network**, **Compliance** and **Fleet**, with **Settings** at
+its foot. Its top holds the tenant in scope and the search (**Ctrl K**), its
+foot the menu carrying your name: profile, language, theme and sign out. A
+group folds behind its label and stays folded in this browser, except the
+group holding the screen on display. A screen with related views shows them as
+one row of tabs under its heading (the firewall's rules, aliases, interface
+groups, zones and VLANs), and every tab keeps its own address, so a link saved
+before still lands. The line above a heading says which group a screen sits
+in, and the **(i)** beside the heading folds out what the screen is for.
+
 ## What decides whether a screen is listed
 
 A screen that needs a licence feature is listed only when an agent in scope
