@@ -81,13 +81,16 @@ two modes; what that looks like on the client side is in
 
 `outbound_pq_mode` is the policy of every connection the agent opens itself:
 threat intelligence feeds, webhooks, the identity provider, OTLP and SMTP
-alerts, and the flow export collector. Left out, it follows `pq_mode` with
-`require` read as `prefer`, which is the classical fallback described above.
-Written out as `require`, every one of those links is hybrid only:
+alerts, the Kubernetes API server, and the flow export collector. Left out, it
+follows `pq_mode` with `require` read as `prefer`, which is the classical
+fallback described above. Written out as `require`, every one of those links is
+hybrid only:
 
-- a flow export collector over `tls` that cannot answer `X25519MLKEM768` stops
-  the agent at start-up, and the error names the collector and the reason:
-  the peer offers no post-quantum key exchange and the link requires it;
+- a flow export collector over `tls`, an OTLP collector (`alerting.otlp`), or,
+  inside a cluster, the Kubernetes API server that cannot answer
+  `X25519MLKEM768` stops the agent at start-up, and the error names the link,
+  the peer and the reason: the peer offers no post-quantum key exchange and the
+  link requires it;
 - any other peer is refused at its handshake with the same reason in the log;
 - a collector that is down at start-up does not hold the agent: it is retried
   as it always is, and refused the first time it answers without the hybrid

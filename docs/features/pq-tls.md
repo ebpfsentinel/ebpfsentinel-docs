@@ -48,7 +48,14 @@ running process is read off `/metrics` rather than taken from this table.
 | REST API | Inbound | `pq_mode` | `api` |
 | gRPC | Inbound | `pq_mode` | `grpc` |
 | Flow export to a collector over TLS | Outbound | `outbound_pq_mode` | `flow-export` |
-| Threat intelligence feeds, GeoIP, webhooks, OIDC discovery and JWKS, OTLP, SMTP, the anonymous heartbeat | Outbound | `outbound_pq_mode` | `outbound` |
+| OpenTelemetry collector (`alerting.otlp`), gRPC or HTTP over TLS | Outbound | `outbound_pq_mode` | `otlp` |
+| Kubernetes API server (pod enrichment, cluster IP, network policy) | Outbound | `outbound_pq_mode` | `kubernetes` |
+| Threat intelligence feeds, GeoIP, webhooks, OIDC discovery and JWKS, SMTP, the anonymous heartbeat | Outbound | `outbound_pq_mode` | `outbound` |
+
+Under `outbound_pq_mode: require`, the OTLP collector and, inside a cluster,
+the Kubernetes API server are dialled once before the agent starts; a peer
+that answers only a classical key exchange stops the start with a message
+naming the link, the peer and the setting to change.
 
 `GET /api/v1/crypto/posture` and `ebpfsentinel-agent tls links` list each of
 the agent's own links with the policy it was built with and the group it last
@@ -69,17 +76,24 @@ refuses an unsigned load; `unsigned` or `unsupported` where they do not.
 |------|-----------|--------|--------------|
 | REST listener on 8444, when `enterprise.api.tls` names a certificate | Inbound | `pq_mode` | `api` |
 | High-availability peers on 9443 (mutual TLS) | Both | `pq_mode` on the listener, `outbound_pq_mode` on the dialling side | `ha-peer` |
-| Federation listener and its clients (mutual TLS) | Both | `pq_mode` inbound, `outbound_pq_mode` outbound | `federation` |
+| Federation listener (mutual TLS) | Inbound | `pq_mode` | `federation` |
+| Federation members dialled by the controller, and a member's heartbeat to it | Outbound | `outbound_pq_mode` | `federation-peer` |
 | Syslog, CEF, Sentinel and QRadar connectors over TLS | Outbound | `outbound_pq_mode` | `siem-syslog` |
-| HTTP SIEM exporters, vendor portal report, content channel | Outbound | `outbound_pq_mode` | `outbound` |
+| OTLP, Splunk, Elasticsearch, OpenSearch, Wazuh, S3 and ClickHouse exporters | Outbound | `outbound_pq_mode` | `siem-otlp`, `siem-splunk`, `siem-elasticsearch`, `siem-opensearch`, `siem-wazuh`, `siem-s3`, `siem-clickhouse` |
+| Portal report and the portal's content channel | Outbound | `outbound_pq_mode` | `portal-reporting`, `content-channel` |
+| MISP and TAXII threat intelligence platforms | Outbound | `outbound_pq_mode` | `threat-intel-platform` |
+| Compliance report webhook | Outbound | `outbound_pq_mode` | `compliance-webhook` |
+| Compliance report mail, response webhooks, feed downloads | Outbound | `outbound_pq_mode` | `outbound` |
 | TLS inspection proxy | Both | hybrid first, classical fallback, never `require` | `tls-proxy-workload`, `tls-proxy-upstream` |
 
 The inspection proxy stands between a workload and a server neither of which
 it chose; refusing a classical client there would not harden the agent, it
 would stop the traffic the proxy exists to read. Under `require`, each syslog
-collector configured over TLS is asked for the hybrid group before the agent
-starts, and one that answers only a classical exchange stops the start with a
-message naming it. The peer link is described in
+collector configured over TLS, the OTLP collector and the Kubernetes API
+server are asked for the hybrid group before the agent starts, and one that
+answers only a classical exchange stops the start with a message naming it.
+The links counted under `outbound` share one counter, not one policy: each is
+held to `outbound_pq_mode` all the same. The peer link is described in
 [High Availability](enterprise/high-availability.md), the listener in
 [Enterprise configuration](../configuration/enterprise.md#rest-listener).
 
@@ -111,8 +125,10 @@ over the same bytes, and both must verify.
 | Signed stop of a tamper-protected agent | Ed25519 + ML-DSA-65 | the enterprise agent |
 | Agent API tokens minted by the dashboard | Ed25519 JWT + ML-DSA-65 cosignature | the agent, per `auth.pq_tokens` |
 
-`auth.pq_tokens` (`prefer`, `require`, `disable`) decides whether a token
-without its cosignature is accepted; see
+Both halves are required wherever the key set publishes the ML-DSA-65 key:
+`auth.pq_tokens: prefer`, the default, is held as `require` there, and only an
+explicit `disable` turns the check off. `GET /api/v1/crypto/posture` reports
+the policy in force per key source under `tokens`; see
 [authentication](../configuration/auth.md#post-quantum-token-cosignature).
 
 ## What Stays Classical, and Why

@@ -128,6 +128,59 @@ route does not read, a misspelt `dstport` for `dst_port` say, answers
 `422 Unprocessable Entity` naming the key, and nothing is changed. Without
 this the rule would be created without the field.
 
+### Lifetime of a write
+
+The configuration file is what a restart reads, and what a reload
+(`POST /api/v1/config/reload` or `SIGHUP`) reads again. A write through the
+API changes the running agent; whether that change outlives a reload or a
+restart depends on the route, and the answer says which. Every accepted write
+(any `2xx` to a `POST`, `PUT`, `PATCH` or `DELETE`) carries one header:
+
+```text
+ebpfsentinel-lifetime: until-restart
+```
+
+A refused write changed nothing and carries no header. The OpenAPI document
+declares the header on the success answers of every write route.
+
+| Value | Meaning |
+|---|---|
+| `until-reload` | The next configuration reload puts back what the configuration file says, and so does a restart. |
+| `until-restart` | A configuration reload keeps it; a restart drops it and starts from the configuration file. |
+| `until-expiry` | Written down with its time to live: a reload keeps it, a restart puts it back for the time it has left when the agent has a storage path, and it ends when its time runs out. |
+| `stored` | Written to the agent's store: a reload and a restart both keep it. |
+| `config-file` | Written to the configuration file: a reload and a restart both apply it. |
+| `none` | An action that leaves no setting behind. |
+
+| Route | Lifetime | Note |
+|---|---|---|
+| `POST /api/v1/firewall/rules` | `until-restart` | The rule answers with `origin: "api"` and a reload keeps it beside the file's rules. A file rule with the same `id` replaces it at the next reload. |
+| `DELETE /api/v1/firewall/rules/{id}` | `until-reload` | A rule the file gave comes back at the next reload; a rule the API wrote stays gone. |
+| `POST`, `DELETE /api/v1/firewall/l7-rules` | `until-reload` | |
+| `PATCH /api/v1/ips/rules/{id}` | `until-reload` | |
+| `POST /api/v1/ips/blacklist` | `until-expiry` | |
+| `DELETE /api/v1/ips/blacklist/{ip}` | `stored` | |
+| `POST`, `DELETE /api/v1/ratelimit/rules` | `until-reload` | |
+| `POST`, `DELETE /api/v1/nat/nptv6` | `until-reload` | |
+| `PUT /api/v1/aliases/{id}/content` | `until-restart` | The content stays while the alias stays external. |
+| `POST`, `DELETE /api/v1/ddos/policies` | `until-reload` | |
+| `POST`, `DELETE /api/v1/domains/blocklist` | `until-restart` | A reload rereads only whether DNS blocking is on. |
+| `POST`, `DELETE /api/v1/routing/gateways` | `until-reload` | |
+| `POST`, `DELETE /api/v1/zones` and `/api/v1/zones/policies` | `until-reload` | |
+| `POST`, `DELETE /api/v1/lb/services`, `POST /api/v1/lb/vips` | `until-reload` | |
+| `POST /api/v1/lb/vips/grant` | `until-restart` | The grant also ends when its seconds run out, and a reload that changes the elected role takes it back. |
+| `POST`, `DELETE /api/v1/qos/pipes`, `/api/v1/qos/queues`, `/api/v1/qos/classifiers` | `until-reload` | |
+| `POST /api/v1/responses/manual` | `until-expiry` | |
+| `DELETE /api/v1/responses/{id}` | `stored` | |
+| `POST /api/v1/alerts/{id}/false-positive`, `PATCH /api/v1/alerts/{id}/triage`, `POST /api/v1/alerts/triage` | `stored` | |
+| `POST /api/v1/learning/sessions`, `POST /api/v1/learning/sessions/{id}/stop` | `stored` | |
+| `POST /api/v1/captures/manual` | `until-restart` | A capture also ends at its duration. |
+| `PUT /api/v1/config/{section}` | `config-file` | |
+| `DELETE /api/v1/captures/{id}`, `POST /api/v1/trace`, `POST /api/v1/netpol/replay`, `POST /api/v1/conntrack/flush`, `DELETE /api/v1/dns/cache`, `POST /api/v1/threatintel/feeds/refresh`, `POST /api/v1/config/reload`, `POST /api/v1/agent/stop` | `none` | |
+
+A change meant to outlive a restart goes in the configuration file, through
+`PUT /api/v1/config/{section}` or by editing the file and reloading.
+
 ### Agent
 
 #### GET /api/v1/agent/status
@@ -1641,7 +1694,7 @@ systemd `unit`.
 
 #### GET /api/v1/firewall/rules
 
-List all firewall rules. A workload rule carries a `workload` block naming its matchers (`exe`, `unit`, `cgroup`, `container`, `kubernetes: true` when it selects pods, namespaces or a service account, `parent` or `ancestor` when it is decided on the processes the task was started under, and `fqdn`) and its `mode`, `observe` or `enforce`.
+List all firewall rules. A workload rule carries a `workload` block naming its matchers (`exe`, `unit`, `cgroup`, `container`, `kubernetes: true` when it selects pods, namespaces or a service account, `parent` or `ancestor` when it is decided on the processes the task was started under, and `fqdn`) and its `mode`, `observe` or `enforce`. Every rule carries `origin`: `config` for a rule the configuration file gave, `api` for one written through `POST /api/v1/firewall/rules`.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/firewall/rules
@@ -1649,7 +1702,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 
 #### POST /api/v1/firewall/rules
 
-Create a firewall rule.
+Create a firewall rule. The answer, `201`, carries the rule with `origin: "api"` and the header `ebpfsentinel-lifetime: until-restart`: a configuration reload keeps the rule beside the file's rules, a restart starts from the file without it. When the file later names a rule with the same `id`, the next reload installs the file's rule and drops this one. See [Lifetime of a write](#lifetime-of-a-write).
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:8080/api/v1/firewall/rules \
@@ -1659,7 +1712,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 
 #### DELETE /api/v1/firewall/rules/{id}
 
-Delete a firewall rule by ID. Returns 403 for system rules (e.g., anti-lockout rules).
+Delete a firewall rule by ID. Returns 403 for system rules (e.g., anti-lockout rules). A rule the configuration file gave comes back at the next reload; a rule the API wrote stays gone.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X DELETE http://localhost:8080/api/v1/firewall/rules/block-telnet
@@ -3958,7 +4011,7 @@ Response:
 |-------|------|-------------|
 | `outbound_mode` | string | The policy the agent's own clients dial with: `prefer`, `require` or `disable` |
 | `all_required` | boolean | `true` when the outbound policy and every link with a recorded policy require the hybrid group |
-| `links[].link` | string | `api`, `grpc`, `outbound`, `flow-export`, or a link the enterprise layer adds |
+| `links[].link` | string | `api`, `grpc`, `outbound`, `flow-export`, `otlp`, `kubernetes`, or a link the enterprise layer adds (`ha-peer`, `federation`, `siem-syslog`, ...) |
 | `links[].mode` | string | The policy the link was built with, `null` when none was recorded |
 | `links[].last_group` | string | The group the last handshake completed on, `null` before the first |
 | `links[].last_post_quantum` | boolean | Whether that group carries a post-quantum component |
@@ -3975,6 +4028,11 @@ Response:
 | `signing.refused_programs` | integer | Programs with no signed loader that the warden's guard refused when the agent fell back to an unsigned load |
 | `signing.not_enforced_because` | string | The first condition `enforced` lacks: the kernel, `bpf` in the `lsm=` boot list, the keyring, or the warden's reason for leaving its guard out; `null` when `enforced` |
 | `signing.reason` | string | The state in one sentence |
+| `tokens[].source` | string | The key source tokens are verified against: `jwt-jwks` (`auth.jwt.jwks_url`), `jwt-pem` (`auth.jwt.public_key_path`) or `oidc` (`auth.oidc`); `tokens` is empty when the agent verifies no token (authentication off, or API keys alone) |
+| `tokens[].configured` | string | `auth.pq_tokens` as configured: `prefer`, `require` or `disable` |
+| `tokens[].effective` | string | The policy in force: `prefer` is `require` while the key set publishes an ML-DSA-65 key |
+| `tokens[].ml_dsa_key_published` | boolean | The key set holds an ML-DSA-65 key: an `AKP` entry in the JWKS, or `auth.jwt.ml_dsa_public_key_path` beside a static key. Read as the set stands now, so a rotation shows on the next call |
+| `tokens[].reason` | string | The policy in one sentence |
 
 ```json
 {
@@ -3993,7 +4051,16 @@ Response:
     "refused_programs": 0,
     "not_enforced_because": null,
     "reason": "every load through the token is checked by the kernel against the warden's keyring, and the warden's guard refuses one that is not signed"
-  }
+  },
+  "tokens": [
+    {
+      "source": "jwt-jwks",
+      "configured": "prefer",
+      "effective": "require",
+      "ml_dsa_key_published": true,
+      "reason": "required because the key set publishes an ML-DSA-65 key: a token without a cosignature that verifies is refused"
+    }
+  ]
 }
 ```
 
@@ -4183,7 +4250,7 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/tls/status` | Yes | Negotiated TLS key-exchange group for this connection |
 | GET | `/api/v1/tls/handshakes` | Yes | What recent TLS handshakes on the node negotiated |
 | GET | `/api/v1/tls/posture` | Yes | The cryptographic posture of each edge between workloads |
-| GET | `/api/v1/crypto/posture` | Yes | The key exchange policy of each of the agent's own links and the group each last negotiated, and whether the kernel verifies the agent's programs |
+| GET | `/api/v1/crypto/posture` | Yes | The key exchange policy of each of the agent's own links and the group each last negotiated, whether the kernel verifies the agent's programs, and the token cosignature policy in force per key source |
 
 ## Enterprise Endpoints
 
