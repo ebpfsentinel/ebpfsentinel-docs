@@ -73,6 +73,36 @@ Each rule field is optional - omitted fields act as wildcards:
 
 **Default policy** (`pass` or `drop`) applies when no rule matches. Maximum 4096 rules per address family. A rule reload never leaves the datapath between two sets: the new rules, fast-path `HashMap` entries included, are written beside the ones in force and published by a single map write, after which the previous set's entries are removed. If the kernel refuses any write, nothing is published, the previous rules stay enforced, the API keeps listing them, and the change or reload fails with the kernel's error. The same holds when the fast-path tables (65 536 exact five-tuple entries, 16 384 protocol and port entries) cannot hold the new set's entries beside the ones in force: the reload is refused rather than leaving a rule out.
 
+### Rules written through the API
+
+Every rule carries its `origin`: `config` for a rule the configuration file
+gave, `api` for one written through `POST /api/v1/firewall/rules` (or
+`ebpfsentinel-agent firewall add`, which lists the origin in its `ORIGIN`
+column). The two are treated differently by a reload and alike by a restart:
+
+- A configuration reload (`SIGHUP` or `POST /api/v1/config/reload`) replaces
+  the rules the file gave with what the file says now and keeps the rules the
+  API wrote beside them, with their origin.
+- When the file names a rule with the same `id` as one the API wrote, the
+  reload installs the file's rule and drops the API's, with a warning in the
+  log: the file is what the next restart runs, so the reload lands where a
+  restart would.
+- Deleting a rule the API wrote is final. Deleting a rule the file gave lasts
+  until the next reload, which installs it again.
+- A restart reads the file alone and starts without the rules the API wrote.
+  A rule meant to outlive a restart goes in the file.
+- Turning the firewall off by a reload (`enabled: false`) drops every rule,
+  the API's included.
+
+The answer to the write says so: `201` with `origin: "api"` and the header
+`ebpfsentinel-lifetime: until-restart`. Every write route answers with that
+header; see [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write).
+In a high-availability pair, the rule set a peer receives by replication
+replaces its rules whole: a rule the peer's API wrote that the set no longer
+holds is forgotten, and a replicated rule is a configuration rule on the peer,
+whatever its origin on the node that sent it, so the peer's next reload of its
+own file replaces it.
+
 ### XDP Actions
 
 - **allow** - `XDP_PASS` the packet into the kernel network stack
