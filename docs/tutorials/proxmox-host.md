@@ -125,9 +125,18 @@ firewall:
         mode: observe
 ```
 
-Workload rules need their hooks loaded, so restart the agent the first time
-(`systemctl restart ebpfsentinel`); later edits are a reload
-(`ebpfsentinel-agent config reload`). Then try from inside the CT:
+Workload rules need their hooks loaded, so restart the agent the first time.
+The unit refuses `systemctl restart`, so the agent is stopped by its own
+command and started once the unit is no longer active:
+
+```bash
+sudo ebpfsentinel-agent stop --reason "read the new settings" && \
+while systemctl is-active --quiet ebpfsentinel; do sleep 1; done && \
+sudo systemctl start ebpfsentinel
+```
+
+Later edits are a reload (`ebpfsentinel-agent config reload`). Then try from
+inside the CT:
 
 ```bash
 pct exec 101 -- sh -c 'echo QUIT | nc -w 3 <a mail server> 25'

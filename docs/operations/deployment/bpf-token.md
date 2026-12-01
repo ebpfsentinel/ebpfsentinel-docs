@@ -191,8 +191,9 @@ no family.
 
 The policy is the configuration as it stood when the warden started. A setting
 changed later that needs another family, or another gateway, VIP or port,
-reaches the warden at its next restart: `systemctl restart ebpfsentinel-warden
-ebpfsentinel`, a new rollout of the chart, or
+reaches the warden at its next start: on a host, the agent's own stop and then
+`systemctl start ebpfsentinel` (the units refuse `systemctl restart`; see
+[stopping the agent](binary.md#stopping-the-agent)), a new rollout of the chart, or
 `docker compose up -d --force-recreate warden-policy warden`. The file is
 written by root (or, in a pod, by a container holding no capability) into a
 directory the agent cannot write, and the agent never reads it, so a
