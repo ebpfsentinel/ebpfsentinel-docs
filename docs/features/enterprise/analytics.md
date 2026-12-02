@@ -104,7 +104,17 @@ Aggregated alert counts broken down by:
 
 `GET /api/v1/analytics/ioc?period=24h`
 
-Threat intelligence indicator hit counts broken down by threat type.
+Threat intelligence indicator hit counts broken down by threat type, and per feed in `by_feed`: for each feed identifier, `hits` (every match against its indicators) and `blocked` (the matches the feed's mode blocked rather than only reported). A match raised by another component, or carried by a federated alert, names no feed and is counted by threat type only.
+
+```json
+{
+  "start_ms": 1764633600000,
+  "end_ms": 1764720000000,
+  "total_hits": 14,
+  "by_threat_type": { "malware": 9, "c2": 5 },
+  "by_feed": { "abuse-ch-feodo": { "hits": 9, "blocked": 9 }, "spamhaus-drop": { "hits": 5, "blocked": 0 } }
+}
+```
 
 ## Trend Analysis
 
@@ -234,7 +244,7 @@ enterprise:
 |--------|------|---------|------|-----------------|-------------|
 | `GET` | `/api/v1/analytics/top-talkers` | `analytics top-talkers` | viewer | advanced-analytics | Top talkers with window-over-window deltas. Query: `period` (default 24h) or `start_ms` + `end_ms`, `limit` (default 20). |
 | `GET` | `/api/v1/analytics/alerts` | `analytics alerts` | viewer | advanced-analytics | Alert summary by severity and component. Query: `period` (default 24h) or `start_ms` + `end_ms`. |
-| `GET` | `/api/v1/analytics/ioc` | `analytics ioc` | viewer | advanced-analytics | IOC hit summary by threat type. Query: `period` (default 24h) or `start_ms` + `end_ms`. |
+| `GET` | `/api/v1/analytics/ioc` | `analytics ioc` | viewer | advanced-analytics | IOC hit summary by threat type and per feed (hits, blocked). Query: `period` (default 24h) or `start_ms` + `end_ms`. |
 | `GET` | `/api/v1/analytics/flows` | `analytics flows` | viewer | advanced-analytics | Individual flow records held in memory, newest first. Query: `period` (default 24h) or `start_ms` + `end_ms`, `src_ip`, `dst_ip`, `src_port`, `dst_port`, `protocol`, `severity`, `component`, `limit`, `offset`, `sort_order` (`asc` or `desc`, default `desc`). |
 | `GET` | `/api/v1/analytics/status` | `analytics status` | viewer | advanced-analytics | Pipeline status. |
 | `GET` | `/api/v1/analytics/trends` | `analytics trends` | viewer | advanced-analytics | Trend report (JSON). Query: `period` (minimum 7d). |
