@@ -155,7 +155,7 @@ declares the header on the success answers of every write route.
 | Route | Lifetime | Note |
 |---|---|---|
 | `POST /api/v1/firewall/rules` | `until-restart` | The rule answers with `origin: "api"` and a reload keeps it beside the file's rules. A file rule with the same `id` replaces it at the next reload. |
-| `DELETE /api/v1/firewall/rules/{id}` | `until-reload` | A rule the file gave comes back at the next reload; a rule the API wrote stays gone. |
+| `DELETE /api/v1/firewall/rules/{id}` | `until-reload` or `until-restart` | Answered per rule: `until-reload` for a rule the file gave, which comes back at the next reload; `until-restart` for a rule the API wrote, which neither a reload nor a restart brings back. |
 | `POST`, `DELETE /api/v1/firewall/l7-rules` | `until-reload` | |
 | `PATCH /api/v1/ips/rules/{id}` | `until-reload` | |
 | `POST /api/v1/ips/blacklist` | `until-expiry` | |
@@ -1712,7 +1712,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 
 #### DELETE /api/v1/firewall/rules/{id}
 
-Delete a firewall rule by ID. Returns 403 for system rules (e.g., anti-lockout rules). A rule the configuration file gave comes back at the next reload; a rule the API wrote stays gone.
+Delete a firewall rule by ID. Returns 403 for system rules (e.g., anti-lockout rules). A rule the configuration file gave comes back at the next reload, and the `204` carries `ebpfsentinel-lifetime: until-reload`; a rule the API wrote stays gone, and the `204` carries `ebpfsentinel-lifetime: until-restart`.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X DELETE http://localhost:8080/api/v1/firewall/rules/block-telnet

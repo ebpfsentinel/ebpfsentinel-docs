@@ -53,6 +53,19 @@ Seven types of automated response actions can be configured per policy:
 
 An enforcing action is recorded as `success` only once the node carried it out. Where the agent could not wire enforcement (its open-source configuration unreadable or its services not built, which the agent logs at startup), every block, rate limit, isolation, quarantine, release and kill is recorded as `skipped` with the reason `no enforcement is wired`, never as done.
 
+A node whose configuration keeps the datapath from acting is recorded the same way, with the reason naming the setting that would make it act, and nothing is written into its maps:
+
+| Action | Skipped when | Reason starts with |
+|--------|--------------|--------------------|
+| `block_ip` | the IPS runs in alert mode | `ips.mode is alert` |
+| `block_ip` | the firewall program is not loaded | `the firewall program is not loaded` |
+| `rate_limit_ip` | the rate limiter is off | `ratelimit.enabled is false` |
+| `rate_limit_ip` | the `xdp-ratelimit` program is not loaded | `the xdp-ratelimit program is not loaded` |
+| `isolate_flow` | the firewall is off, in alert mode, or its program is not loaded | `firewall.enabled is false`, `firewall.mode is alert`, `the xdp-firewall program is not loaded` |
+| any of the three | the alert carries no address in the direction the action blocks | `zero address` |
+
+A rate limit and an isolation the response wrote survive a configuration reload: they are held apart from the rules the configuration file declares, and a reload rewrites only the latter.
+
 ### QuarantineCgroup and ReleaseCgroup
 
 The step between blocking one flow and stopping a program. The workload that owns the offending flow keeps its memory, its logs and its open files, and loses the network: its next `connect()`, `sendmsg()` and `bind()` are refused by the kernel, and the connections it already holds are torn down. It is undoable, by its own expiry and by a release, which is what makes it the action to reach for when an operator wants the process alive to look at.
@@ -349,12 +362,16 @@ Webhook endpoints are configured independently from policies. Multiple policies 
   "component": "ids",
   "severity": "Critical",
   "message": "SSH brute force detected",
+  "src_ip": "203.0.113.7",
+  "dst_ip": "10.0.0.12",
   "src_port": 54321,
   "dst_port": 22,
   "protocol": 6,
   "timestamp_ns": 1742000000000
 }
 ```
+
+`src_ip` and `dst_ip` are `null` when the alert carries no address on that side.
 
 ### Verifying a delivery
 
