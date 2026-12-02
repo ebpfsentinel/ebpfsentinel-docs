@@ -1657,6 +1657,12 @@ ebpfsentinel-agent config show
 ebpfsentinel-agent config set firewall --file firewall.yaml
 ebpfsentinel-agent config set ids.rules < rules.yaml
 
+# Check a section the way a write would, writing nothing
+ebpfsentinel-agent config check firewall --file firewall.yaml
+
+# Print the JSON Schema of a section
+ebpfsentinel-agent config schema ids
+
 # Reload the configuration from disk
 ebpfsentinel-agent config reload
 ```
@@ -1669,6 +1675,16 @@ than a table.
 reloads. The agent refuses it unless `agent.config_writes` allows writes and it
 was started from a configuration file, and a masked secret left in the document
 is kept rather than written back as its mask.
+
+`config check` takes the same document as `config set`, with `--file` or on
+standard input, and runs the checks a write runs without writing or reloading
+anything (`POST /api/v1/config/{section}/validate`). It is answered where
+writes are refused. A refused section prints each reason with the key and the
+line and column in the document sent, and exits non-zero.
+
+`config schema` prints the JSON Schema of a section
+(`GET /api/v1/config/{section}/schema`), read off the types the agent parses
+the file into, so an editor can offer the keys a section accepts.
 
 ### dlp
 

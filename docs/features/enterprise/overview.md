@@ -139,6 +139,8 @@ as a changed configuration file, datapath included. Each is described in
 | `GET` | `/api/v1/config` | `config show` | viewer | none | Return the current (sanitized) agent configuration. |
 | `POST` | `/api/v1/config/reload` | `config reload` | admin | none | Trigger a configuration reload via the API. |
 | `PUT` | `/api/v1/config/{section}` | `config set` | admin | none | Write one section of the agent configuration file and reload. |
+| `POST` | `/api/v1/config/{section}/validate` | `config check` | admin | none | Check one section of the agent configuration file without writing it. |
+| `GET` | `/api/v1/config/{section}/schema` | `config schema` | viewer | none | JSON Schema of one section of the agent configuration. |
 | `GET` | `/api/v1/conntrack/connections` | `conntrack list` | viewer | none | List tracked connections. |
 | `GET` | `/api/v1/conntrack/events` | `conntrack watch` | viewer | none | Server-Sent Events stream of connection lifecycle events (new, update, destroy). |
 | `POST` | `/api/v1/conntrack/flush` | `conntrack flush` | admin | none | Flush all tracked connections. |

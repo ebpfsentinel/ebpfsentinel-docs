@@ -176,6 +176,7 @@ declares the header on the success answers of every write route.
 | `POST /api/v1/learning/sessions`, `POST /api/v1/learning/sessions/{id}/stop` | `stored` | |
 | `POST /api/v1/captures/manual` | `until-restart` | A capture also ends at its duration. |
 | `PUT /api/v1/config/{section}` | `config-file` | |
+| `POST /api/v1/config/{section}/validate` | `none` | Nothing is written. |
 | `DELETE /api/v1/captures/{id}`, `POST /api/v1/trace`, `POST /api/v1/netpol/replay`, `POST /api/v1/conntrack/flush`, `DELETE /api/v1/dns/cache`, `POST /api/v1/threatintel/feeds/refresh`, `POST /api/v1/config/reload`, `POST /api/v1/agent/stop` | `none` | |
 
 A change meant to outlive a restart goes in the configuration file, through
@@ -410,6 +411,55 @@ is kept:
 A mask the file cannot answer is refused with `400 UNRESOLVED_MASK`, naming
 the key, rather than guessed at or written as asterisks; the way to change a
 secret is to write it out.
+
+#### POST /api/v1/config/{section}/validate
+
+Check one section the way `PUT /api/v1/config/{section}` would, and write
+nothing. Requires `admin` role, and is answered where `agent.config_writes` is
+`refused`, since it changes nothing. The body is the same as the write's:
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:8080/api/v1/config/firewall/validate \
+  -H 'Content-Type: application/json' \
+  -d '{"yaml": "firewall:\n  rules:\n    - id: r1\n      priority: high\n      action: deny\n"}'
+```
+
+The section is merged into the file on disk and the result goes through the
+checks the agent runs at start, then is dropped: nothing is staged, written or
+reloaded. A section that would be taken answers `200 {"valid": true}`. One that
+would be refused answers `422` with every reason under `error.errors`, each
+with its `code` (`INVALID_YAML`, `SECTION_MISSING`, `UNRESOLVED_MASK`,
+`INVALID_SECTION`, `INVALID_CONFIG`), its `message`, and where known the dotted
+`path` of the key and the `line` and `column` of that key in the text sent:
+
+```json
+{
+  "error": {
+    "code": "INVALID_CONFIG",
+    "message": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32",
+    "errors": [
+      {"code": "INVALID_CONFIG", "message": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32", "path": "firewall.rules[0].priority", "line": 4, "column": 17}
+    ]
+  }
+}
+```
+
+An unknown section answers `404 UNKNOWN_SECTION`, and an agent started without
+a configuration file `409 NO_CONFIG_FILE`. A text that does not parse carries
+the line and column where parsing stopped and no `path`.
+
+#### GET /api/v1/config/{section}/schema
+
+The JSON Schema (draft 2020-12) of one section, with the definitions it refers
+to under `$defs`. Requires `viewer` role. It is read off the same types the
+agent parses the file into, so a key it lists is a key the agent reads, with
+the sentence that documents it as `description`. A section whose content the
+agent keeps as raw YAML is the schema that accepts anything. An unknown section
+answers `404 UNKNOWN_SECTION`.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/config/ids/schema
+```
 
 #### GET /api/v1/ebpf/status
 
@@ -4185,6 +4235,8 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/config` | Yes | Current config |
 | POST | `/api/v1/config/reload` | Yes (admin) | Trigger reload |
 | PUT | `/api/v1/config/{section}` | Yes (admin) | Write one config section and reload |
+| POST | `/api/v1/config/{section}/validate` | Yes (admin) | Check one config section without writing it |
+| GET | `/api/v1/config/{section}/schema` | Yes | JSON Schema of one config section |
 | GET | `/api/v1/ebpf/status` | Yes | eBPF program status |
 | GET | `/api/v1/ebpf/kernel-features` | Yes | Probed kernel helper support |
 | GET | `/api/v1/ebpf/coverage` | Yes | What the agent sees of each pod on this node |

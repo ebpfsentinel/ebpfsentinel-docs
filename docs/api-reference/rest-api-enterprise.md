@@ -263,6 +263,8 @@ are this edition's, decided by the same middleware as every other route.
 | `GET` | `/api/v1/config` | viewer | `config:read` | none | Return the current (sanitized) agent configuration. |
 | `POST` | `/api/v1/config/reload` | admin | `config:write` | none | Trigger a configuration reload via the API. |
 | `PUT` | `/api/v1/config/{section}` | admin | `config:write` | none | Write one section of the agent configuration file and reload. |
+| `POST` | `/api/v1/config/{section}/validate` | admin | `config:write` | none | Check one section of the agent configuration file without writing it. |
+| `GET` | `/api/v1/config/{section}/schema` | viewer | `config:read` | none | JSON Schema of one section of the agent configuration. |
 | `GET` | `/api/v1/conntrack/connections` | viewer | `conntrack:read` | none | List tracked connections. |
 | `GET` | `/api/v1/conntrack/events` | viewer | `conntrack:read` | none | Server-Sent Events stream of connection lifecycle events (new, update, destroy). |
 | `POST` | `/api/v1/conntrack/flush` | admin | `conntrack:write` | none | Flush all tracked connections. |
