@@ -11,6 +11,15 @@ retry_wait_time = 5
 timeout = 30
 accept = ["100..=103", "200..=299", "429"]
 
+# A file page on github.com answers a runner with 503 when the site sheds
+# automated traffic, which fails the check for a file that is there. The same
+# file is read from raw.githubusercontent.com instead: it answers 404 when the
+# file or the branch is gone, so a dead link still fails, and it does not shed
+# bots the way the rendered page does.
+remap = [
+  "^https://github\\.com/([^/]+/[^/]+)/blob/(.+)$ https://raw.githubusercontent.com/$1/$2",
+]
+
 exclude_path = ["node_modules", "build", ".docusaurus"]
 
 exclude = [

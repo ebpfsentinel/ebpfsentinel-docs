@@ -42,7 +42,11 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 
 The `lint` job runs lychee, markdownlint-cli2 and cspell over the pages, configured in
 `.lychee.toml`, `.markdownlint-cli2.jsonc` and `cspell.json`; a word the tree uses and no
-dictionary knows goes in `cspell-words.txt`.
+dictionary knows goes in `cspell-words.txt`. On a commit lychee checks the links inside the tree
+only (`--offline`); remote sites are checked by `links.yml` every Monday and on demand, and a
+failure there opens or updates one issue (`.github/actions/lane-issue`), closed by the next green
+run. A `github.com/.../blob/...` link is checked on `raw.githubusercontent.com` (`remap` in
+`.lychee.toml`), which answers 404 for a missing file and does not shed runners with a 503.
 
 `check:rest-routes`, `check:config-keys`, `check:env-vars` and `check:feature-suites` are surface gates (meta `docs/COVERAGE.md`): what a page
 does not name carries a line in `scripts/rest-routes.toml` / `scripts/config-keys.toml` / `scripts/env-vars.toml` / `scripts/feature-suites.toml` (`suites`, `reason`

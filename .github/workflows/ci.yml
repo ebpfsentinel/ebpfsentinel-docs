@@ -271,6 +271,11 @@ jobs:
   # tree root: `.lychee.toml`, `.markdownlint-cli2.jsonc` and `cspell.json`
   # with the tree's own words in `cspell-words.txt`. URLs and words inside code
   # are commands and identifiers, not prose, and are left alone.
+  #
+  # Links inside this tree only (`--offline`): a page, an image or an anchor
+  # moved here fails the commit that moved it. Remote sites answer on their own
+  # schedule, not on a commit's, so they are checked by `links.yml` once a week
+  # and a dead one opens an issue rather than reddening an unrelated change.
   lint:
     name: links, markdown and spelling
     runs-on: ubuntu-latest
@@ -278,11 +283,12 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Check the links
+      - name: Check the links inside the tree
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --config .lychee.toml
+            --offline
             --root-dir ${{ github.workspace }}/static
             --no-progress
             'docs/**/*.md' 'docs/**/*.mdx' README.md

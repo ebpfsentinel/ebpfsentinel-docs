@@ -1,0 +1,60 @@
+# Remote links, once a week.
+#
+# `ci.yml` checks every link inside this tree on each commit. A link to
+# another site breaks when that site moves a page, which no commit here causes,
+# and a site that sheds automated traffic answers a runner with an error for a
+# page that is there. Both belong to a lane that runs on its own clock: this
+# one, Monday morning and on demand. A failure opens or updates the one issue
+# titled after the lane, and the first green run closes it.
+#
+# Measured: the full check, remote sites included, finishes in under a minute;
+# the limit leaves room for the retries `.lychee.toml` allows a slow site.
+name: links
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links
+  cancel-in-progress: false
+
+jobs:
+  remote:
+    name: every link resolves, remote sites included
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Check every link
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --config .lychee.toml
+            --root-dir ${{ github.workspace }}/static
+            --no-progress
+            'docs/**/*.md' 'docs/**/*.mdx' README.md
+          fail: true
+
+  report:
+    name: report the lane
+    needs: [remote]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/lane-issue
+        with:
+          lane: docs links
+          failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
