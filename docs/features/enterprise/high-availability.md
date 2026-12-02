@@ -58,7 +58,7 @@ rejoins by asking for a snapshot rather than by resuming a channel:
 
 | Category | Replicated State |
 |----------|-----------------|
-| `FirewallRules` | Firewall rules |
+| `FirewallRules` | Firewall rules, each with whether the API wrote it (see [Rules the API wrote](#rules-the-api-wrote)) |
 | `IdsThresholds` | IDS detection rules |
 | `IpsRules` | IPS blocking rules |
 | `ThreatIntelIpSets` | Threat intelligence IOC sets |
@@ -72,6 +72,18 @@ rejoins by asking for a snapshot rather than by resuming a channel:
 | `QosConfig` | QoS pipes/queues/classifiers |
 | `RoutingGateways` | Routing gateways |
 | `FlowState` | Established TCP connections and NAT reverse records of the datapath (see [Connections across a takeover](#connections-across-a-takeover)) |
+
+### Rules the API wrote
+
+A firewall rule written through the API, by hand or by an automated isolation,
+travels with its origin, so on the follower it is still the API's: a
+configuration reload there keeps it beside the file's rules, as it would on the
+node that wrote it. A rule the API wrote on the follower itself, and that the
+leader's set does not name, stays in force when the leader's set arrives, and
+lifts when it expires on the follower. A rule the leader removes is removed
+from the follower's copy at the next payload. A federation policy for the
+firewall replaces the rules the configuration gave and leaves the ones the API
+wrote in force.
 
 ### Replication Model
 
