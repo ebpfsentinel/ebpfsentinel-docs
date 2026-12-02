@@ -199,6 +199,8 @@ The values the steps above do not set, with what the chart does with each.
 | `fleetDiscovery.mode` | `static` | The only mode: agents are those listed under `fleetDiscovery.staticAgents` (step 5); the console never learns an agent from a peer that answered, and refuses to start on any other mode. |
 | `fleetDiscovery.staticAgents` | `[]` | The agents, one entry each (step 5). |
 | `fleetDiscovery.refreshIntervalSeconds` | `60` | How often every listed agent is probed again for health and licence, 5 to 3600. An agent added or removed is followed on the next probe. |
+| `fleetDiscovery.agentTokens.existingSecret` | `""` | A Secret holding the keys the console reaches its agents with, under `fleetDiscovery.agentTokens.key`: a YAML map of tenant to agent name to the key that agent printed at its first start. Mounted as a directory, so a key added is read without rolling a pod. Set, `api_token_env` becomes optional on `staticAgents`. |
+| `fleetDiscovery.agentTokens.key` | `agent-tokens.yaml` | The key of that Secret holding the map. |
 | `compliance.signingKeySecret` | `""` | Secret holding `signing.pem`, the key signing compliance PDFs. Empty, reports are not signed. With `compliance.signingKeyPem` set, the chart creates the Secret under that name. |
 | `compliance.signingKeyPem` | `""` | Inline PEM for the Secret above. For a trial; production names a Secret it did not write. |
 | `compliance.existingSecret` | `""` | A Secret you created holding `signing.pem`, mounted instead of one the chart writes. |
