@@ -16,8 +16,10 @@ firewall, and whether the policy has it `blocked_by_policy`. Each fact is
 `yes`, `no` or `not_read`, with the sentence naming what it was read off.
 
 The findings are then put in order without a score. Each takes a standing, from
-`exposed_and_used` down to `not_mapped`, and each position carries the reasons
-that placed it, so a report of a thousand findings shrinking to the dozen that
+`exposed_and_used` down to `not_mapped`; within a standing, the flaws you state
+are being exploited in the wild (the CISA Known Exploited Vulnerabilities
+catalogue, handed beside the report) come first, and each position carries
+the reasons that placed it, so a report of a thousand findings shrinking to the dozen that
 face outside can be defended line by line in a review. Every five minutes the
 facts are read again and what moved, a library a new release now loads, a port
 that opened, a policy that stopped blocking, is listed as drift. An evidence
@@ -61,7 +63,8 @@ keeps, and at most 4,096 changes are kept per report.
   scanner's words, carried unchanged.
 - **Not proof of exploitability.** A standing orders findings by what the host
   shows a way to; it never says a flaw can be exploited, and the screen says so
-  above its counts.
+  above its counts. `exploited` is the list handed with the report, read from
+  a catalogue of flaws exploited somewhere, not an observation of this host.
 - **Not attribution to a library call.** A library mapped into a process is
   reached only through that process, and the report cannot tell which library
   made a call.

@@ -670,6 +670,24 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" \
   `duplicates`.
 - **Persistence**: under `<fleet data_dir>/scanner-reports/` beside the SBOMs,
   with the same modes, reloaded at start.
+- **Exploited flaws**, optional: `&exploited=` lists, comma-separated, the
+  vulnerability identifiers you state are being exploited in the wild,
+  typically those of the
+  [CISA Known Exploited Vulnerabilities catalogue](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
+  that appear in the report (at most 20 000 identifiers, each at most 64
+  letters, digits, `-`, `_`, `.` or `:`; compared without regard to case). The
+  agent downloads no catalogue: the list is your statement, kept with the
+  report and replaced only by the next upload under the same name. Without
+  it, no finding is stated exploited. A list holding something that is not an
+  identifier is refused whole with a `400`, because a flaw silently left out
+  would rank below where it belongs. The dashboard passes the identifiers of
+  the catalogue it keeps.
+
+```bash
+curl -X PUT -H "Authorization: Bearer $TOKEN" \
+  --data-binary @app.trivy.json \
+  "http://localhost:8444/api/v1/flows/reachability/scanner-reports?name=registry.example/app:1.4&exploited=CVE-2024-3094,CVE-2021-44228"
+```
 
 Nothing is dropped silently. A record of the report that cannot become a
 finding is listed in `dropped[]` with its reason:
@@ -740,15 +758,25 @@ the most urgent of its installations:
 | `closed_by_policy` | It listens and the policy drops everything bound for it. |
 | `not_mapped` | No live process maps a file of it. |
 
-Inside a standing the order is the scanner's own severity word, then a
-running program before a library only mapped, then the identifier. Each
-entry's `reasons` say which of those placed it: the standing with the fact it
-rests on (a finding moved down because its library is never mapped says
+Inside a standing the findings stated exploited come first, then the order is
+the scanner's own severity word, then a running program before a library only
+mapped, then the identifier. Each finding carries `exploited`, `true` when its
+identifier is in the list handed with the report. Being exploited never lifts a
+finding out of its standing: a critical flaw being exploited in a package no
+process maps stays below a high one the internet reaches, because what makes a
+flaw urgent here is that it is both exploited and reached. Each entry's
+`reasons` say which of those placed it: the standing with the fact it rests on
+(a finding moved down because its library is never mapped says
 `moved down: no live process maps a file libxml2 installs`), then what put it
-below the finding before it. `standings` counts the findings in each, so the
-reduction from what the scanner listed to what is exposed and used is read
-off the report itself. What is not known ranks above what is known to be
-quiet, never below it.
+below the finding before it (`below CVE-2024-3094: that one is stated as
+exploited in the wild and this one is not`). `standings` counts the findings
+in each, so the reduction from what the scanner listed to what is exposed and
+used is read off the report itself. `severities` counts the findings of each
+standing by the scanner's severity word, `fixable` those the scanner names a
+fixed version for, and `exploited` the findings of each standing stated
+exploited, a standing holding none left out; the report's `summary`, and each
+entry of the list of reports, carry the same three. What is not known ranks
+above what is known to be quiet, never below it.
 
 #### What moved since the last reading
 
@@ -768,7 +796,9 @@ before and after:
   no value on the side where the finding named nothing installed.
 
 The first reading after an upload or a restart is the baseline and records
-nothing; uploading a report under the same name starts over. At most 4,096
+nothing; uploading a report under the same name starts over. Whether a finding
+is stated exploited is not drift: the list only changes with an upload, and an
+upload starts the drift over. At most 4,096
 changes are kept per report, and `changes_let_go` counts the older ones let
 go.
 
@@ -789,6 +819,11 @@ holds two statements and never mixes them:
   read, the count per standing, each joined finding in its order with its
   reasons and its six facts (each `yes`, `no` or `not_read`, with the reason
   in words), and each finding the host does not account for with why.
+
+Beside them, `stated_exploited` lists the identifiers of the ranked findings
+that the uploader stated are being exploited. It is a third statement, neither
+the scanner's nor the agent's, checked by neither, and it is digested with the
+rest of the pack.
 
 The agent does not scan. 11.3 says so in the pack itself: the periodic scans
 are the external scanner's, and what the agent adds is which of its findings
