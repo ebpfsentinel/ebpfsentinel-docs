@@ -80,7 +80,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | Feature | Edition | Description |
 |---------|---------|-------------|
 <!-- feature-count: rest-surface -->
-| REST API (134 paths, 151 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
+| REST API (137 paths, 154 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
 | gRPC Streaming | OSS | Real-time alert subscriptions via tonic |
 | Prometheus Metrics | OSS | Per-domain counters, histograms, gauges |
 | [Post-Quantum TLS](pq-tls.md) | OSS | X25519MLKEM768 hybrid key exchange (inbound + outbound) |
@@ -110,7 +110,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | [Air-Gap Mode](enterprise/airgap.md) | Offline feed bundles with Ed25519-signed import/export |
 | [Advanced Analytics](enterprise/analytics.md) | Top talkers, trends, IOC summaries, flow query API |
 | [Fleet Management](enterprise/fleet-management.md) | Agent registration, heartbeat, identity, config versioning |
-| [Reachable Vulnerabilities](enterprise/reachable-vulnerabilities.md) | Your scanner's findings joined with what the host runs, maps, listens on and lets the outside reach, ordered without a score; drift and an evidence pack |
+| [Reachable Vulnerabilities](enterprise/reachable-vulnerabilities.md) | Findings of the console's Trivy or Grype scan, or of your own scanner, joined with what the host runs, maps, listens on and lets the outside reach, ordered without a score, exploited flaws first; drift and an evidence pack |
 | [AI/LLM Security](enterprise/ai-security.md) | Shadow AI detection, AI-aware DLP, exfiltration, encrypted DNS |
 <!-- feature-count: ja4-builtin-threats -->
 | [TLS Intelligence](enterprise/tls-intelligence.md) | JA4 matching against imported intelligence (7 sourced built-ins as a starter sample), behavior anomaly, PQC compliance, cipher policy |

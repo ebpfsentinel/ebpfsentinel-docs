@@ -12,8 +12,8 @@ There are **two** documents, not one. The open-source agent describes its own su
 | Swagger UI | `http://localhost:8080/swagger-ui/` | `http://localhost:8444/swagger-ui/` |
 | JSON document | `http://localhost:8080/api-docs/openapi.json` | `http://localhost:8444/api-docs/openapi.json` |
 | Committed copy | `openapi.json` at the repository root | `openapi.json` at the repository root |
-| Paths / operations | 134 / 151 | 336 / 390 |
-| Schema components | 280 | 635 |
+| Paths / operations | 137 / 154 | 339 / 393 |
+| Schema components | 283 | 639 |
 | Tags | 35 | 59 |
 
 The counts are read from the two committed `openapi.json` files, and CI fails when either moves and this table does not.
@@ -29,7 +29,7 @@ The open-source document covers the datapath and its control surface: health, ag
 The Enterprise document covers what the Enterprise layer adds: licensing, enterprise DLP, ML detection, RBAC, tenants and tenant management, tenant events, SIEM, analytics, compliance, air-gap, federation, high availability, fleet, AI security, TLS intelligence, TLS probes, advanced L7, forensics, DNS entropy and automated response.
 
 <!-- feature-count: openapi-shared-operations -->
-It also describes the 151 operations the open-source document describes too, which the Enterprise binary mounts on its own port with the open-source bodies; a node that could read no agent configuration mounts none of them, and the document it serves then leaves them out.
+It also describes the 154 operations the open-source document describes too, which the Enterprise binary mounts on its own port with the open-source bodies; a node that could read no agent configuration mounts none of them, and the document it serves then leaves them out.
 
 ## Common to both
 

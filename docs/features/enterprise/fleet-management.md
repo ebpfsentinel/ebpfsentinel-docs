@@ -637,16 +637,20 @@ What this answers and what it does not are summarised on
 reference.
 
 The agent holds no vulnerability database and fetches no feed. What it reads is
-the report your own scanner already wrote, and it answers which of those
-findings name a package this host has installed.
+a report a scanner already wrote, and it answers which of those findings name
+a package this host has installed. The scanner is either the one the console
+runs for you, Trivy or Grype against databases kept on the console's
+deployment, whose reports land here under `<scanner>-<root>` (see
+[Scanning from the console](reachable-vulnerabilities.md#scanning-from-the-console)),
+or your own, in CI or elsewhere, whose report you hand over as below. Both
+read the same.
 
-This is deliberate and permanent. Distributions backport security fixes
-without moving the upstream version, so matching an advisory feed against
-installed versions is wrong in both directions unless the four distribution
-trackers are read, refreshed daily and shipped as signed content, which is a
-scanner's whole job. Your scanner already does it; what this edition adds is
-which of its findings the host shows a way to. A request for the product to
-hold its own vulnerability database is declined for that reason, and the
+The agent keeps no database of its own, on purpose. Distributions backport
+security fixes without moving the upstream version, so matching an advisory
+feed against installed versions is wrong in both directions unless the four
+distribution trackers are read, refreshed daily and shipped as signed content,
+which is a scanner's whole job, left to the scanners' maintainers. What this
+edition adds is which of the scanner's findings the host shows a way to; the
 reasoning is written out in
 [Installed Packages](../installed-packages.md#why-there-is-no-vulnerability-database).
 
@@ -680,8 +684,8 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" \
   report and replaced only by the next upload under the same name. Without
   it, no finding is stated exploited. A list holding something that is not an
   identifier is refused whole with a `400`, because a flaw silently left out
-  would rank below where it belongs. The dashboard passes the identifiers of
-  the catalogue it keeps.
+  would rank below where it belongs. A scan the console runs passes the
+  identifiers of the report's findings the catalogue it keeps lists.
 
 ```bash
 curl -X PUT -H "Authorization: Bearer $TOKEN" \
@@ -810,7 +814,8 @@ NIS2 article 21(2)(e), DORA article 8 and ISO/IEC 27001:2022 A.8.8, each
 named with what the pack shows towards it and what it does not. The pack
 holds two statements and never mixes them:
 
-- `asserted` is what the customer's scanner said, as it said it: the format,
+- `asserted` is what the scanner said, the console's or the customer's own,
+  as it said it: the format,
   the tool and the subject the report names, when it was uploaded, the
   SHA-256 of the file as uploaded (so the auditor matches the file they hold
   with the one ranked), how many findings it listed and how many records were
@@ -825,9 +830,10 @@ that the uploader stated are being exploited. It is a third statement, neither
 the scanner's nor the agent's, checked by neither, and it is digested with the
 rest of the pack.
 
-The agent does not scan. 11.3 says so in the pack itself: the periodic scans
-are the external scanner's, and what the agent adds is which of its findings
-run, listen and are reachable. `evidence_sha256` is SHA-256 over the pack's
+The agent does not scan itself. 11.3 says so in the pack itself: the periodic
+scans are the scanner's, run from the console on its schedule or by the
+customer's own tool, and what the agent adds is which of its findings run,
+listen and are reachable. `evidence_sha256` is SHA-256 over the pack's
 compact JSON with `evidence_sha256` and `custody` left out, computed the way
 a compliance report's is (see
 [Evidence digest and custody](compliance-reports.md#evidence-digest-and-custody)).
@@ -869,8 +875,10 @@ without opening anything; the counts come from the `standings` field each
 agent's list carries. Opening a report reads it from its agent: the findings
 in the agent's order with the reasons for each place, what moved since the
 first reading, and the findings the host does not account for with why. The
-evidence pack of the open report is saved as the agent wrote it. A report is
-handed over through the agent's own API, not through the dashboard. The
+evidence pack of the open report is saved as the agent wrote it. The reports
+come from the console's own scans (see
+[Scanning from the console](reachable-vulnerabilities.md#scanning-from-the-console))
+or from a scanner of yours handing its report to the agent's API. The
 screen says above its counts that a standing orders findings and is never
 proof that a flaw can be exploited.
 

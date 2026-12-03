@@ -33,6 +33,7 @@ amplificationport
 amplificationprotection
 amqp
 analyticsconfig
+anchore
 anonymised
 ansible
 anssi
@@ -116,6 +117,7 @@ cholesky
 chownfowner
 cidr
 cidrs
+cisa
 civit
 civitai
 classifier
@@ -273,6 +275,7 @@ enterprisejournalctl
 enterprisesettings
 entra
 enum
+epss
 ethertype
 evaluator
 ewma

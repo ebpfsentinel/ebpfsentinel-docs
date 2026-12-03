@@ -145,13 +145,18 @@ its own tracker. Doing it properly means reading the four distributions'
 security trackers, in four formats, refreshed every day and shipped as signed
 content, which is the whole of what a scanner is.
 
-The scanner you already run does that work, often for free. What it cannot
-know is what this page answers: which of those packages are mapped by a live
-process, listen, took traffic and can be reached. The Enterprise edition joins
-the two, ranking your scanner's own findings by these facts (see
+A scanner does that work, often for free. What it cannot know is what this
+page answers: which of those packages are mapped by a live process, listen,
+took traffic and can be reached. The Enterprise edition joins the two, ranking
+a scanner's findings by these facts (see
 [Fleet Management](enterprise/fleet-management.md#importing-your-scanners-report)).
-A request for us to own the vulnerability pipeline instead is answered no, for
-this reason: it would be a scanner quietly worse than the one already in place.
+The scanner is either yours, its report handed to the agent, or one the
+Enterprise console runs for you: Trivy or Grype, against their publishers' own
+databases kept on the console's deployment, never on the node (see
+[Reachable Vulnerabilities](enterprise/reachable-vulnerabilities.md#scanning-from-the-console)).
+Either way the advisory matching stays a scanner's, written and refreshed by its
+maintainers, and we keep no advisory feed of our own: one would be a scanner
+quietly worse than the ones already available.
 
 ## Distribution
 

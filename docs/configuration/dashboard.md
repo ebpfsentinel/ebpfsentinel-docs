@@ -300,6 +300,62 @@ key. The full procedure, including the offline break-glass pair for when the
 console cannot answer, is
 [Tamper protection](../features/enterprise/tamper-protection.md#stopping-a-protected-agent).
 
+### `vulnerability_scanning` (optional)
+
+The scanners the console runs and the databases it keeps for them, on its own
+deployment and never on an agent. What a scan does and how its reports are
+ranked is on
+[Reachable Vulnerabilities](../features/enterprise/reachable-vulnerabilities.md#scanning-from-the-console).
+Omit the block and the console keeps no database and scans nothing. The block
+is read once at start: a change takes a restart.
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `db_dir` | path | (required) | Absolute. The directory the databases are kept in, on a volume every replica mounts; nothing is written outside it, an upload included. |
+| `scanners` | list | `[trivy, grype]` | At least one of `trivy` and `grype`, none twice. The scanners whose database is kept. |
+| `online` | bool | `true` | Whether each database is fetched from its publisher. `false` in an air gap: a database then arrives only by upload. |
+| `max_archive_bytes` | u64 | `1073741824` (1 GiB) | `1048576..=68719476736`. The largest archive accepted, downloaded or uploaded. |
+| `databases.trivy.interval_seconds` | u64 | `21600` | `3600..=604800`. Trivy's database is rebuilt every six hours. |
+| `databases.grype.interval_seconds` | u64 | `86400` | `3600..=604800`. Grype's is rebuilt once a day. |
+| `databases.kev.interval_seconds` | u64 | `21600` | `3600..=604800`. CISA's Known Exploited Vulnerabilities catalogue, kept whatever `scanners` says. |
+| `databases.<name>.stale_after_hours` | u64 | `72` | `1..=8760`. Hours after its build past which the database is answered as stale. |
+| `scan.interval_seconds` | u64 | unset | `3600..=604800`. Seconds between two scans of every agent of every tenant, run by the replica holding the lease. Unset, the console scans only when asked. |
+| `scan.default_scanner` | enum | unset | One of `scanners`. Required with `scan.interval_seconds` and refused without it: the scanner every tenant that chose none is scanned with. |
+| `scan.timeout_seconds` | u64 | `900` | `60..=3000`. Wall time one scanner run may take before it is killed. |
+| `scan.max_concurrent` | usize | `2` | `1..=16`. Scanner runs at once across every agent. |
+| `scan.threads_per_scan` | u32 | `1` | `1..=64`. Threads one run may execute on (`GOMAXPROCS`). |
+| `scan.trivy_binary` | path | `/opt/scanners/trivy/trivy` | Where the dashboard image puts Trivy. |
+| `scan.grype_binary` | path | `/opt/scanners/grype/grype` | Where the dashboard image puts Grype. |
+
+```yaml
+vulnerability_scanning:
+  db_dir: /var/lib/dashboard/vulnerability-db
+  scanners: [trivy, grype]
+  online: true
+  databases:
+    trivy: { interval_seconds: 21600, stale_after_hours: 72 }
+    grype: { interval_seconds: 86400, stale_after_hours: 72 }
+    kev:   { interval_seconds: 21600, stale_after_hours: 72 }
+  scan:
+    interval_seconds: 86400
+    default_scanner: trivy
+    timeout_seconds: 900
+    max_concurrent: 2
+    threads_per_scan: 1
+```
+
+Online, Trivy's database comes from `ghcr.io/aquasecurity/trivy-db:2`, Grype's
+from `grype.anchore.io`, the catalogue from `www.cisa.gov`; the replica
+holding the lease fetches for every replica, and a scanner's archive replaces
+the one in use only once its digest matches its publisher's index. With
+`online: false` each arrives as an upload, built as
+[An air-gapped console](../features/enterprise/reachable-vulnerabilities.md#an-air-gapped-console)
+describes. Reading the databases and the tenant's scan settings is a viewer's;
+uploading a database and scanning an agent now are the platform
+administrator's, or the tenant administrator's on a console serving that
+tenant alone; choosing the tenant's scanner is the tenant administrator's.
+The routes are in the [route surface](#route-surface).
+
 ### `observability`
 
 | Field | Type | Default | Validation |
@@ -1296,6 +1352,11 @@ The server exposes a single Axum router with the following route layout:
 | `GET /api/v1/{tenant}/segments/proposal` | session | Candidate segments read off the most recent learning window holding a flow on each of the tenant's agents (narrowed by `clusters` and `agent`): each segment's workloads, the links that join them, the agents whose flows built it and the shortest of their windows in `window_secs`; each `bridge` with the one link between two segments; `external` destinations no agent saw a workload dial from; `shared_addresses` several workloads dialled from, which join nothing. `window` states the shortest and longest window read and whether any was interrupted or full. Agents with no window are in `agents_without_window`, agents that did not answer in `failed_agents`. Nothing is applied. 404 for a cluster or host outside the tenant, 503 with no agent to ask. |
 | `GET /api/v1/{tenant}/segments/policy` | session | The same windows written as workload rules: `rules` (one allow per destination, port and protocol a workload reached, then one refusal per workload, all in `observe` mode), `unrestricted` workloads the 64-rule ceiling or an unnamed destination left out, and the same rules as `agent_config_yaml` and `firewall_policy_yaml`, each opening with the window it was computed from. `replay` asks every observed flow against the proposal (`refused`) and against each agent's deployed workload rules (`changes`), and names in `unevaluable` the deployed rules a window cannot answer for. `diff` compares by rule id, agent by agent. Agents whose rules could not be read are in `rules_unread`. Nothing is applied. 404 for a cluster or host outside the tenant, 503 with no agent to ask. |
 | `GET /api/v1/{tenant}/services/graph` | session | Who called whom across the tenant's agents (narrowed by `clusters` and `agent`), merged from each agent's `GET /api/v1/services/graph` over `minutes` (1 to 60, default 15): `nodes` with their `service` name when one agent named the address and their `addresses`, and `edges` with `client`, `server`, `server_port`, `protocol`, the `observed_from` side kept, the counts, and the agents in `seen_by`. An edge seen by several agents keeps the server side over the client side over transit; equal server or client readings add up. An edge carries the kept side's TCP `round_trip` histogram when that side sampled one, the histograms of two agents on the kept side added bucket by bucket. `dropped` sums the requests the agents left out, `agents_asked` counts the agents read and `agents_unread` names those that gave no graph. 400 for a window outside 1 to 60, 404 for a cluster or host outside the tenant, 503 with no agent to ask. |
+| `GET /api/v1/{tenant}/vulnerability-databases` | session | Whether the console keeps databases and fetches them online, and each one (`trivy`, `grype`, `kev`) with its build time, its age from that build and whether it is past `stale_after_hours`; absent until one is installed. |
+| `PUT /api/v1/{tenant}/vulnerability-databases/{scanner}` | session, platform administrator, or tenant administrator on a single-tenant console | Replace one database with an upload: a scanner's bundle (an uncompressed tar of its publisher's index and the archive it names) or CISA's catalogue as published. Audited. 409 without `vulnerability_scanning`; 404 for a database the console does not keep; 413 past `max_archive_bytes`; 422 when the bundle does not hold what its index names or the catalogue does not read whole, the database in use left untouched. |
+| `GET /api/v1/{tenant}/vulnerability-scans` | session | The scanners the console keeps, its default, the tenant's own choice, the scanner its scheduled scans run with, the schedule, and whether the caller may scan or choose. 503 when the state store does not answer. |
+| `PUT /api/v1/{tenant}/vulnerability-scans/scanner` | session, tenant administrator or platform administrator | Choose the tenant's scanner, `{"scanner":"grype"}`, or `{"scanner":null}` to return to the default. Audited. 404 for a scanner the console keeps no database for; 409 without `vulnerability_scanning`; 503 when the state store does not answer. |
+| `POST /api/v1/{tenant}/vulnerability-scans/{scanner}/{agent}` | session, platform administrator, or tenant administrator on a single-tenant console | Scan one agent now: every package root's bill of materials read from the agent, the scanner run offline against the console's database, each report handed back under `<scanner>-<root>` with the identifiers the exploited catalogue lists. Answers the database's SHA-256 and each root's outcome. Audited. 409 without `vulnerability_scanning`, without a database for the scanner, while the agent is already being scanned or when it reports no root; 404 for an unknown scanner or agent; 429 when `scan.max_concurrent` runs are already going; 502 when the agent cannot be read or refuses a report; 504 past `scan.timeout_seconds`. |
 | `GET /metrics` | none | Prometheus metrics (on `observability.prometheus_bind`, default `:9100`). |
 | `GET /*` | none | Static assets from `server.static_dir`. Unknown paths serve `index.html` (SPA fallback). |
 
