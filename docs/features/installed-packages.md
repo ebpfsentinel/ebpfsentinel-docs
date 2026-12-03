@@ -3,7 +3,7 @@
 The agent reads what the package managers say is installed, in the host's
 own filesystem root and in the root of every container on the node, and what
 every running Go program says it was built from, and answers both on one
-route. It reads the databases the package managers keep and
+route, and each root as a bill of materials a scanner reads on another. It reads the databases the package managers keep and
 runs none of them: no `dpkg`, `rpm` or `apk` binary is executed, inside a
 container or outside it.
 
@@ -153,6 +153,42 @@ the two, ranking your scanner's own findings by these facts (see
 A request for us to own the vulnerability pipeline instead is answered no, for
 this reason: it would be a scanner quietly worse than the one already in place.
 
+## Distribution
+
+Every root names the distribution its `os-release` file states: `ID` and
+`VERSION_ID` from `/etc/os-release`, or from `/usr/lib/os-release` when the
+first is absent, read inside the root like the databases are, so a container's
+link from `/etc/os-release` to `../usr/lib/os-release` lands on its own file.
+The route answers them as `distribution.id` and `distribution.version_id`. A
+root with neither file, a file larger than 64 KiB, or one whose `ID` is not a
+lowercase word names no distribution; its packages are still listed.
+
+## Software bill of materials
+
+`GET /api/v1/surface/packages/{pid}/sbom`, and `ebpfsentinel-agent surface
+sbom <pid>`, write one root as a CycloneDX 1.6 or SPDX 2.3 JSON document: the
+root, its distribution as the operating system, every package its databases
+list and every module a Go program running in it states. Each package carries
+its [package URL](https://github.com/package-url/purl-spec), with the
+distribution in its namespace and its `distro` qualifier
+(`pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12`), which
+is what a scanner needs to pick the right distribution's advisories rather
+than the upstream ones.
+
+```bash
+ebpfsentinel-agent surface sbom 5120 > root.cdx.json
+trivy sbom root.cdx.json
+grype sbom:root.cdx.json
+```
+
+The document names no vulnerability: the scanner reads it and matches the
+packages against its own feeds, the work the section above leaves to it.
+`crates/agent/tests/fixtures/sbom/make-scanner-fixtures.sh` in the agent's
+repository feeds a document to both scanners and checks that each reads it
+and finds a known advisory. A root that names no distribution gets package
+URLs with no namespace and no `distro`, which a scanner matches against no
+distribution's feed.
+
 ## Roots
 
 Every process on the node has a filesystem root, and the roots are told apart
@@ -167,7 +203,8 @@ read once. Each root is named:
 A file is opened inside the root it belongs to and resolution never leaves it:
 a symbolic link in a container that points at `/etc` lands on the container's
 `/etc`, not the host's. A rootless agent asks the warden to open the file and
-reads the bytes it hands back; only the database files above can be asked for.
+reads the bytes it hands back; only the database files above and the
+`os-release` file can be asked for.
 
 ## What is not read
 

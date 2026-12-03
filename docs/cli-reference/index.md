@@ -1573,6 +1573,9 @@ ebpfsentinel-agent surface loaded
 
 # Every listener, the packages behind it and who may reach it
 ebpfsentinel-agent surface listening
+
+# One root's packages as a bill of materials a scanner reads
+ebpfsentinel-agent surface sbom 5120 --format spdx
 ```
 
 `surface` with no subcommand prints the summary, then the listeners that are
@@ -1639,6 +1642,17 @@ package owns. A process whose mappings were not read shows `not read`:
 ADDRESS  PORT  PROTO  PID   ORIGIN        CLASS           ACCEPTED  PACKAGES
 0.0.0.0  443   tcp    2210  anywhere      exposed_used    1823      libc6 2.41-12+deb13u4, nginx 1.26.3-3+deb13u1
 0.0.0.0  9100  tcp    811   private_only  exposed_unused  0         libc6 2.41-12+deb13u4, 1 unowned file(s)
+```
+
+`surface sbom <pid>` prints the root read through `pid` (the `pid` column of
+`surface packages --output json`) as a software bill of materials, JSON
+whatever `--output` says: CycloneDX 1.6 by default, SPDX 2.3 with
+`--format spdx`. Every package carries a package URL naming the distribution,
+so the document goes straight to a scanner:
+
+```bash
+ebpfsentinel-agent surface sbom 5120 > root.cdx.json
+trivy sbom root.cdx.json
 ```
 
 What is read and what is not is on

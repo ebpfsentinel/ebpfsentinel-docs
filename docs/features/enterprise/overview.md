@@ -244,6 +244,7 @@ as a changed configuration file, datapath included. Each is described in
 | `GET` | `/api/v1/surface/listening` | `surface listening` | viewer | none | Every listener with the packages its process maps, the traffic it took and who may reach it. |
 | `GET` | `/api/v1/surface/loaded` | `surface loaded` | viewer | none | Every file live processes map executable, once per root, and the package owning it. |
 | `GET` | `/api/v1/surface/packages` | `surface packages` | viewer | none | What the package managers say is installed, in the host's root and every container's. |
+| `GET` | `/api/v1/surface/packages/{pid}/sbom` | `surface sbom` | viewer | none | One root's packages as a CycloneDX or SPDX bill of materials a scanner reads. |
 | `GET` | `/api/v1/threatintel/feeds` | `threatintel feeds` | viewer | none | The configured feeds, the CrowdSec local API among them, with when each was last fetched. |
 | `POST` | `/api/v1/threatintel/feeds/refresh` | `threatintel feeds refresh` | operator | none | Fetch every feed now; refused while a fetch is already running. |
 | `GET` | `/api/v1/threatintel/iocs` | `threatintel iocs` | viewer | none | List loaded IOCs. |

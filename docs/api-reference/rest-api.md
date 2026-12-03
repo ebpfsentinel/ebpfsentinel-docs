@@ -1469,6 +1469,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
     {
       "kind": "host",
       "pid": 1,
+      "distribution": { "id": "debian", "version_id": "13" },
       "databases": [
         {
           "manager": "dpkg",
@@ -1519,7 +1520,8 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 | `scanned_at_ns` | integer | When the last reading was made, nanoseconds since the epoch, `0` before the first |
 | `last_error` | string | Why the last reading failed, absent when it succeeded; the result is then the reading before |
 | `roots_not_read` | integer | Roots found beyond the 1024 one reading covers |
-| `roots` | array | One entry per filesystem root: `kind` (`host`, `container` or `other`), `container_id` and `runtime` for a container, `pid`, `error` when the root could not be read, and `databases` |
+| `roots` | array | One entry per filesystem root: `kind` (`host`, `container` or `other`), `container_id` and `runtime` for a container, `pid`, `distribution`, `error` when the root could not be read, and `databases` |
+| `roots[].distribution` | object | What the root's `os-release` names (`/etc/os-release`, else `/usr/lib/os-release`): `id` and `version_id`, the latter absent for a rolling distribution; absent when the root has no such file or it names no valid `ID` |
 | `roots[].databases` | array | One entry per database found: `manager` (`dpkg`, `rpm` or `apk`), `path`, `unreadable` with the reason when it was not read, and `packages` |
 | `roots[].databases[].packages` | array | `name`, `version` as the database writes it, `arch`, `state` (`installed` or `partial`) and `files`, the number of files it owns, absent when no file list was read |
 | `executables_examined` | integer | Distinct running executables looked at for Go build information, Go or not |
@@ -1528,6 +1530,71 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 | `go_executables[].modules` | array | The main module first (`main: true`), then every dependency: `path`, `version` (`(devel)` for a working tree) and `replaced_by`, `path version` of what a `replace` directive put in its place |
 
 No field names a vulnerability, a severity or a score.
+
+#### GET /api/v1/surface/packages/{pid}/sbom
+
+One root of the last reading as a software bill of materials a scanner
+reads: CycloneDX 1.6 JSON (the default) or SPDX 2.3 JSON. `pid` is the
+`pid` a root carries in `GET /api/v1/surface/packages`. See
+[Installed Packages](../features/installed-packages.md#software-bill-of-materials).
+
+| Parameter | In | Description |
+|-----------|----|-------------|
+| `pid` | path | The process the root was read through |
+| `format` | query | `cyclonedx` (default) or `spdx` |
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" \
+  "http://localhost:8080/api/v1/surface/packages/5120/sbom?format=cyclonedx"
+```
+
+```json
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:019a3b4c-5d6e-7f80-9102-a3b4c5d6e7f8",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2025-10-31T08:40:00.000Z",
+    "tools": { "components": [{ "type": "application", "name": "ebpfsentinel-agent", "version": "0.1.0" }] },
+    "component": { "type": "container", "bom-ref": "root-5120", "name": "3f2a9c01b7e4d5a8c6f0e1b2a3d4c5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2" }
+  },
+  "components": [
+    { "type": "operating-system", "bom-ref": "operating-system", "name": "debian", "version": "12" },
+    {
+      "type": "library",
+      "bom-ref": "pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12",
+      "name": "openssl",
+      "version": "3.0.11-1~deb12u2",
+      "purl": "pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12"
+    }
+  ],
+  "dependencies": [
+    { "ref": "root-5120", "dependsOn": ["operating-system"] },
+    { "ref": "operating-system", "dependsOn": ["pkg:deb/debian/openssl@3.0.11-1~deb12u2?arch=amd64&distro=debian-12"] }
+  ]
+}
+```
+
+Every package carries its package URL: `deb`, `rpm` or `apk` under the
+distribution's `id`, with `arch` and `distro` (`id-version_id`) qualifiers;
+an rpm epoch moves to an `epoch` qualifier, a dpkg epoch stays in the
+version. A root whose `os-release` names no distribution gets package URLs
+with neither namespace nor `distro`, which a scanner may not match. Every
+module a Go executable running in the root states is listed as a
+`pkg:golang` component depending from the root. The SPDX document carries the
+same content: the root and the operating system as packages, every other
+package with its package URL as a `purl` external reference, and the
+relationships `DESCRIBES` and `CONTAINS`.
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `UNKNOWN_FORMAT` | `format` is neither `cyclonedx` nor `spdx` |
+| 404 | `ROOT_NOT_FOUND` | No root of the last reading was read through this process |
+| 503 | | The package inventory is off |
+
+No field names a vulnerability, a severity or a score: matching packages
+against advisories is the scanner's work.
 
 #### GET /api/v1/surface/loaded
 
@@ -4253,6 +4320,7 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/host-rules/write-refusal` | Yes | The write refusal's mode, when its reading started and the writes it would have refused in shadow, by workload |
 | GET | `/api/v1/surface` | Yes | This host's surface: what is installed, what runs, what listens, what is reachable and what the policy blocks |
 | GET | `/api/v1/surface/packages` | Yes | What the dpkg, rpm and Alpine databases say is installed, in the host's root and every container's, and the modules every running Go program was built from |
+| GET | `/api/v1/surface/packages/{pid}/sbom` | Yes | One root's packages and Go modules as a CycloneDX 1.6 or SPDX 2.3 document, each package URL naming the distribution |
 | GET | `/api/v1/surface/loaded` | Yes | Every file live processes map executable, once per root, and the package owning it |
 | GET | `/api/v1/surface/listening` | Yes | Every listener with the packages its process maps, the traffic it took and who may reach it |
 | GET | `/api/v1/exposure/listeners` | Yes | Sockets the node accepts traffic on, the workload that bound each, who may reach it and whether anybody did |
