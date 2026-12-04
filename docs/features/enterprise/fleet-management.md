@@ -270,7 +270,7 @@ Full introspection of the registered agent.
   "operator_managed": true,
   "operator_endpoint": "https://operator.internal",
   "kernel": "6.18",
-  "ips_mode": "block"
+  "ids_mode": "block"
 }
 ```
 
@@ -280,7 +280,7 @@ Full introspection of the registered agent.
 - `operator_managed`: Whether a Kubernetes operator owns this agent's configuration. This is the only route that says so, and a console that edits a configuration the operator reconciles is writing a change the next reconcile undoes
 - `operator_endpoint`: Where that operator's own console is, when it publishes one. Absent from the answer rather than `null` when it does not
 - `kernel`: The running kernel as `major.minor`, the same reading the host rules use. Absent when it could not be read
-- `ips_mode`: The mode the intrusion prevention service runs in, `alert` or `block`. Absent when the service is off. A host in `alert` lets through what its rules match, which is why the console's host list shows it beside the host
+- `ids_mode`: The mode the intrusion detection service runs in, `alert` or `block`, as `/api/v1/ids/status` answers it. Absent when the service is off. A host in `alert` lets through what its rules match, which is why the console's host list shows it beside the host
 
 Each entry carries that program's own state, so a node whose NAT ingress program was rejected while its firewall attached reports `tc-nat-ingress: false` beside `xdp-firewall: true`, and the heartbeat above it reports `degraded`.
 
