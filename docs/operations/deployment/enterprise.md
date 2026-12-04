@@ -407,6 +407,13 @@ Key values:
 | `portal.telemetry.enabled` | `false` | Send the optional analytics readings |
 | `portal.telemetry.intervalSeconds` | `300` | Gap between two readings, held between 60 and 86400 |
 | `portal.ingestSecret.secretName` / `portal.ingestSecret.key` | `""` / `ingest-secret` | Existing Secret holding the ingest secret (required when telemetry is enabled) |
+| `image.flavor` | `""` | `fips` runs the FIPS edition, `ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-fips`; the warden image is the same in both |
+| `signedConfig.enabled` | `false` | Mount a configuration your pipeline signed instead of rendering one (licence feature `signed-config`) |
+| `signedConfig.configMapName` / `signedConfig.secretName` | `""` | Where `config.yaml` and `config.yaml.sig` live; exactly one |
+| `signedConfig.trust.configMapName` / `signedConfig.trust.secretName` | `""` | Where the `*.pub` keys a configuration may be signed with live; exactly one |
+| `keyCustody.openbaoServiceAccountToken.enabled` | `false` | Project a service account token at `/var/run/secrets/kubernetes.io/serviceaccount/token` for a `key_custody` block that logs in to OpenBao with `auth.kubernetes`; the chart mounts no service account token otherwise |
+| `keyCustody.openbaoServiceAccountToken.audience` | `openbao` | The audience the OpenBao Kubernetes role expects |
+| `keyCustody.openbaoServiceAccountToken.expirationSeconds` | `3600` | Lifetime of the projected token; the kubelet renews it before it expires |
 
 The portal's two secrets are only ever read from Secrets you create, never from
 values, so they stay out of the release history. They reach the agent container
@@ -433,6 +440,42 @@ helm upgrade ebpfsentinel-enterprise oci://ghcr.io/ebpfsentinel/charts/ebpfsenti
 
 What the agent does with them is described under
 [Vendor portal reporting](../../configuration/enterprise.md#vendor-portal-reporting).
+
+### FIPS edition
+
+Each release cuts the enterprise agent a second time, from the same commit,
+with its TLS and signatures going through a validated module, AWS-LC FIPS
+(the module and its NIST CMVP certificate are named in `FIPS-MODULE.txt` in
+the tarball and in the image labels). It is signed and listed in
+`enterprise-SHA256SUMS` like the standard build, and measured under its own
+names. `--set image.flavor=fips` runs it; on a host, fetch
+`ebpfsentinel-enterprise-fips-${VER}-linux-${ARCH}.tar.gz`, whose
+`compose.yaml` already names the FIPS image. Running it is what the licence
+feature `fips-module` covers.
+
+### Signed configuration
+
+With `signedConfig.enabled`, the chart renders no `config.yaml`. It mounts the
+`config.yaml` and `config.yaml.sig` your pipeline produced, from the ConfigMap
+or Secret you name, and the keys in `signedConfig.trust` at
+`/etc/ebpfsentinel-trust`, then passes `--config-trust /etc/ebpfsentinel-trust`
+to the agent and to the `warden-policy` init container. The agent verifies the
+pair at start and on every reload, and refuses a configuration no listed key
+signed. The chart never signs: sign where the private key lives,
+
+```bash
+ebpfsentinel-enterprise-agent config sign --config config.yaml --key signing-key.pem
+kubectl -n ebpfsentinel create secret generic ebpfsentinel-config \
+  --from-file=config.yaml --from-file=config.yaml.sig
+kubectl -n ebpfsentinel create configmap ebpfsentinel-config-trust \
+  --from-file=signing-key.pub
+```
+
+then `--set signedConfig.enabled=true --set signedConfig.secretName=ebpfsentinel-config
+--set signedConfig.trust.configMapName=ebpfsentinel-config-trust`. Since nothing
+is rendered, the signed file names what the chart would have written itself:
+`enterprise.license_path: /etc/ebpfsentinel-license/license.key`, and the
+auth, API TLS and portal blocks your values turn on.
 
 The warden holds the host capabilities
 (`SYS_ADMIN, NET_ADMIN, NET_RAW, SYS_PTRACE, BPF, PERFMON, DAC_READ_SEARCH`); the agent stays
