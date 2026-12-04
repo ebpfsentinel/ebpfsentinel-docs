@@ -530,6 +530,13 @@ created above, in the namespace of the agents it targets. Every other
 enterprise kind is reconciled only when the operator's licence carries its
 feature.
 
+The FIPS edition is the same resource with `image.repository` set to
+`ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-fips`, built from the same
+commit and carrying the same tag; its TLS uses a FIPS 140-3 validated
+cryptographic module, and it is sold under the licence feature
+`fips-module`. The warden opens no TLS connection, so `wardenImage` stays the
+standard one.
+
 ### The samples
 
 One example per kind, the agent above with every section filled in, ships
@@ -665,6 +672,85 @@ itself, so its service account belongs in
 `tamperProtection.allowedServiceAccounts`;
 [Stopping one node's agent](tamper-protection.md#stopping-one-nodes-agent)
 gives the details.
+
+### A configuration signed outside the cluster
+
+> **Edition: Critical** | **License Feature: `signed-config`**
+
+An estate that wants every configuration an agent runs signed by a key it
+holds sets `spec.signedConfig` on the `EbpfSentinelAgent`: the document, the
+signature file `config sign` wrote for it, and where the agent reads the
+public keys it verifies the pair with. The operator never signs and holds no
+signing key. It applies the document verbatim, byte for byte, with the
+signature beside it in the agent's configuration Secret, mounts the keys at
+`/etc/ebpfsentinel-trust` and passes `--config-trust /etc/ebpfsentinel-trust`
+to the agent and to the `warden-policy` init container, which both load the
+document and so both verify it, at start and on every reload.
+
+While `signedConfig` is set the operator renders nothing itself: `config`
+and every policy targeting the agent are left out, and the agent's
+`status.appliedPolicies` stays empty. A licence without `signed-config`, a
+resource naming no `enterprisePort`, an empty document or signature, or a
+`trust` naming neither or both of `configMapName` and `secretName` turns the
+agent `Ready=False` with reason `RenderFailed` and the reason in the message;
+the pods keep the document they run, and the operator never falls back to a
+document of its own. Since nothing is rendered, the signed file names every
+path it reads, the licence included, and the files behind them reach the pod
+through `extraVolumes` and `extraVolumeMounts`.
+
+Sign in the pipeline that holds the private key, and commit the resource it
+produces; GitOps then syncs it like any other manifest:
+
+```bash
+ebpfsentinel-enterprise-agent config sign --config config.yaml --key signing-key.pem
+kubectl -n ebpfsentinel create configmap ebpfsentinel-config-trust \
+  --from-file=signing-key.pub --dry-run=client -o yaml > config-trust.yaml
+yq '.spec.signedConfig.config = load_str("config.yaml") |
+    .spec.signedConfig.signature = load_str("config.yaml.sig")' \
+  agent.yaml > signed-agent.yaml
+git add config-trust.yaml signed-agent.yaml
+```
+
+```yaml
+apiVersion: ebpfsentinel.io/v1
+kind: EbpfSentinelAgent
+metadata:
+  name: default
+  namespace: ebpfsentinel
+spec:
+  image:
+    repository: ghcr.io/ebpfsentinel/ebpfsentinel-enterprise
+    tag: "<version>"
+  wardenImage:
+    repository: ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-warden
+    tag: "<version>"
+  enterprisePort: 8444
+  signedConfig:
+    config: |
+      agent:
+        bind_address: 0.0.0.0
+      enterprise:
+        license_path: /etc/ebpfsentinel-license/license.key
+    signature: |
+      {"format": "ebpfsentinel-config-signature/v1", ...}
+    trust:
+      configMapName: ebpfsentinel-config-trust
+  extraVolumes:
+    - name: license
+      secret:
+        secretName: ebpfsentinel-license
+        defaultMode: 0440
+  extraVolumeMounts:
+    - name: license
+      mountPath: /etc/ebpfsentinel-license
+      readOnly: true
+```
+
+Let a tool write the two strings, as above, rather than pasting them: a
+block scalar ending in `|-` drops the last newline, and a document that lost
+one byte no longer matches its signature. The agent's
+[configuration](../../configuration/overview.md) pages describe every key the
+document can carry.
 
 ### Running more than one replica
 
