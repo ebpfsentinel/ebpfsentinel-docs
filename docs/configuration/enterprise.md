@@ -1021,10 +1021,11 @@ Example: `config/examples/change-control.yaml` in the enterprise tree.
 
 Licence feature `customer-keys`. `key_custody` names two keys held in the
 customer's own key service; the agent keeps a key name, never key material.
-The block holds one sub-block naming the service: today `openbao`, which
-speaks the Transit API of OpenBao and HashiCorp Vault. A key service without
-a block here (a cloud KMS, an HSM reached over PKCS#11) is not supported yet:
-`sign_key` and `evidence_key` keep their meaning when one is added. Stored evidence (the pcapng files of
+The block holds exactly one sub-block naming the service: `openbao`, which
+speaks the Transit API of OpenBao and HashiCorp Vault, or `pkcs11`, the socket
+of `ebpfsentinel-pkcs11-bridge` in front of an HSM. A cloud KMS is not
+supported yet: `sign_key` and `evidence_key` keep their meaning when one is
+added. Stored evidence (the pcapng files of
 `forensics.capture` and the reports written to `compliance.output_dir`) is
 encrypted under a fresh AES-256-GCM data key per object, wrapped by
 `evidence_key`. A key deleted or disabled in the key service makes the evidence it
@@ -1041,8 +1042,9 @@ clear.
 | `key_custody.openbao.auth.kubernetes` | object | none | `role`, `jwt_path`, `mount` (default `kubernetes`); on the chart, set `keyCustody.openbaoServiceAccountToken.enabled` |
 | `key_custody.openbao.auth.approle` | object | none | `role_id_path`, `secret_id_path`, `mount` (default `approle`) |
 | `key_custody.openbao.auth.token_path` | string | none | A file holding a token; exactly one of the three logins |
-| `key_custody.sign_key` | string | none | Key `config sign --key-service` signs with (`ed25519`) |
-| `key_custody.evidence_key` | string | none | Key wrapping evidence data keys (`aes256-gcm96`) |
+| `key_custody.pkcs11.socket_path` | string | required | Unix socket of `ebpfsentinel-pkcs11-bridge`; exactly one of `openbao` and `pkcs11` |
+| `key_custody.sign_key` | string | none | Key `config sign --key-service` signs with: Ed25519, ECDSA P-256 or P-384, or ML-DSA-65 |
+| `key_custody.evidence_key` | string | none | Key wrapping evidence data keys: `aes256-gcm96` in Transit, AES-256 on a token |
 
 The file names where credentials are, never a credential: each is read at
 login, and the token is renewed at two thirds of its lease. OpenBao itself can
@@ -1050,6 +1052,21 @@ be sealed by an HSM, which protects OpenBao's own storage; a Transit key
 generated and kept inside the HSM needs OpenBao's external keys (2.7 and
 later), which this product has not been tested against. Example and the Transit policy the agent
 needs: `config/examples/key-custody.yaml` in the enterprise tree.
+
+With `pkcs11`, the bridge loads the vendor's PKCS#11 module, logs in with the
+token's user PIN and answers on the socket; the agent is a static binary,
+loads no module and never sees the PIN. Run the bridge under the agent's uid
+so the socket stays `0600`; `--allow-uid <uid>` lets in one more caller, the
+console on the same host for example. Its settings are flags or
+`EBPFSENTINEL_PKCS11_MODULE`, `EBPFSENTINEL_PKCS11_TOKEN_LABEL`,
+`EBPFSENTINEL_PKCS11_PIN_FILE` and `EBPFSENTINEL_PKCS11_SOCKET`. On the token,
+a key's name is the `CKA_LABEL` of its objects and each version is a `CKA_ID`
+holding the version number in ASCII digits; the highest version signs and
+wraps, older ones still unwrap. ML-DSA-65 needs a token offering
+`CKM_ML_DSA`. Tested against SoftHSM2 2.7.0 and SoftHSM2's development branch
+(ML-DSA-65), no vendor HSM. Example and the `pkcs11-tool` commands that
+create the keys: `config/examples/key-custody-pkcs11.yaml` in the enterprise
+tree.
 
 ### Validation Rules
 

@@ -752,6 +752,32 @@ one byte no longer matches its signature. The agent's
 [configuration](../../configuration/overview.md) pages describe every key the
 document can carry.
 
+### Keys held in an HSM
+
+With `EnterpriseSettings.spec.keyCustody.pkcs11` (licence feature
+`customer-keys`), the agent reaches an HSM through `ebpfsentinel-pkcs11-bridge`.
+`spec.pkcs11Bridge` on the `EbpfSentinelAgent` runs it as a sidecar of every
+agent pod: `module` is the vendor's PKCS#11 module inside the sidecar,
+`tokenLabel` the token holding the keys, and `pinSecretRef` the Secret key
+holding the token's user PIN, mounted into the sidecar alone. The image
+(`repository` and `tag`, by default
+`ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-pkcs11-bridge`) carries no
+vendor module; build one that adds it, or mount it with `volumeMounts`. The
+bridge answers on a socket in a memory volume only the two containers mount,
+and the operator fills `keyCustody.pkcs11.socketPath` with it. A
+`keyCustody.pkcs11` with no `socketPath` on an agent that declares no
+`pkcs11Bridge` is refused when the configuration is rendered.
+
+```yaml
+spec:
+  pkcs11Bridge:
+    module: /opt/hsm/libpkcs11.so
+    tokenLabel: ebpfsentinel
+    pinSecretRef:
+      name: hsm-pin
+      key: pin
+```
+
 ### Running more than one replica
 
 Replicas elect a leader through a `Lease` in the operator's namespace

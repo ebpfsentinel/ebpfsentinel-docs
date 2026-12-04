@@ -414,6 +414,11 @@ Key values:
 | `keyCustody.openbaoServiceAccountToken.enabled` | `false` | Project a service account token at `/var/run/secrets/kubernetes.io/serviceaccount/token` for a `key_custody` block that logs in to OpenBao with `auth.kubernetes`; the chart mounts no service account token otherwise |
 | `keyCustody.openbaoServiceAccountToken.audience` | `openbao` | The audience the OpenBao Kubernetes role expects |
 | `keyCustody.openbaoServiceAccountToken.expirationSeconds` | `3600` | Lifetime of the projected token; the kubelet renews it before it expires |
+| `keyCustody.pkcs11Bridge.enabled` | `false` | Run `ebpfsentinel-pkcs11-bridge` as a sidecar and write `enterprise.key_custody.pkcs11` pointing at its socket; with `configOverride` or `signedConfig`, write `socket_path: /run/ebpfsentinel-pkcs11/bridge.sock` yourself |
+| `keyCustody.pkcs11Bridge.module` / `keyCustody.pkcs11Bridge.tokenLabel` | `""` | Path of the vendor's PKCS#11 module inside the sidecar, label of the token (both required when enabled) |
+| `keyCustody.pkcs11Bridge.pinSecret.name` / `keyCustody.pkcs11Bridge.pinSecret.key` | `""` / `pin` | Existing Secret holding the token's user PIN, mounted into the sidecar alone |
+| `keyCustody.pkcs11Bridge.signKey` / `keyCustody.pkcs11Bridge.evidenceKey` | `ebpfsentinel-seal` / `ebpfsentinel-evidence` | Labels of the signing key and the AES key on the token |
+| `keyCustody.pkcs11Bridge.volumes` / `keyCustody.pkcs11Bridge.volumeMounts` / `keyCustody.pkcs11Bridge.env` | `[]` | The image carries no vendor module: mount it and its client configuration here |
 
 The portal's two secrets are only ever read from Secrets you create, never from
 values, so they stay out of the release history. They reach the agent container

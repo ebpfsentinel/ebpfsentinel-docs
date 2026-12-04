@@ -259,6 +259,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `image` | object, required |  | Container image configuration. |
 | `interfaces` | array of string | `["eth0"]` | Network interfaces to attach eBPF programs to. Read only under the `node` profile: a `pod` profile agent attaches inside each pod it selects and names no interface of its own. |
 | `nodeSelector` | map of string | `{}` | Node selector for scheduling. |
+| `pkcs11Bridge` | object |  | The bridge to an HSM, run beside the enterprise agent when its customer-held keys sit on a PKCS#11 token. The agent is a static binary and loads no vendor module, so this sidecar loads it, logs in with the PIN and answers on a socket only this pod mounts; the agent never sees the PIN. The enterprise settings' `keyCustody.pkcs11` names that socket. Absent, no bridge runs. |
 | `podSelector` | object |  | The pods a `pod` profile agent attaches inside. Required with that profile and refused with the other. |
 | `priorityClassName` | string |  | Priority class of the agent pods. An agent evicted under node pressure is a node with no enforcement on it, which is why an estate running the agent as infrastructure names a class here. |
 | `probes` | object | `{"liveness":{"failureThreshold":3,"initialDelaySeconds":10,"periodSeconds":10,"timeoutSeconds":1},"readiness":{"failureThreshold":3,"initialDelaySeconds":5,"periodSeconds":5,"timeoutSeconds":1},"startup":null}` | How the kubelet decides an agent pod is alive and serving. |

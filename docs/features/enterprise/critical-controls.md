@@ -112,12 +112,28 @@ records in a case and signs its audit seals the same way. A key deleted or
 disabled in the key service makes what it wrapped unreadable, and a download
 says so rather than failing.
 
-The key service sits behind one interface. The one supported today is OpenBao,
-through its Transit API, which HashiCorp Vault speaks as well; a cloud KMS or
-an HSM reached over PKCS#11 is not supported yet. OpenBao itself can be sealed
-by an HSM, which protects OpenBao's own storage; a Transit key generated and
-kept inside the HSM needs OpenBao's external keys (2.7 and later), which this
-product has not been tested against.
+The key service sits behind one interface, with two services behind it:
+
+- **OpenBao or HashiCorp Vault**, through the Transit API both serve. The
+  signing key is Ed25519, ECDSA P-256 or P-384, or ML-DSA-65 (`mldsa-65` in
+  OpenBao, `ml-dsa` with parameter set 65 in Vault). OpenBao itself can be
+  sealed by an HSM, which protects OpenBao's own storage; a Transit key
+  generated and kept inside the HSM needs OpenBao's external keys (2.7 and
+  later), which this product has not been tested against.
+- **An HSM over PKCS#11**, through `ebpfsentinel-pkcs11-bridge`: a helper
+  that loads your vendor's module, logs in with the PIN and answers the agent
+  and the console on a Unix socket. The agent is a static binary and loads
+  no vendor module; it never sees the PIN, the module or key material. The
+  signing key is Ed25519, ECDSA P-256 or P-384, or ML-DSA-65 where the token
+  offers `CKM_ML_DSA`; the evidence key is AES-256, sealing each data key
+  with `CKM_AES_GCM`. The bridge ships in both tarballs with a systemd unit,
+  as the image `ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-pkcs11-bridge`,
+  as the `pkcs11` profile of `compose.yaml`, and as a sidecar in the agent
+  chart, the console chart and the operator's agent resource. It is tested
+  against SoftHSM2 2.7.0 (Ed25519, ECDSA P-256, AES) and SoftHSM2's
+  development branch (ML-DSA-65); no vendor HSM has been tested.
+
+A cloud KMS is not supported yet.
 
 Configuration: [customer-held keys](../../configuration/enterprise.md#customer-held-keys).
 

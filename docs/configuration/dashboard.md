@@ -300,6 +300,29 @@ key. The full procedure, including the offline break-glass pair for when the
 console cannot answer, is
 [Tamper protection](../features/enterprise/tamper-protection.md#stopping-a-protected-agent).
 
+### `key_custody` (optional)
+
+Keys the customer holds, for a tenant licensed for `customer-keys`: each
+hourly seal is signed with `sign_key`, and each piece of case evidence is
+encrypted under a fresh data key `evidence_key` wraps. The console names a key
+and asks; it never reads key material. The block has the agent's shape
+([customer-held keys](enterprise.md#customer-held-keys)): exactly one of
+`openbao` (OpenBao or Vault Transit) and `pkcs11` (the socket of
+`ebpfsentinel-pkcs11-bridge` in front of an HSM).
+
+```yaml
+key_custody:
+  pkcs11:
+    socket_path: /run/ebpfsentinel-pkcs11/bridge.sock
+  sign_key: ebpfsentinel-seal
+  evidence_key: ebpfsentinel-evidence
+```
+
+A block the client refuses leaves seals unsigned and evidence stored as
+before rather than stopping the console. The chart runs the bridge beside the
+console with `keyCustody.pkcs11Bridge`
+([Dashboard on Kubernetes](../operations/deployment/dashboard-kubernetes.md#other-values)).
+
 ### `vulnerability_scanning` (optional)
 
 The scanners the console runs and the databases it keeps for them, on its own
