@@ -444,9 +444,10 @@ What the agent does with them is described under
 ### FIPS edition
 
 Each release cuts the enterprise agent a second time, from the same commit,
-with its TLS and signatures going through a validated module, AWS-LC FIPS
-(the module and its NIST CMVP certificate are named in `FIPS-MODULE.txt` in
-the tarball and in the image labels). It is signed and listed in
+with its TLS and signatures going through the AWS-LC FIPS module (its
+version, and what NIST CMVP certificate #5596 covers of it, are written in
+`FIPS-MODULE.txt` in the tarball and in the image labels;
+[FIPS 140-3 module](../../features/enterprise/critical-controls.md#fips-140-3-module)). It is signed and listed in
 `enterprise-SHA256SUMS` like the standard build, and measured under its own
 names. `--set image.flavor=fips` runs it; on a host, fetch
 `ebpfsentinel-enterprise-fips-${VER}-linux-${ARCH}.tar.gz`, whose

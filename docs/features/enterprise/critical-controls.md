@@ -10,7 +10,7 @@ until it is configured:
 
 | Control | Licence feature | What it answers |
 |---------|-----------------|-----------------|
-| [FIPS 140-3 module](#fips-140-3-module) | `fips-module` | Which validated module the agent's cryptography runs in |
+| [FIPS 140-3 module](#fips-140-3-module) | `fips-module` | Which FIPS module the agent's cryptography runs in, and which certificate covers its version |
 | [Change approval and freeze windows](#change-approval) | `four-eyes` | No single person changes rules, response actions or configuration, and nobody changes them inside a freeze |
 | [Signed configuration](#signed-configuration) | `signed-config` | The agent runs only a configuration a key you hold signed |
 | [Customer-held keys](#customer-held-keys) | `customer-keys` | Signing and evidence keys stay in your key service; the agent keeps a key name |
@@ -18,11 +18,20 @@ until it is configured:
 ## FIPS 140-3 module
 
 Each release cuts the enterprise agent twice from the same commit: the
-standard build, and a FIPS build whose TLS and signatures go through AWS-LC
-FIPS, a module validated under FIPS 140-3. The module and its NIST CMVP
-certificate are named in `FIPS-MODULE.txt` in the tarball and in the image
-labels. Both are signed, listed in `enterprise-SHA256SUMS` and measured under
-their own names ([deployment](../../operations/deployment/enterprise.md#fips-edition)).
+standard build, and a FIPS build whose TLS and signatures go through the
+AWS-LC FIPS module. The build links the latest release of the module's 4 line
+that the `aws-lc-fips-sys` crate ships, AWS-LC FIPS 4.2.0. NIST CMVP
+certificate
+[#5596](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5596)
+validates release 4.0.0 of that line under FIPS 140-3 and does not list 4.2.0;
+the next line, AWS-LC 5, is in the CMVP queue
+([AWS-LC FIPS status](https://github.com/aws/aws-lc/blob/main/crypto/fipsmodule/FIPS.md)).
+An auditor who needs the exact certified version needs a build this product
+does not ship yet. The module, its version and what the certificate covers
+are written in `FIPS-MODULE.txt` in the tarball and in the image labels, with
+the module's licence notice beside them. Both are signed, listed in
+`enterprise-SHA256SUMS` and measured under their own names
+([deployment](../../operations/deployment/enterprise.md#fips-edition)).
 
 The FIPS build refuses to start when the licence does not carry `fips-module`,
 and when the module does not answer that it runs in its approved mode. The
@@ -31,7 +40,7 @@ question on the same route:
 
 `GET /api/v1/crypto/module` names the module and its version, whether this is
 a FIPS build, whether the module runs in approved mode, the certificate
-covering that version when one is known, how the post-quantum algorithms stand
+covering that version when one lists it (none for 4.2.0), how the post-quantum algorithms stand
 against that certificate, and every primitive the binary runs outside the
 module. `tls_provider_approved` is true only when every cipher suite, key
 exchange group and signature algorithm the TLS provider offers is approved:

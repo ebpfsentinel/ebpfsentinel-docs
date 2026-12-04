@@ -532,8 +532,8 @@ feature.
 
 The FIPS edition is the same resource with `image.repository` set to
 `ghcr.io/ebpfsentinel/ebpfsentinel-enterprise-fips`, built from the same
-commit and carrying the same tag; its TLS uses a FIPS 140-3 validated
-cryptographic module, and it is sold under the licence feature
+commit and carrying the same tag; its TLS uses the AWS-LC FIPS module
+([FIPS 140-3 module](critical-controls.md#fips-140-3-module)), and it is sold under the licence feature
 `fips-module`. The warden opens no TLS connection, so `wardenImage` stays the
 standard one.
 
