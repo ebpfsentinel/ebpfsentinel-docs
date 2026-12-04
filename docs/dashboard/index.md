@@ -24,12 +24,13 @@ others of its subject:
 ## The rail
 
 The rail on the left groups the screens by the job somebody opens them for:
-**Home**, **Investigate**, **Detections**, **Policies**, **Hosts and
-workloads**, **Network**, **Compliance** and **Fleet**, with **Settings** at
-its foot. Its top holds the tenant in scope and the search (**Ctrl K**), its
-foot the menu carrying your name: profile, language, theme and sign out. A
-group folds behind its label and stays folded in this browser, except the
-group holding the screen on display. A screen with related views shows them as
+**Home**, **Investigate and respond**, **Detections**, **Network policy**,
+**Hosts and workloads**, **Network** and **Fleet and governance**. Its top
+holds the tenant in scope and the search (**Ctrl K**), its foot the menu
+carrying your name: profile, language, theme and sign out, and the console's
+own settings, **Access** and **Agent settings**, which the rail does not
+draw. Every group starts open; a group you fold stays folded in this
+browser, except the group holding the screen on display. A screen with related views shows them as
 one row of tabs under its heading (the firewall's rules, aliases, interface
 groups, zones and VLANs), and every tab keeps its own address, so a link saved
 before still lands. The line above a heading says which group a screen sits

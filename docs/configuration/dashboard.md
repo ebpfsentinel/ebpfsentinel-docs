@@ -447,7 +447,7 @@ expires:
 - **Signing out** revokes the token the browser presented, as well as dropping
   the stored session. A copy of that token taken off the machine stops working
   with it.
-- **Signing an operator out everywhere** is done from **Admin > Sessions**,
+- **Signing an operator out everywhere** is done from **Access > Sessions**,
   which lists the operators holding a session on the tenant. It withdraws every
   token that operator was issued up to that moment, on every device; their next
   sign-in works as usual. It needs the `ManageSessions` permission
