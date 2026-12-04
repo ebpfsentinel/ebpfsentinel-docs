@@ -18,7 +18,7 @@ eBPFsentinel provides kernel-speed NAT via two TC classifier programs (`tc-nat-i
 Each NAT rule specifies:
 
 - **id**: Unique rule identifier
-- **priority**: Lower values match first (default: 100)
+- **priority**: Lower values match first (default: 100). Source and destination rules are two lists, each ordered on its own; two rules of one list sharing a value are tried in the order the file lists them
 - **type**: One of the 6 types above
 - **match_src / match_dst**: source/destination matching, written as an address or a CIDR
 - **match_dst_port**: Destination port or range to match
