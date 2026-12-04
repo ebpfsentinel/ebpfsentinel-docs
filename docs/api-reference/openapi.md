@@ -12,9 +12,9 @@ There are **two** documents, not one. The open-source agent describes its own su
 | Swagger UI | `http://localhost:8080/swagger-ui/` | `http://localhost:8444/swagger-ui/` |
 | JSON document | `http://localhost:8080/api-docs/openapi.json` | `http://localhost:8444/api-docs/openapi.json` |
 | Committed copy | `openapi.json` at the repository root | `openapi.json` at the repository root |
-| Paths / operations | 137 / 154 | 339 / 393 |
-| Schema components | 283 | 639 |
-| Tags | 35 | 59 |
+| Paths / operations | 137 / 154 | 345 / 399 |
+| Schema components | 283 | 656 |
+| Tags | 35 | 60 |
 
 The counts are read from the two committed `openapi.json` files, and CI fails when either moves and this table does not.
 

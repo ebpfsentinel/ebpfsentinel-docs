@@ -172,7 +172,7 @@ deployment that needs roles turns authentication on.
 
 | Feature | Endpoints | Feature guide |
 |---------|-----------|---------------|
-| [Always mounted](#always-mounted) | 11 | n/a |
+| [Always mounted](#always-mounted) | 12 | n/a |
 | [Open-source surface](#open-source-surface) | 130 | [Enterprise overview](../features/enterprise/overview.md#the-open-source-surface) |
 | [Advanced RBAC](#advanced-rbac) | 12 | [Advanced RBAC](../features/enterprise/advanced-rbac.md) |
 | [AI and LLM security](#ai-and-llm-security) | 20 | [AI and LLM security](../features/enterprise/ai-security.md) |
@@ -180,6 +180,7 @@ deployment that needs roles turns authentication on.
 | [Advanced analytics](#advanced-analytics) | 9 | [Advanced analytics](../features/enterprise/analytics.md) |
 | [Automated response](#automated-response) | 8 | [Automated response](../features/enterprise/automated-response.md) |
 | [Compliance reports](#compliance-reports) | 9 | [Compliance reports](../features/enterprise/compliance-reports.md) |
+| [Change approval](#change-approval) | 5 | [Critical controls](../features/enterprise/critical-controls.md#change-approval) |
 | [Content channel](#content-channel) | 3 | [Content channel](../features/enterprise/content-channel.md) |
 | [Data loss prevention](#data-loss-prevention) | 8 | [Data loss prevention](../features/enterprise/dlp.md) |
 | [Fleet management](#fleet-management) | 9 | [Fleet management](../features/enterprise/fleet-management.md) |
@@ -209,6 +210,7 @@ Mounted whatever the license carries, on every enterprise agent.
 | `POST` | `/api/v1/alerts/{id}/false-positive` | operator | `alerts:write` | none | Mark an alert as false positive. |
 | `PATCH` | `/api/v1/alerts/{id}/triage` | operator | `alerts:write` | none | Set one alert's status or assignee, or append a note. |
 | `POST` | `/api/v1/alerts/triage` | operator | `alerts:write` | none | Apply one triage change to at most 1000 alerts. |
+| `GET` | `/api/v1/crypto/module` | viewer | `config:read` | none | The cryptographic module this build runs: name and version, whether it is the FIPS build and runs in approved mode, whether every algorithm the TLS provider offers is approved, the certificate covering the version when one is known, how the post-quantum algorithms stand against it, and every primitive run outside the module. Served by the standard and the FIPS build alike. |
 | `GET` | `/api/v1/ebpf/kernel-features` | viewer | `config:read` | none | Return what the startup helper probe learned about this kernel. |
 | `GET` | `/api/v1/ebpf/hidden-ports` | viewer | `config:read` | none | Return the last hidden-port sweep, the same body as the open-source agent; an empty answer means the sweep is off in the configuration. |
 | `GET` | `/api/v1/ebpf/hidden-processes` | viewer | `config:read` | none | Return the last hidden-process sweep, the same body as the open-source agent; an empty answer means the sweep is off in the configuration. |
@@ -513,6 +515,22 @@ and for the request and response bodies.
 | `POST` | `/api/v1/compliance/segmentation/validate` | operator | `config:write` | compliance-reports | Validate a network segmentation policy (zones, allowed flows). |
 | `GET` | `/api/v1/compliance/crypto/report` | viewer | `config:read` | compliance-reports | The network's cryptography as a migration report: edges most urgent first, every algorithm negotiated. |
 | `GET` | `/api/v1/compliance/crypto/cbom` | viewer | `config:read` | compliance-reports | The same reading as a CycloneDX 1.6 cryptography bill of materials. |
+
+## Change approval
+
+License feature: `four-eyes`. See
+[Critical controls](../features/enterprise/critical-controls.md#change-approval)
+for what is held, the freeze windows and the emergency path. Mounted where
+the licence carried `four-eyes` at start; `404` elsewhere. Deciding is a write
+on `config` whatever the change touches.
+
+| Method | Path | Role | Grant | License feature | Description |
+|--------|------|------|-------|-----------------|-------------|
+| `GET` | `/api/v1/changes` | viewer | `config:read` | four-eyes | The held changes, oldest first, with their diff, author, approvals and expiry; `status` keeps one state. |
+| `GET` | `/api/v1/changes/{id}` | viewer | `config:read` | four-eyes | One held change. |
+| `POST` | `/api/v1/changes/{id}/approve` | operator | `config:write` | four-eyes | Approve, with an optional `reason`; the change applies once it has every approval it needs. `403 SELF_APPROVAL` for its author. |
+| `POST` | `/api/v1/changes/{id}/refuse` | operator | `config:write` | four-eyes | Refuse with a `reason`, which discards the change. |
+| `GET` | `/api/v1/freeze-windows` | viewer | `config:read` | four-eyes | The configured freeze windows with the occurrence in force and the next to open. |
 
 ## Content channel
 

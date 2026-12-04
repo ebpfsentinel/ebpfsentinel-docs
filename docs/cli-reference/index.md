@@ -1898,6 +1898,7 @@ below are read when the binary runs as the daemon, and a subcommand ignores them
 | `--license <PATH>` | License key file. Also read from the `EBPFSENTINEL_LICENSE` environment variable. Absent here and in `enterprise.license_path`, the agent starts in open-source mode rather than refusing to start | From `enterprise.license_path` |
 | `--bind-address <ADDR>` | Bind address of the enterprise API | `127.0.0.1` |
 | `--enterprise-port <PORT>` | Port of the enterprise API | `8444` |
+| `--config-trust <DIR>` | Signed mode: the directory of public keys (`*.pub`, PEM) the configuration must be signed by. Also read from the `EBPFSENTINEL_CONFIG_TRUST` environment variable. The agent then refuses to start, and a reload is refused, unless `<config>.sig` verifies; needs `signed-config` on the licence ([Critical controls](../features/enterprise/critical-controls.md#signed-configuration)) | Off |
 
 ### fingerprint
 
@@ -2267,6 +2268,67 @@ waits for the next reload (`GET /api/v1/agent/config/version`).
 
 ```bash
 ebpfsentinel-enterprise-agent config version
+```
+
+### config sign
+
+Sign a configuration file for [signed mode](../features/enterprise/critical-controls.md#signed-configuration),
+writing `<config>.sig` beside it. Runs on the signing machine and asks no agent.
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--config <PATH>` | The configuration file to sign | Required |
+| `--key <PATH>` | A PKCS#8 PEM private key, Ed25519 or ML-DSA-65; give one per key the agents trust | None |
+| `--key-service` | Also sign with the key `enterprise.key_custody` names in the file being signed, through the key service that block names, and print its public key for the agents' trust directory | Off |
+
+```bash
+ebpfsentinel-enterprise-agent config sign --config /etc/ebpfsentinel/config.yaml \
+  --key ed25519.pem --key ml-dsa-65.pem
+```
+
+### config verify
+
+Check a configuration file against `<config>.sig` and a trust directory, as the
+agent does at start and on every reload.
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--config <PATH>` | The configuration file to check | Required |
+| `--trust <DIR>` | The directory of trusted public keys (`*.pub`, PEM) | Required |
+
+```bash
+ebpfsentinel-enterprise-agent config verify --config /etc/ebpfsentinel/config.yaml \
+  --trust /etc/ebpfsentinel/config-trust
+```
+
+### tls module
+
+The enterprise agent adds one verb under the open source `tls` domain: the
+cryptographic module this build runs, whether it is the FIPS build in its
+approved mode, the certificate covering it and what runs outside it
+(`GET /api/v1/crypto/module`, [FIPS 140-3 module](../features/enterprise/critical-controls.md#fips-140-3-module)).
+
+```bash
+ebpfsentinel-enterprise-agent tls module
+```
+
+### changes
+
+[Change approval and freeze windows](../features/enterprise/critical-controls.md#change-approval):
+the writes held for a second person (`GET /api/v1/changes`), and the decisions
+on them. The agent refuses an approval by the change's author.
+
+| Command | Description |
+|---------|-------------|
+| `changes list [--status <STATUS>]` | The held changes, oldest first; `--status` keeps one state: `pending`, `applied`, `refused` or `expired` |
+| `changes show <ID>` | One held change: what it proposes, who wrote it and who approved it |
+| `changes approve <ID> [--reason <TEXT>]` | Approve; the change applies once it has every approval it needs |
+| `changes refuse <ID> --reason <TEXT>` | Refuse, which discards it; the reason is kept in the audit trail |
+| `changes freeze-windows` | The freeze windows, the one in force and the next to open |
+
+```bash
+ebpfsentinel-enterprise-agent changes list --status pending
+ebpfsentinel-enterprise-agent changes approve 0193c0de-7a1e --reason "diff read against the ticket"
 ```
 
 ### ml
