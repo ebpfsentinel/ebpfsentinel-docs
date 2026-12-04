@@ -22,6 +22,10 @@ Every key of the configuration the chart renders is described in
   balancer serving it over TLS.
 - `openssl`, `kubectl` and Helm 3.12 or later, against Kubernetes 1.27 or
   later.
+- A StorageClass for the vulnerability databases' volume (10Gi, the
+  cluster's default unless named; ReadWriteMany above one replica), unless
+  vulnerability scanning is turned off
+  ([Vulnerability scanning](#vulnerability-scanning)).
 
 ## 1. Register the dashboard with the identity provider
 
@@ -127,9 +131,11 @@ to `/auth/callback`.
 `helm show values oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel-dashboard --version <version>`
 prints every value with its comment. The chart also carries two overlays,
 read with `helm pull oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel-dashboard --version <version> --untar`:
-`values-airgap.yaml` (a local registry, no ServiceMonitor, no ClickHouse)
-and `values-mssp.yaml` (several tenants, the state store, ClickHouse,
-autoscaling). Both name example hosts to replace before use.
+`values-airgap.yaml` (a local registry, no ServiceMonitor, no ClickHouse,
+vulnerability databases uploaded rather than fetched) and `values-mssp.yaml`
+(several tenants, the state store, ClickHouse, autoscaling, a ReadWriteMany
+volume for the vulnerability databases on the StorageClass `shared-file`).
+Both name example hosts and classes to replace before use.
 
 ## 5. Connect agents
 
@@ -185,6 +191,80 @@ Sessions, revocations and everything operators did live in the pod's memory
 unless `stateStore` names a PostgreSQL database, and the chart refuses
 `replicaCount` above 1 or autoscaling without it. See
 [State store](../../configuration/dashboard.md#state-store).
+
+Every replica also mounts the one vulnerability database volume, so more
+than one replica needs it ReadWriteMany (see below).
+
+## Vulnerability scanning
+
+As installed, the console scans the agents' packages itself, as Harbor does
+with Trivy. It keeps Trivy's vulnerability database on a volume of its own,
+fetched from Aqua's publication (`ghcr.io/aquasecurity/trivy-db:2`, its layers
+served by `pkg-containers.githubusercontent.com`) every six hours, its digest
+checked before it replaces the one in use, and CISA's catalogue of known
+exploited vulnerabilities from `www.cisa.gov` beside it. Every agent is
+scanned once a day with Trivy, the scanner of every tenant that chose none,
+and again whenever a newer database arrives. A scan reads the local copy
+offline: no scan calls anything outside the deployment, and no host's package
+inventory leaves it. The chart's NetworkPolicy already admits HTTPS to the
+publishers' hosts. What a scan does with its report is on
+[Reachable Vulnerabilities](../../features/enterprise/reachable-vulnerabilities.md#scanning-from-the-console).
+
+| Value | Default | What it does |
+|---|---|---|
+| `vulnerabilityScanning.enabled` | `true` | `false` and the console keeps no database and scans nothing, and the chart creates no volume; reports an agent was handed directly are still shown. |
+| `vulnerabilityScanning.scanners` | `[trivy]` | The scanners whose database is kept. Add `grype` to keep Grype's too, fetched daily from `grype.anchore.io` and taking about as much room again. |
+| `vulnerabilityScanning.online` | `true` | `false` in an air gap: nothing is fetched, each database arrives by upload. |
+| `vulnerabilityScanning.defaultScanner` | `trivy` | The scanner of every tenant that chose none, one of `scanners`. |
+| `vulnerabilityScanning.intervalSeconds` | `86400` | Seconds between two scans of every agent, 3600 to 604800. `0` turns the schedule off: the console then scans when asked and when a database changes. |
+| `vulnerabilityScanning.maxConcurrent` | `2` | Scanner runs at once across every agent, 1 to 16. |
+| `vulnerabilityScanning.timeoutSeconds` | `900` | Wall time one scanner run may take, 60 to 3000 seconds. |
+| `vulnerabilityScanning.databases` | `{}` | Per database (`trivy`, `grype`, `kev`), `interval_seconds` between two fetches and `stale_after_hours` past which it is shown stale. Empty keeps the console's defaults: Trivy and CISA every six hours, Grype daily, stale after three days. |
+| `vulnerabilityScanning.dbDir` | `/var/lib/dashboard/vulnerability-db` | Where the databases are kept inside the pod. |
+| `vulnerabilityScanning.persistence.existingClaim` | `""` | A PersistentVolumeClaim of yours to mount instead of the one the chart creates, writable by uid 65532 and, with more than one replica, mountable by every one of them. |
+| `vulnerabilityScanning.persistence.size` | `10Gi` | Size of the claim the chart creates. |
+| `vulnerabilityScanning.persistence.storageClassName` | `""` | Empty uses the cluster's default StorageClass. |
+| `vulnerabilityScanning.persistence.accessMode` | `ReadWriteOnce` | With `existingClaim`, the claim's own mode. |
+| `vulnerabilityScanning.persistence.annotations` | `{}` | Annotations on the claim the chart creates. |
+
+**Size.** Trivy's database is near 2 GiB once uncompressed. A newer one is
+built beside it before the swap and the replaced one is kept an hour for the
+scans still reading it, so three copies can sit on the volume at once, with
+the downloaded archive and each run's working files: hence 10Gi. Add as much
+again with Grype.
+
+**Replicas.** Every replica mounts the same volume, so the default
+`ReadWriteOnce` holds one replica. The chart refuses `replicaCount` above 1
+or autoscaling unless `persistence.accessMode` is `ReadWriteMany`, on a
+StorageClass that offers it (NFS, CephFS, a cloud file share), as
+`values-mssp.yaml` sets. On any other mode the pod rolls with the Recreate
+strategy, since a new pod on another node could not mount the volume while
+the old one holds it.
+
+**Memory.** The scanner runs share the pod's memory: a Trivy run takes a
+few hundred MiB and `maxConcurrent` of them may run at once, so the chart
+requests 256Mi and limits the pod to 1Gi. Without scanning, 256Mi is
+enough.
+
+**Uninstall.** Uninstalling removes the claim the chart created with the
+release: the databases are a cache the next install fetches again. An air
+gap that wants to keep its uploads names an `existingClaim`, or adds
+`helm.sh/resource-policy: keep` to `persistence.annotations`.
+
+**Air gap.** Set `vulnerabilityScanning.online: false`, as
+`values-airgap.yaml` does; that overlay also calls Trivy's database and the
+catalogue stale 192 hours after their build, to fit a weekly upload. Each
+database then arrives by upload with an administrator's session, built on a
+machine that reaches the publisher as
+[An air-gapped console](../../features/enterprise/reachable-vulnerabilities.md#an-air-gapped-console)
+describes:
+
+```bash
+curl -X PUT --data-binary @trivy-bundle.tar \
+  https://dashboard.example.com/api/v1/<tenant>/vulnerability-databases/trivy
+curl -X PUT --data-binary @known_exploited_vulnerabilities.json \
+  https://dashboard.example.com/api/v1/<tenant>/vulnerability-databases/kev
+```
 
 ## Other values
 

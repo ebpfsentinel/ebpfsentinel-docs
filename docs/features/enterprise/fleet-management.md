@@ -668,6 +668,14 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" \
   its API returns). A CycloneDX or SPDX document with no vulnerability at all
   is an SBOM rather than a scan, and is refused with a `400` naming the SBOM
   route instead.
+- **Aliases**: each finding keeps, in `aliases`, the other identifiers its
+  scanner gives the same flaw (a GHSA's CVE, a CVE's GHSA, a distribution's
+  advisory): Trivy's `VendorIDs`, Grype's `relatedVulnerabilities[].id`,
+  CycloneDX's `vulnerabilities[].references[].id` other than the finding's
+  own. SPDX and Harbor reports carry none. Sorted, each once whatever its
+  case, never the identifier itself, at most 32 per finding; which format
+  carries what is in
+  [Every identifier of a finding](reachable-vulnerabilities.md#every-identifier-of-a-finding).
 - **Size**: at most 64 MiB and 200 000 findings; findings past the cap are
   counted in `findings_past_cap`. The same vulnerability listed twice for the
   same package, as Trivy does once per target, is kept once and counted in
@@ -679,7 +687,9 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" \
   typically those of the
   [CISA Known Exploited Vulnerabilities catalogue](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
   that appear in the report (at most 20 000 identifiers, each at most 64
-  letters, digits, `-`, `_`, `.` or `:`; compared without regard to case). The
+  letters, digits, `-`, `_`, `.` or `:`; compared without regard to case). A
+  finding is named by its own identifier or by one of its aliases, so a CVE
+  names the flaw a scanner filed under its GHSA. The
   agent downloads no catalogue: the list is your statement, kept with the
   report and replaced only by the next upload under the same name. Without
   it, no finding is stated exploited. A list holding something that is not an
@@ -765,7 +775,8 @@ the most urgent of its installations:
 Inside a standing the findings stated exploited come first, then the order is
 the scanner's own severity word, then a running program before a library only
 mapped, then the identifier. Each finding carries `exploited`, `true` when its
-identifier is in the list handed with the report. Being exploited never lifts a
+identifier or one of its aliases is in the list handed with the report, and
+`exploited_as`, the identifiers the list named, as the report spells them. Being exploited never lifts a
 finding out of its standing: a critical flaw being exploited in a package no
 process maps stays below a high one the internet reaches, because what makes a
 flaw urgent here is that it is both exploited and reached. Each entry's
@@ -826,7 +837,8 @@ holds two statements and never mixes them:
   in words), and each finding the host does not account for with why.
 
 Beside them, `stated_exploited` lists the identifiers of the ranked findings
-that the uploader stated are being exploited. It is a third statement, neither
+that the uploader stated are being exploited, each under the identifier the
+statement named, the alias where the list named an alias. It is a third statement, neither
 the scanner's nor the agent's, checked by neither, and it is digested with the
 rest of the pack.
 

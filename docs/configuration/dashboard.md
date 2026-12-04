@@ -307,20 +307,23 @@ deployment and never on an agent. What a scan does and how its reports are
 ranked is on
 [Reachable Vulnerabilities](../features/enterprise/reachable-vulnerabilities.md#scanning-from-the-console).
 Omit the block and the console keeps no database and scans nothing. The block
-is read once at start: a change takes a restart.
+is read once at start: a change takes a restart. The Helm chart writes it by
+default (Trivy alone, fetched online, a daily scan with Trivy as the
+default scanner); `vulnerabilityScanning.enabled: false` leaves it out, see
+[Dashboard on Kubernetes](../operations/deployment/dashboard-kubernetes.md#vulnerability-scanning).
 
 | Field | Type | Default | Validation |
 |---|---|---|---|
 | `db_dir` | path | (required) | Absolute. The directory the databases are kept in, on a volume every replica mounts; nothing is written outside it, an upload included. |
-| `scanners` | list | `[trivy, grype]` | At least one of `trivy` and `grype`, none twice. The scanners whose database is kept. |
-| `online` | bool | `true` | Whether each database is fetched from its publisher. `false` in an air gap: a database then arrives only by upload. |
+| `scanners` | list | `[trivy]` | At least one of `trivy` and `grype`, none twice. The scanners whose database is kept: Grype is offered, kept only where it is listed. |
+| `online` | bool | `true` | Whether each database is fetched from its publisher, on its interval whether or not a scan schedule is set. `false` in an air gap: a database then arrives only by upload. |
 | `max_archive_bytes` | u64 | `1073741824` (1 GiB) | `1048576..=68719476736`. The largest archive accepted, downloaded or uploaded. |
 | `databases.trivy.interval_seconds` | u64 | `21600` | `3600..=604800`. Trivy's database is rebuilt every six hours. |
 | `databases.grype.interval_seconds` | u64 | `86400` | `3600..=604800`. Grype's is rebuilt once a day. |
 | `databases.kev.interval_seconds` | u64 | `21600` | `3600..=604800`. CISA's Known Exploited Vulnerabilities catalogue, kept whatever `scanners` says. |
 | `databases.<name>.stale_after_hours` | u64 | `72` | `1..=8760`. Hours after its build past which the database is answered as stale. |
-| `scan.interval_seconds` | u64 | unset | `3600..=604800`. Seconds between two scans of every agent of every tenant, run by the replica holding the lease. Unset, the console scans only when asked. |
-| `scan.default_scanner` | enum | unset | One of `scanners`. Required with `scan.interval_seconds` and refused without it: the scanner every tenant that chose none is scanned with. |
+| `scan.interval_seconds` | u64 | unset | `3600..=604800`. Seconds between two scans of every agent of every tenant, run by the replica holding the lease. Unset, the console scans when asked and when a database changes. |
+| `scan.default_scanner` | enum | unset | One of `scanners`, with or without a schedule: the scanner of every tenant that chose none. Required with `scan.interval_seconds`. |
 | `scan.timeout_seconds` | u64 | `900` | `60..=3000`. Wall time one scanner run may take before it is killed. |
 | `scan.max_concurrent` | usize | `2` | `1..=16`. Scanner runs at once across every agent. |
 | `scan.threads_per_scan` | u32 | `1` | `1..=64`. Threads one run may execute on (`GOMAXPROCS`). |
@@ -330,11 +333,11 @@ is read once at start: a change takes a restart.
 ```yaml
 vulnerability_scanning:
   db_dir: /var/lib/dashboard/vulnerability-db
-  scanners: [trivy, grype]
+  scanners: [trivy]                   # add grype to keep its database too
   online: true
   databases:
     trivy: { interval_seconds: 21600, stale_after_hours: 72 }
-    grype: { interval_seconds: 86400, stale_after_hours: 72 }
+    grype: { interval_seconds: 86400, stale_after_hours: 72 }  # read only when listed
     kev:   { interval_seconds: 21600, stale_after_hours: 72 }
   scan:
     interval_seconds: 86400
@@ -350,7 +353,11 @@ holding the lease fetches for every replica, and a scanner's archive replaces
 the one in use only once its digest matches its publisher's index. With
 `online: false` each arrives as an upload, built as
 [An air-gapped console](../features/enterprise/reachable-vulnerabilities.md#an-air-gapped-console)
-describes. Reading the databases and the tenant's scan settings is a viewer's;
+describes. Whatever the schedule, a newer database rescans every agent
+holding a report of the console's it bears on, within `scan.max_concurrent`
+and on the audit trail under the console's account (see
+[A newer database rescans the hosts](../features/enterprise/reachable-vulnerabilities.md#a-newer-database-rescans-the-hosts)).
+Reading the databases and the tenant's scan settings is a viewer's;
 uploading a database and scanning an agent now are the platform
 administrator's, or the tenant administrator's on a console serving that
 tenant alone; choosing the tenant's scanner is the tenant administrator's.
@@ -1381,11 +1388,13 @@ The Helm chart renders this file from its values and carries three
 starting points, read with
 `helm pull oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel-dashboard --version <version> --untar`:
 
-- `values.yaml` - one tenant, one replica, no state store, no ClickHouse.
+- `values.yaml` - one tenant, one replica, no state store, no ClickHouse,
+  vulnerability scanning with Trivy fetched online.
 - `values-airgap.yaml` - a local registry, no ServiceMonitor, no history
-  store.
+  store, vulnerability databases uploaded rather than fetched.
 - `values-mssp.yaml` - several tenants, the state store, ClickHouse
-  history with 90-day retention and autoscaling.
+  history with 90-day retention, autoscaling, and a ReadWriteMany volume
+  for the vulnerability databases.
 
 [Dashboard on Kubernetes](../operations/deployment/dashboard-kubernetes.md)
 installs the chart from the identity provider registration to the first
