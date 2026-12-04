@@ -7,7 +7,7 @@ title: Introduction
 
 # eBPFsentinel
 
-A unified, kernel-native **Network & Security platform** for Linux - one Rust binary that replaces your firewall, IDS/IPS, DDoS mitigation, DLP, and 10+ more tools, all running in-kernel via eBPF at wire speed. Not an endpoint agent - it enforces security inline, right where your traffic flows.
+Network and host security for Linux 6.18 and later, in one eBPF agent that holds no root capability. One Rust binary carries the firewall, IDS/IPS, DDoS mitigation, NAT, load balancing and DLP of the network path, the workload firewall and Kubernetes `NetworkPolicy` of the node, and detections on its processes and files. Unwanted packets are dropped at XDP, before the network stack; what needs a regular expression, a protocol parser or a file read is decided in userspace, and the table below says which is which for each engine.
 
 eBPFsentinel attaches eBPF programs at XDP, TC, and uprobe hook points to inspect, filter, and react to network traffic with no kernel modules and no packet copies to userspace for the fast path. Written entirely in Rust - kernel programs and userspace - using the [Aya](https://aya-rs.dev/) framework.
 
@@ -27,12 +27,14 @@ One agent binary carries every security domain. Its packet engines:
 | **Threat Intelligence** | Source-agnostic OSINT feeds (CSV, JSON, plaintext, STIX 2.1), address and CIDR range matching, atomic reload, auto-blocking | TC classifier |
 | **L7 Firewall** | Application-layer filtering for HTTP, TLS/SNI, gRPC, SMTP, FTP, SMB with GeoIP source/destination matching | Userspace |
 | **DNS Intelligence** | Passive DNS capture, domain blocklists, behavioral reputation scoring, encrypted DNS detection (DoH/DoT) | TC classifier |
-| **L4 Load Balancer** | TCP/UDP/TLS passthrough with round-robin, weighted, IP hash, least-connections algorithms | XDP |
+| **L4 Load Balancer** | TCP/UDP/TLS passthrough with round-robin, weighted, IP hash, least-connections and Maglev algorithms | XDP |
 | **Connection Tracking** | Kernel netfilter CT probe via kfuncs, `nf_conn` field reading at runtime BTF offsets, SSE event stream | TC classifier |
 | **NAT** | SNAT/DNAT/masquerade/1:1/redirect/port-forward, NPTv6 (RFC 6296), hairpin NAT | TC ingress/egress |
 | **Packet Scrubbing** | TTL/hop limit normalization, MSS clamp, DF clear, IP ID random, TCP flag scrub, ECN strip, TOS normalize, TCP timestamp removal | TC classifier |
 
 Plus **policy routing** (multi-WAN failover with health checks and automatic default-route switching) and **zone segmentation** (interface-based security zones with inter-zone policies).
+
+Beside the packet engines, the same agent covers the node itself: the [workload firewall](configuration/workload-firewall.md) and [`NetworkPolicy`](features/network-policy.md) decided at `connect()`, [process detections](features/process-detections.md), [file watch](features/file-integrity.md), [write refusal](features/write-refusal.md) and [mass encryption](features/mass-encryption.md) killed with its workers, and what it sees of the network: [service map](features/service-map.md), [TCP health](features/tcp-health.md), [kernel drop reasons](features/kernel-drops.md) and [packet trace](features/packet-trace.md). The [feature overview](features/overview.md) lists every engine.
 
 ## Key Capabilities
 
@@ -62,7 +64,7 @@ Plus **policy routing** (multi-WAN failover with health checks and automatic def
 ## Who Is This For?
 
 - **Security engineers** who need kernel-speed network detection and response without kernel modules
-- **Platform teams** deploying network security on Linux hosts, VMs, or Kubernetes nodes
+- **Platform teams** deploying network and host security on Linux hosts, VMs, or Kubernetes nodes
 - **Compliance teams** needing audit trails, DLP, and threat detection for PCI-DSS, HIPAA, NIS2, DORA
 - **Teams migrating** from iptables + tc + ipset + fail2ban to a single unified agent, keeping Suricata where its application-layer rules matter (see [Compared with Suricata](features/ids.md#compared-with-suricata))
 
@@ -75,7 +77,7 @@ An [enterprise edition](features/enterprise/overview.md) adds ML anomaly detecti
 ## Next Steps
 
 - [Prerequisites](getting-started/prerequisites.md) - verify your system meets the requirements
-- [Installation](getting-started/installation.md) - build from source or use Docker
+- [Installation](getting-started/installation.md) - the signed package, tarball, image or chart
 - [Quickstart](getting-started/quickstart.md) - get the agent running in 5 minutes
 - [Core Concepts](getting-started/concepts.md) - understand the architecture before diving in
 - [Kubernetes Deployment](operations/deployment/kubernetes.md) - Helm chart and DaemonSet guide
