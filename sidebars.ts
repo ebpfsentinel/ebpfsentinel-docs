@@ -155,6 +155,7 @@ const sidebars: SidebarsConfig = {
             'features/enterprise/compliance-reports',
             'features/enterprise/regulated-estates',
             'features/enterprise/tamper-protection',
+            'features/enterprise/critical-controls',
             'features/enterprise/airgap',
             'features/enterprise/analytics',
             'features/enterprise/advanced-rbac',

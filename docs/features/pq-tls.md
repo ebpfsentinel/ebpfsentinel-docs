@@ -83,6 +83,7 @@ refuses an unsigned load; `unsigned` or `unsupported` where they do not.
 | Portal report and the portal's content channel | Outbound | `outbound_pq_mode` | `portal-reporting`, `content-channel` |
 | MISP and TAXII threat intelligence platforms | Outbound | `outbound_pq_mode` | `threat-intel-platform` |
 | Compliance report webhook | Outbound | `outbound_pq_mode` | `compliance-webhook` |
+| The customer's key service (OpenBao or Vault Transit) signing configuration and sealing evidence | Outbound | `outbound_pq_mode` | `key-custody` |
 | Compliance report mail, response webhooks, feed downloads | Outbound | `outbound_pq_mode` | `outbound` |
 | TLS inspection proxy | Both | hybrid first, classical fallback, never `require` | `tls-proxy-workload`, `tls-proxy-upstream` |
 

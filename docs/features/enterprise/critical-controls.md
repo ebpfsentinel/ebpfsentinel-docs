@@ -1,0 +1,121 @@
+# Critical Controls
+
+> **Edition: Critical** | licence features `fips-module`, `four-eyes`, `signed-config`, `customer-keys`
+
+## Overview
+
+Four controls for an estate whose auditor asks who holds the keys and who
+signed off a change. Each is a licence feature of its own, and each is off
+until it is configured:
+
+| Control | Licence feature | What it answers |
+|---------|-----------------|-----------------|
+| [FIPS 140-3 module](#fips-140-3-module) | `fips-module` | Which validated module the agent's cryptography runs in |
+| [Change approval and freeze windows](#change-approval) | `four-eyes` | No single person changes rules, response actions or configuration, and nobody changes them inside a freeze |
+| [Signed configuration](#signed-configuration) | `signed-config` | The agent runs only a configuration a key you hold signed |
+| [Customer-held keys](#customer-held-keys) | `customer-keys` | Signing and evidence keys stay in your key service; the agent keeps a key name |
+
+## FIPS 140-3 module
+
+Each release cuts the enterprise agent twice from the same commit: the
+standard build, and a FIPS build whose TLS and signatures go through AWS-LC
+FIPS, a module validated under FIPS 140-3. The module and its NIST CMVP
+certificate are named in `FIPS-MODULE.txt` in the tarball and in the image
+labels. Both are signed, listed in `enterprise-SHA256SUMS` and measured under
+their own names ([deployment](../../operations/deployment/enterprise.md#fips-edition)).
+
+The FIPS build refuses to start when the licence does not carry `fips-module`,
+and when the module does not answer that it runs in its approved mode. The
+standard build starts either way and says what it is. Both answer the same
+question on the same route:
+
+`GET /api/v1/crypto/module` names the module and its version, whether this is
+a FIPS build, whether the module runs in approved mode, the certificate
+covering that version when one is known, how the post-quantum algorithms stand
+against that certificate, and every primitive the binary runs outside the
+module. `tls_provider_approved` is true only when every cipher suite, key
+exchange group and signature algorithm the TLS provider offers is approved:
+with `pq_mode: prefer` it is false, because the classical X25519 fallback is
+not an approved group, and `pq_mode: require` keeps every link inside the
+approved set ([post-quantum TLS](../pq-tls.md)).
+`ebpfsentinel-enterprise-agent tls module` prints the same answer.
+
+## Change approval
+
+With `approvals.enabled`, a write to rules, response actions or configuration
+is held as a change instead of applying: it answers `202` with a change id,
+and the change applies only once a second principal approves it. The author
+of a change is refused with `403 SELF_APPROVAL`. A change nobody decides on
+expires after `approvals.expiry_minutes`. A direct API call is held like a
+console click, because the decision is made in the agent's write path.
+
+Inside a freeze window a covered write is refused with `409 FROZEN`, naming
+the window and its end, unless its JSON body carries
+`"emergency": {"reason": "..."}`. An emergency change is held and applies once
+two principals, neither of them its author, approve it. Windows hold writes
+whether or not `approvals.enabled` is set, and automated response keeps acting
+inside a window unless the window says otherwise, so a freeze never silences a
+kill on mass encryption. Every step is written to the audit trail.
+
+| Method | Path | Command | Description |
+|--------|------|---------|-------------|
+| `GET` | `/api/v1/changes` | `changes list` | The held changes, oldest first, with their diff, author, approvals and expiry |
+| `GET` | `/api/v1/changes/{id}` | `changes show` | One held change |
+| `POST` | `/api/v1/changes/{id}/approve` | `changes approve` | Approve, with an optional `reason` |
+| `POST` | `/api/v1/changes/{id}/refuse` | `changes refuse` | Refuse, with a required `reason`; the change is discarded |
+| `GET` | `/api/v1/freeze-windows` | `changes freeze-windows` | The configured windows with their current and next occurrence |
+
+The console shows the queue per tenant on its change control screen
+([governance](../../dashboard/governance.md)), and `ebpfsentinel-enterprise-agent changes`
+reads and decides from a terminal ([CLI](../../cli-reference/index.md#changes)).
+Configuration: [change approval and freeze windows](../../configuration/enterprise.md#change-approval-and-freeze-windows).
+
+## Signed configuration
+
+`--config-trust <DIR>` turns signed mode on. The agent reads the
+configuration file as bytes and checks it against `<config>.sig` and the
+public keys in that directory (`*.pub`, Ed25519 or ML-DSA-65) before anything
+parses it, then parses the copy that verified, so a file changed in between is
+never the one applied. A reload checks again; a reload refused keeps the
+configuration in force. Writes through the API are refused, since the agent
+holds no key that could sign what it would write.
+
+Every algorithm present among the trusted keys must have a valid signature:
+a directory holding an Ed25519 key and an ML-DSA-65 key accepts a file only
+when both signed it. The keys sit outside the signed file, so a configuration
+never names the keys it is checked against.
+
+`config sign` writes the signature where the private key lives and
+`config verify` checks a pair as the agent would
+([CLI](../../cli-reference/index.md#config-sign)). On Kubernetes, the chart's
+`signedConfig` values and the operator's `spec.signedConfig` mount a pair your
+pipeline signed and never sign themselves
+([operator](kubernetes-operator.md#a-configuration-signed-outside-the-cluster)).
+
+## Customer-held keys
+
+`enterprise.key_custody` names two keys held in your own key service, and the
+agent keeps a key name, never key material. `sign_key` signs configuration
+through `config sign --key-service`. `evidence_key` wraps a fresh AES-256-GCM
+data key per stored object: the pcapng files of network forensics and the
+compliance reports on disk. The console wraps the investigation results it
+records in a case and signs its audit seals the same way. A key deleted or
+disabled in the key service makes what it wrapped unreadable, and a download
+says so rather than failing.
+
+The key service sits behind one interface. The one supported today is OpenBao,
+through its Transit API, which HashiCorp Vault speaks as well; a cloud KMS or
+an HSM reached over PKCS#11 is not supported yet. OpenBao itself can be sealed
+by an HSM, which protects OpenBao's own storage; a Transit key generated and
+kept inside the HSM needs OpenBao's external keys (2.7 and later), which this
+product has not been tested against.
+
+Configuration: [customer-held keys](../../configuration/enterprise.md#customer-held-keys).
+
+## Licensing
+
+Each control is its own licence feature, carried by the Critical tier. With
+`--config-trust` and without `signed-config` the agent refuses to start; with
+a `key_custody` block and without `customer-keys` it refuses to start rather
+than store evidence in clear. Approvals or freeze windows configured without
+`four-eyes` are warned at start and writes apply without a second person.

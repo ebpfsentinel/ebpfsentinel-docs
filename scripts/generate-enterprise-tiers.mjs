@@ -66,6 +66,7 @@ const FEATURES = {
     'runtime-attestation',
     'sealed-audit',
   ],
+  'critical-controls.md': ['fips-module', 'four-eyes', 'signed-config', 'customer-keys'],
   'siem-integration.md': ['siem-integration'],
   'sigma-rules.md': ['sigma-rules'],
   'tamper-protection.md': ['tamper-protection'],

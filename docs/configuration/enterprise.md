@@ -988,6 +988,69 @@ such as the size of a feed that never refreshed, is left out rather than sent as
 zero. The portal drops this part for a deployment whose accepted list of
 collected fields predates it, as it does the inventory, and keeps the counters.
 
+### Change approval and freeze windows
+
+Licence feature `four-eyes`. With `approvals.enabled`, a write to a covered
+kind answers `202` with a change id instead of applying, and applies once a
+second principal approves it (`POST /api/v1/changes/{id}/approve`); its
+author is refused with `403 SELF_APPROVAL`. Inside a freeze window a covered
+write is refused with `409 FROZEN`, naming the window and its end, unless its
+JSON body carries `"emergency": {"reason": "..."}`: it is then held and
+applies once two principals, neither of them its author, approve it. Every
+step is written to the audit trail. Windows hold writes whether or not
+`approvals.enabled` is set.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `approvals.enabled` | bool | `false` | Hold covered writes for a second approver |
+| `approvals.kinds` | list | `[rules, response_actions, config]` | Which writes wait: `rules`, `response_actions`, `config` |
+| `approvals.expiry_minutes` | int | `1440` | A change nobody decides on is discarded after this; at most 30 days |
+| `freeze.windows[].id` | string | required | Stable identifier, returned in `409 FROZEN` |
+| `freeze.windows[].name` | string | required | What the refusal and the console show |
+| `freeze.windows[].timezone` | string | required | IANA time zone the times below are read in |
+| `freeze.windows[].start` / `end` | local date-time | none | A one-off window; set both, or `recurring` |
+| `freeze.windows[].recurring.days` | list | none | Weekly window: `mon` to `sun` |
+| `freeze.windows[].recurring.from` / `to` | `HH:MM` | none | `to` earlier than `from` runs past midnight |
+| `freeze.windows[].allow_automated_response` | bool | `true` | Automated response keeps acting inside the window unless `false`, so a freeze never silences a kill on mass encryption |
+
+`GET /api/v1/freeze-windows` answers the windows with the current and next
+occurrence; `ebpfsentinel-enterprise-agent changes freeze-windows` prints them.
+Example: `config/examples/change-control.yaml` in the enterprise tree.
+
+### Customer-held keys
+
+Licence feature `customer-keys`. `key_custody` names two keys held in the
+customer's own key service; the agent keeps a key name, never key material.
+The block holds one sub-block naming the service: today `openbao`, which
+speaks the Transit API of OpenBao and HashiCorp Vault. A key service without
+a block here (a cloud KMS, an HSM reached over PKCS#11) is not supported yet:
+`sign_key` and `evidence_key` keep their meaning when one is added. Stored evidence (the pcapng files of
+`forensics.capture` and the reports written to `compliance.output_dir`) is
+encrypted under a fresh AES-256-GCM data key per object, wrapped by
+`evidence_key`. A key deleted or disabled in the key service makes the evidence it
+wrapped unreadable, and a download says so. With this block and without the
+licence feature the agent refuses to start rather than store evidence in
+clear.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `key_custody.openbao.address` | string | required | HTTPS; plain HTTP only to this machine. No redirect is followed |
+| `key_custody.openbao.mount` | string | `transit` | Mount of the Transit engine |
+| `key_custody.openbao.ca_path` | string | none | CA trusted beside the platform's |
+| `key_custody.openbao.namespace` | string | none | OpenBao namespace |
+| `key_custody.openbao.auth.kubernetes` | object | none | `role`, `jwt_path`, `mount` (default `kubernetes`); on the chart, set `keyCustody.openbaoServiceAccountToken.enabled` |
+| `key_custody.openbao.auth.approle` | object | none | `role_id_path`, `secret_id_path`, `mount` (default `approle`) |
+| `key_custody.openbao.auth.token_path` | string | none | A file holding a token; exactly one of the three logins |
+| `key_custody.sign_key` | string | none | Key `config sign --key-service` signs with (`ed25519`) |
+| `key_custody.evidence_key` | string | none | Key wrapping evidence data keys (`aes256-gcm96`) |
+
+The file names where credentials are, never a credential: each is read at
+login, and the token is renewed at two thirds of its lease. OpenBao itself can
+be sealed by an HSM, which protects OpenBao's own storage; a Transit key
+generated and kept inside the HSM needs OpenBao's external keys (2.7 and
+later), which this product has not been tested against. Example and the Transit policy the agent
+needs: `config/examples/key-custody.yaml` in the enterprise tree.
+
 ### Validation Rules
 
 - `license_path` cannot be empty if set

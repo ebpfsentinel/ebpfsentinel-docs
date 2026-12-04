@@ -27,6 +27,7 @@ The line the agent draws is between a destination **we** chose and a destination
 | `response-webhook` | Permitted | The endpoint an automated response action names. |
 | `threat-intel-platform` | Permitted | The TAXII collection or MISP instance your configuration names. |
 | `local-agent` | Permitted | The command line reaching the agent on this machine's loopback address, as `stop` does. |
+| `key-custody` | Permitted | The OpenBao or Vault Transit service `key_custody` names, inside your network. |
 
 The loops the agent inherits from the community edition are asked the same way:
 

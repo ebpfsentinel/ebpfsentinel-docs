@@ -154,6 +154,9 @@ suites = ["enterprise/05-enterprise-siem", "enterprise/20-enterprise-otlp-siem",
 [pages."features/enterprise/sigma-rules"]
 suites = ["enterprise/34-enterprise-sigma-import"]
 
+[pages."features/enterprise/critical-controls"]
+suites = ["enterprise/77-enterprise-change-control", "enterprise/71-enterprise-cli-every-leaf", "enterprise/01-enterprise-license"]
+
 [pages."features/enterprise/tamper-protection"]
 suites = ["enterprise/62-enterprise-signed-stop"]
 

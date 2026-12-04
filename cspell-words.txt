@@ -135,6 +135,7 @@ clusterip
 clusterrole
 cmdb
 cmdline
+CMVP
 cname
 cnis
 cockroachdb
