@@ -32,7 +32,7 @@ editor sits behind every settings path ending in `edit` that the other screens l
 | Screen | Path | Needs | Section | What it sets |
 |--------|------|-------|---------|--------------|
 | AI and LLM security | `/ai-security` | licence feature `ai-llm-security` | `enterprise.ai_security` | Shadow AI detection, AI-aware DLP, exfiltration thresholds, encrypted DNS policy and custom providers. A state tab shows what the host runs now (the providers it recognises, the uses it saw, the prompt patterns, the busiest sources, the encrypted resolvers reached, the policy over agents calling models), each part changed there by whoever may push configuration; see [AI security](../features/enterprise/ai-security.md) |
-| DNS entropy | `/dns-entropy` | licence feature `ml-detection`, permission `PushAgentConfig` | `enterprise.dns_entropy` | Names that read as generated rather than typed, and labels long enough to carry data |
+| DNS entropy | `/dns-intel/entropy` | licence feature `ml-detection`, permission `PushAgentConfig` | `enterprise.dns_entropy` | Names that read as generated rather than typed, and labels long enough to carry data |
 | Agent audit trail | `/agent-audit` | permission `PushAgentConfig` | `audit` | What the agent records about the acts taken against it, and how long it keeps them |
 | Agent management | `/agent-management` | permission `PushAgentConfig` | `management` | Who reconciles this agent's configuration, and where that is done |
 | Usage telemetry | `/telemetry` | permission `PushAgentConfig` | `telemetry` | Whether this agent sends the anonymous heartbeat, and where it keeps the identifier it reports under |

@@ -15,7 +15,7 @@ The end-to-end suite runs axe-core through Playwright with the `wcag2a`,
 `wcag2aa` and `wcag22aa` rule tags and fails on any **critical** or **serious**
 violation. It covers six routes, each in the light and the dark theme: Overview
 (`/`), Alerts (`/alerts`), Fleet (`/fleet`), Topology (`/topology`), Compliance
-(`/compliance`) and Audit & License (`/audit-license`). Every other route is
+(`/compliance`) and Console actions (`/audit-license`). Every other route is
 covered by component tests and review, not by axe-core.
 
 The suite runs on every pull request and every push to main. It drives the
