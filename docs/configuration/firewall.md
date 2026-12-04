@@ -79,6 +79,7 @@ firewall:
 | `priority` | `integer` | Yes | Evaluation order (lowest = first) |
 | `action` | `string` | Yes | `allow`/`pass`, `deny`/`drop`/`block`, `log`, or `reject`/`reset` (forge TCP RST / ICMP unreachable) |
 | `enabled` | `bool` | No | Enable/disable this rule (default: `true`) |
+| `description` | `string` | No | Why the rule exists, listed beside it by `GET /api/v1/firewall/rules` and the console; never read by the datapath |
 | `mode` | `string` | No | `enforce` (default) decides traffic; `shadow` decides nothing and counts what the rule would have done. See [Shadow mode](#shadow-mode) |
 | `protocol` | `string` | No | `tcp`, `udp`, `icmp`, or `any` (default: `any`) |
 | `src_ip` | `string` | No | Source CIDR (`10.0.0.0/8`, `2001:db8::/32`) |

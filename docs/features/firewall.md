@@ -73,6 +73,23 @@ Each rule field is optional - omitted fields act as wildcards:
 
 **Default policy** (`pass` or `drop`) applies when no rule matches. Maximum 4096 rules per address family. A rule reload never leaves the datapath between two sets: the new rules, fast-path `HashMap` entries included, are written beside the ones in force and published by a single map write, after which the previous set's entries are removed. If the kernel refuses any write, nothing is published, the previous rules stay enforced, the API keeps listing them, and the change or reload fails with the kernel's error. The same holds when the fast-path tables (65 536 exact five-tuple entries, 16 384 protocol and port entries) cannot hold the new set's entries beside the ones in force: the reload is refused rather than leaving a rule out.
 
+### What each rule has decided
+
+`GET /api/v1/firewall/rules` lists beside each rule `hits`, the packets it
+decided since the agent started, and `last_hit_ns`, when it last decided one
+(nanoseconds since the Unix epoch, to the second). The kernel counts per
+loaded entry, in the array and on the hash fast paths, and a reload starts the
+new set's counters at zero; the agent adds what the replaced set counted to
+each rule before the swap, so a rule keeps its total across reloads and loses
+it when it is removed. Packets decided between that read and the swap are not
+counted, and none is counted against another rule. A packet traced by
+`ebpfsentinel-agent trace` is not counted. Three kinds of rule read zero
+whatever they see: a rule held in the prefix tables (an address-only rule the
+datapath answers before the scan), a workload rule, decided in the socket
+hooks, and a rule in shadow mode, whose counts are under
+`GET /api/v1/firewall/shadow`. Where the rules are not in the kernel the two
+fields are absent.
+
 ### Rules written through the API
 
 Every rule carries its `origin`: `config` for a rule the configuration file
