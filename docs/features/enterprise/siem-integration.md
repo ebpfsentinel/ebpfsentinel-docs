@@ -378,7 +378,7 @@ Exports events as NDJSON (one JSON object per line) to any S3-compatible object 
 
 Key features:
 
-- **Date-partitioned keys** - objects stored as `{prefix}/year=YYYY/month=MM/day=DD/hour=HH/{batch_id}.ndjson.gz` for efficient partition pruning
+- **Date-partitioned keys** - objects stored as `{prefix}/year=YYYY/month=MM/day=DD/hour=HH/{batch_id}-{writer}-{sequence}.ndjson.gz` for efficient partition pruning; `writer` is random per process and `sequence` counts its batches, so two agents or two batches in one millisecond never overwrite each other
 - **Gzip compression** - configurable (enabled by default), reduces storage costs by 80-90%. The key follows it: with `compress: false` the object is written as `.ndjson`, so a reader is never handed plain text under a gzip name
 - **S3-compatible** - works with AWS S3, MinIO, Cloudflare R2, DigitalOcean Spaces, or any S3 API-compatible store, addressed path-style (`{endpoint}/{bucket}/{key}`)
 - **Authentication** - with an access key and its secret, every write is signed with Signature Version 4 for the configured `region`. With either half missing the write leaves unsigned, which only a bucket open to anonymous writes accepts: no instance role or environment variable is looked up

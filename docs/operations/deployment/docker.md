@@ -147,7 +147,7 @@ sudo chmod 640 ebpfsentinel.yaml
 #    tarball: it grants `userns` to /usr/local/bin/ebpfsentinel-agent, the path
 #    the image runs, and leaves the restriction in force for everything else.
 #    The profile is not a release file of its own: take it out of the tarball
-#    of the release compose.yaml came from, checked against the same SHA256SUMS.
+#    of the release compose.yaml came from, checked against ebpfsentinel-SHA256SUMS.
 VER=$(awk '$1 == "image:" && $2 ~ /^ghcr\.io\/ebpfsentinel\/ebpfsentinel:/ { sub(/.*:/, "", $2); print $2 }' compose.yaml)
 ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
 TGZ="ebpfsentinel-${VER}-linux-${ARCH}.tar.gz"
