@@ -33,8 +33,10 @@ the module's licence notice beside them. Both are signed, listed in
 `enterprise-SHA256SUMS` and measured under their own names
 ([deployment](../../operations/deployment/enterprise.md#fips-edition)).
 
-The FIPS build refuses to start when the licence does not carry `fips-module`,
-and when the module does not answer that it runs in its approved mode. The
+The FIPS build refuses to start when the licence never carried `fips-module`
+(no key, a key without it, or a revoked key), and when the module does not
+answer that it runs in its approved mode. A key that carried it and has lapsed
+keeps the FIPS build running, with a warning. The
 standard build starts either way and says what it is. Both answer the same
 question on the same route:
 
@@ -140,7 +142,11 @@ Configuration: [customer-held keys](../../configuration/enterprise.md#customer-h
 ## Licensing
 
 Each control is its own licence feature, carried by the Critical tier. With
-`--config-trust` and without `signed-config` the agent refuses to start; with
-a `key_custody` block and without `customer-keys` it refuses to start rather
-than store evidence in clear. Approvals or freeze windows configured without
+`--config-trust` and a key that never carried `signed-config` the agent refuses
+to start; with a `key_custody` block and a key that never carried
+`customer-keys` it refuses to start rather than store evidence in clear. Both
+are judged on the signed key as it reads, so a key that carried the feature
+and lapsed keeps verification and sealing running, with a warning: an expiry
+never switches a protection off
+([Protections that outlive the key](license.md#protections-that-outlive-the-key)). Approvals or freeze windows configured without
 `four-eyes` are warned at start and writes apply without a second person.

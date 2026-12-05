@@ -1926,7 +1926,7 @@ below are read when the binary runs as the daemon, and a subcommand ignores them
 | `--license <PATH>` | License key file. Also read from the `EBPFSENTINEL_LICENSE` environment variable. Absent here and in `enterprise.license_path`, the agent starts in open-source mode rather than refusing to start | From `enterprise.license_path` |
 | `--bind-address <ADDR>` | Bind address of the enterprise API | `127.0.0.1` |
 | `--enterprise-port <PORT>` | Port of the enterprise API | `8444` |
-| `--config-trust <DIR>` | Signed mode: the directory of public keys (`*.pub`, PEM) the configuration must be signed by. Also read from the `EBPFSENTINEL_CONFIG_TRUST` environment variable. The agent then refuses to start, and a reload is refused, unless `<config>.sig` verifies; needs `signed-config` on the licence ([Critical controls](../features/enterprise/critical-controls.md#signed-configuration)) | Off |
+| `--config-trust <DIR>` | Signed mode: the directory of public keys (`*.pub`, PEM) the configuration must be signed by. Also read from the `EBPFSENTINEL_CONFIG_TRUST` environment variable. The agent then refuses to start, and a reload is refused, unless `<config>.sig` verifies; needs a licence that carries `signed-config`, in force or lapsed ([Critical controls](../features/enterprise/critical-controls.md#signed-configuration)) | Off |
 
 ### fingerprint
 
