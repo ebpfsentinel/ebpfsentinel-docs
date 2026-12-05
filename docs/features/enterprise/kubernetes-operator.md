@@ -11,7 +11,7 @@ declarative and reviewable in the same place as the rest of its manifests.
 
 It ships as its own binary and one image,
 `ghcr.io/ebpfsentinel/ebpfsentinel-operator`, built and signed by the same
-release pipeline as the agent. The image carries every kind, the agent's 21
+release pipeline as the agent, for `amd64` and `arm64`. The image carries every kind, the agent's 21
 open source policy kinds and the 15 enterprise ones alike; the licence decides
 which of them are reconciled. It is tagged with the release version and
 cosign-signed, the same way the
@@ -48,6 +48,17 @@ A licence past the date written in it keeps the operator reconciling for
 and a warning naming the end of that window is logged every time the Secret is
 read. The operator stands down when the window closes, the day the agents it
 manages lose their enterprise features, never two weeks before them.
+
+### Revocation
+
+The same Secret can carry the revocation list, the portal's offline bundle,
+under the key `revocations` (chart value `license.revocationsKey`,
+`LICENSE_REVOCATIONS_KEY` on the Deployment). A licence that a list signed by
+the issuer names is refused, the one in the Secret and a renewal taken from an
+agent alike, so the operator stops as it does without a licence. Only lists
+carrying the issuer's two signatures count, as on the
+[agent](license.md#revocation); entries nobody signed withdraw nothing, and a
+key that is absent or empty revokes nothing.
 
 ### Renewal from the agents
 
@@ -272,6 +283,14 @@ on the condition, while the patterns the agent ships, written with their id
 and expression unchanged, still reach the agents under any licence. A pattern
 written `enabled: false` is rendered nowhere and asks for nothing.
 
+### Which tag an agent runs
+
+`spec.image.tag` left empty is the release this operator was built with, never
+`latest`: the enterprise release for a repository whose last path segment
+starts with `ebpfsentinel-enterprise`, the agent release for any other. The
+warden image follows the same rule, so upgrading the operator moves agents
+naming no tag to its release.
+
 ### Running a second tag on some nodes
 
 `spec.image.canary` on an agent resource pins another tag to named nodes,
@@ -378,11 +397,11 @@ Chart values the rest of this page does not name:
 
 | Value | Default | What it does |
 |---|---|---|
-| `installCRDs` | `true` | Installs the custom resource definitions with the chart. They carry `helm.sh/resource-policy: keep`, so turning this off or uninstalling deletes none of them nor any resource of their kind; `false` when the definitions are applied separately (`config/crd/crds.yaml` of the release). |
+| `installCRDs` | `true` | Installs the custom resource definitions with the chart. They carry `helm.sh/resource-policy: keep`, so turning this off or uninstalling deletes none of them nor any resource of their kind; `false` when the definitions are applied separately (`config/crd/crds.yaml` of the release), server-side: `kubectl apply --server-side -f crds.yaml`. A client-side apply keeps a last applied copy in an annotation the API server caps at 256 KiB, and the agent's definition comes close; an Argo CD Application installing the chart sets the sync option `ServerSideApply=true` for the same reason. |
 | `agentAuth.token` | `""` | The agent credential inline, used only when `agentAuth.secretName` is empty. It lands in the pod specification in clear; for a trial, never in production. |
 | `healthPort` | `8081` | Port the operator serves `/healthz`, `/readyz` and `/metrics` on, and the Service and probes point at. |
 | `webhook.port` | `9443` | Port the admission webhook listens on inside the pod. |
-| `webhook.tls.validityDays` | `3650` | Validity of the certificate and authority the chart issues for the webhook. The pair is reused on every upgrade; delete its Secret and upgrade to issue a new one. |
+| `webhook.tls.validityDays` | `365` | Validity of the certificate and authority the chart issues for the webhook. The pair is reused on every upgrade until two thirds of its validity have passed, a mark the chart keeps on its Secret as `ebpfsentinel.io/renew-after`; the first upgrade after that issues a new one, as does deleting the Secret. |
 | `podSecurityContext.runAsGroup` | `65532` | Primary group of the operator process, distroless `nonroot`, numeric beside `runAsUser` so the kubelet can check it. |
 
 The agents the operator deploys need Linux 6.18 or later with BTF on every
@@ -879,7 +898,8 @@ The leader alone also gives Services of type `LoadBalancer` an address from
 the pools a `LoadBalancerConfig` declares, so no address is handed out twice;
 [Services of type LoadBalancer](../../configuration/loadbalancer.md#services-of-type-loadbalancer)
 covers pools, annotations, conditions and release. The chart values
-`serviceLoadBalancer.enabled` (on by default) and
+`serviceLoadBalancer.enabled` (off by default, so a cluster where another
+implementation answers for LoadBalancer Services keeps it) and
 `serviceLoadBalancer.claimUnclassed` (off by default) decide which Services
 it claims, and the operator's role grants it Services, their status and
 EndpointSlices for that purpose.

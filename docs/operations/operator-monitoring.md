@@ -58,7 +58,10 @@ group.
 ## What a healthy loop looks like
 
 - `sum(ebpfsentinel_operator_leader)` is exactly 1 per installation, and the
-  replica count matches the chart's `replicaCount`.
+  replicas scraped match the chart's `replicaCount`. Only the leader is Ready:
+  above one replica the Deployment never reads as fully available, so a health
+  check waiting for every replica waits forever. Above one, with `affinity`
+  left empty, the chart asks the replicas onto different nodes.
 - `reconcile_total` moves steadily for every controller that has resources,
   even when nobody edits anything, because each resource is requeued on a
   timer after every pass. A flat line on the leader for a kind that has
