@@ -29,7 +29,7 @@ Two kinds of key exist, and they differ in one field:
   "expires_at": "2027-01-01T23:59:59Z",
   "max_agents": 50,
   "max_cores_per_agent": 32,
-  "key_id": "afc51a12b85c000f"
+  "key_id": "<key-id>"
 }
 ```
 
@@ -100,6 +100,13 @@ above it carries it too.
 | `four-eyes` | Critical | A second person approving every change to rules, response actions and configuration, and freeze windows. See [Change approval](critical-controls.md#change-approval) | - |
 | `signed-config` | Critical | The agent running only a configuration a key you hold signed. See [Signed configuration](critical-controls.md#signed-configuration) | - |
 | `customer-keys` | Critical | Signing and evidence keys kept in your own key service, the agent keeping a key name. See [Customer-held keys](critical-controls.md#customer-held-keys) | - |
+
+### A feature this release does not know
+
+A key issued for a later release can name a feature this agent has never
+heard of. That name is ignored, never fatal: every other feature in the key is
+granted, and the agent logs one warning per licence read naming what it left
+out. Upgrading the agent is what makes the newer feature available.
 
 ### The write refusal is a configuration, not a licence
 
@@ -259,7 +266,7 @@ Output includes the pair that signed the key and both signature verification
 results:
 
 ```
-  Signing key:  afc51a12b85c000f
+  Signing key:  <key-id>
   Ed25519 sig:  VALID
   ML-DSA-65 sig: VALID
 ```
@@ -437,17 +444,26 @@ The License-as-Computation-Parameter mechanism (AES-256-GCM encryption of the ML
 
 ### Binary Integrity Self-Check
 
-Release builds verify their own `.text` section hash against a signed manifest at startup:
+A release build checks its own SHA-256 against the signed measurements
+manifest published with that release (`measurements.signed`, dual-signed
+Ed25519 + ML-DSA-65) before it grants any enterprise feature. The agent reads
+it from `EBPFSENTINEL_MEASUREMENTS` when that variable is set, otherwise from
+`measurements.signed` beside the executable.
 
-```bash
-# Generate integrity manifest during CI build
-ebpfsentinel-license integrity-hash \
-  --binary target/release/ebpfsentinel-enterprise-agent \
-  --signing-key release-signing.key \
-  --output integrity.manifest
-```
+A release build that finds no manifest, or one that is tampered, unsigned or
+does not list the running binary, withholds the enterprise features and runs
+on the open-source feature set, logging a warning that names the path it
+read. It never exits for this reason: the datapath loads and enforces as it
+would on no licence.
 
-Integrity failure exits with code 2 (no fallback to OSS mode).
+Each deployment mode puts the manifest of the `measurements/v<version>`
+release where the agent reads it:
+
+- **Helm chart**: `--set-file measurements.signed=measurements.signed`, or
+  `measurements.existingConfigMap` naming a ConfigMap you manage.
+- **Compose**: `./measurements.signed` beside the Compose file.
+- **Tarball**: `install.sh` and the systemd unit install it to
+  `/etc/ebpfsentinel/measurements.signed`.
 
 The manifest is signed with the **release** pair, never the licence pair: a
 licence says what a customer bought, a manifest says what a binary is, and a
@@ -747,7 +763,7 @@ Returns licence status (200 OK or 402 Payment Required):
   "expires_at": "2027-01-01T23:59:59Z",
   "grace_until": "2027-01-15T23:59:59Z",
   "in_grace": false,
-  "key_id": "afc51a12b85c000f",
+  "key_id": "<key-id>",
   "max_agents": 50,
   "max_cores_per_agent": 32,
   "host_cores": 30,
