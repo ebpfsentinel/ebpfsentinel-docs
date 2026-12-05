@@ -181,7 +181,7 @@ History store. When omitted, the dashboard runs with live data only.
 | `user` | string | (required) | Non-empty. |
 | `password_file` | path | (required) | Same disk-only contract as `oidc.client_secret_file`. |
 | `database` | string | (required) | Non-empty. |
-| `table_prefix` | string | (required) | Used as a prefix on every table the dashboard creates. |
+| `table_prefix` | string | (required) | Prefix of every table the dashboard creates, joined to the table name by an underscore the dashboard adds (`dash` gives `dash_alerts`). |
 | `tls_ca_path` | path | unset | Must exist when set. |
 | `retention_days` | u32 | `30` | `1..=3650`. |
 | `batch_size` | usize | `1000` | `1..=100000`. Number of rows accumulated before a batch insert is flushed. |
@@ -458,7 +458,6 @@ SMTP relay the deployment names.
 | `smtp_port` | u16 | `587` | |
 | `smtp_username` | string | empty | Empty, the relay is reached without authentication. |
 | `smtp_password` | path | unset | Path to a file holding the relay password, read at startup like every other secret. |
-| `smtp_password_file` | path | unset | Accepted and not read: the password comes from the file `smtp_password` names. |
 | `from_address` | string | `noreply@ebpfsentinel.local` | The sender of every mail. |
 | `smtp_starttls` | bool | `true` | Upgrade the connection with STARTTLS. |
 | `eval_interval_seconds` | u64 | `60` | `1..=3600`. How often the console looks for a notification to send. |
