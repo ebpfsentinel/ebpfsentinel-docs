@@ -293,9 +293,9 @@ enterprise:
   multi_cluster:
     enabled: false
     is_management: false                # true on the management cluster
-    management_endpoint: http://mgmt.example.com:8444  # set on member clusters;
+    management_endpoint: https://mgmt.example.com:8444  # set on member clusters;
                                                        # https on mtls.listen_port when mtls is on
-    advertise_endpoint: http://10.0.0.12:8444  # how the management cluster reaches this member;
+    advertise_endpoint: https://10.0.0.12:8444 # how the management cluster reaches this member;
                                                # loopback, localhost and 0.0.0.0 are refused
     # management_api_key_file: /etc/ebpfsentinel/management-api-key  # X-API-Key sent to an
                                                # authenticating management cluster without mtls
@@ -310,7 +310,7 @@ enterprise:
     insecure_plaintext: false           # an http:// address off loopback is refused unless
                                         # true: only for a link inside a tunnel you terminate;
                                         # the agent warns at every start while it is set
-    # Mutual-TLS for inter-cluster auth (optional; default off = plain HTTP).
+    # Mutual-TLS for inter-cluster auth (optional; off = TLS from enterprise.api.tls or a terminator).
     # When enabled, federation routes move to a dedicated client-cert-required
     # listener and the presented client-cert fingerprint is pinned per cluster.
     # See features/enterprise/multicluster.md → "Mutual TLS" for the migration.
@@ -621,7 +621,7 @@ Each `taxii` entry:
 | Field | Type | Default | Meaning |
 |-------|------|---------|---------|
 | `id` | string | required | What the marker, the counters and every indicator's provenance are keyed on. Letters, digits, `-`, `_` and `.` |
-| `discovery_url` | string | required | The TAXII discovery document. `https` unless the host is loopback |
+| `discovery_url` | string | required | The TAXII discovery document. `https` unless the host is loopback (`localhost`, `127.0.0.1` or `[::1]`, each with an optional port); an address with a user name before the host, a backslash, a query or a fragment is refused |
 | `collections` | list | empty | Which collections to poll. Empty means every collection the API roots serve |
 | `auth` | string | `none` | `none`, `basic` or `bearer`. Anything else is refused at boot, naming the field |
 | `username` | string | none | Required by `basic` |
@@ -635,7 +635,7 @@ Each `misp` entry:
 | Field | Type | Default | Meaning |
 |-------|------|---------|---------|
 | `id` | string | required | Same rules and same role as a TAXII source's |
-| `base_url` | string | required | The instance address, no path. `https` unless the host is loopback |
+| `base_url` | string | required | The instance address, no path. `https` unless the host is loopback (`localhost`, `127.0.0.1` or `[::1]`, each with an optional port); an address with a user name before the host, a backslash, a query or a fragment is refused |
 | `key_file` | string | required | The automation key, read on every request. Read access is all it needs |
 | `tags` | list | empty | Only attributes carrying one of these tags. Empty sends no tag filter |
 | `distribution` | list | empty | Only attributes at one of these distribution levels. Empty sends none |
@@ -882,11 +882,13 @@ The agent joins once with the **join secret** a person minted in the portal,
 stores the per-agent credential it receives at `state_path`, and heartbeats from
 then on. The two secrets are not interchangeable: the join secret can be
 withdrawn without touching agents that already joined, and the stored credential
-only ever heartbeats. An agent whose credential is refused (HTTP 401) discards it
-and joins again, logging `The portal refused this agent's credential; enrolled
+only ever heartbeats. An agent whose credential the portal refuses (HTTP 401
+carrying the portal's `invalid_credentials` code) discards it and joins again, logging `The portal refused this agent's credential; enrolled
 again`; a refused join secret logs `Portal reporting failed` with `the portal
 refused the secret`; an agent that simply cannot reach the portal keeps
-what it holds and retries with a backoff that grows to fifteen minutes.
+what it holds and retries with a backoff that grows to fifteen minutes. A 401
+from anything else on the path, an inspecting proxy or an ingress, is retried
+the same way with the credential kept.
 
 What travels is the agent's name, its version, and on each heartbeat the
 licence it runs on: the SHA-256 fingerprint of the key file, the one the
@@ -913,7 +915,7 @@ no heartbeat answer at all: it copies the portal's **Offline bundle** to
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `portal.enabled` | bool | `false` | Report to the portal. Everything below is ignored when false |
-| `portal.base_url` | string | none | Where the portal answers. Required when enabled. `https` unless the host is loopback |
+| `portal.base_url` | string | none | Where the portal answers. Required when enabled. `https` unless the host is loopback (`localhost`, `127.0.0.1` or `[::1]`, each with an optional port); an address with a user name before the host, a backslash, a query or a fragment is refused |
 | `portal.join_secret` | string | none | The join secret inline. Prefer one of the two options below |
 | `portal.join_secret_file` | string | none | Path to a file holding the join secret. Cannot be combined with `join_secret` |
 | `portal.agent_name` | string | host name | The name this agent reports under. Up to 253 characters, no control characters |
