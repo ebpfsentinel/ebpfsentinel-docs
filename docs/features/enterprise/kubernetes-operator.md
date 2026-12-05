@@ -28,17 +28,92 @@ It reads the licence from a Secret in its own namespace -
 both signatures, Ed25519 and ML-DSA-65, against the issuer's keys built into
 the binary, exactly as the [enterprise agent](license.md) does.
 
-A missing Secret, a document that does not verify, an expired one or one that
-does not carry the feature all have the same outcome: the operator logs the
-reason and exits before any controller starts, the agent controller included,
-and Kubernetes restarts it until a licence that admits it is there. The Secret
-is read again every five minutes (`LICENSE_REFRESH_SECONDS`, thirty seconds at
-the least), so a licence that expires, is withdrawn or stops carrying the
-feature makes a running operator stand down the same way. A read the API
-server does not answer is not a verdict: the operator logs it and asks again
-at the next interval, and stands down only after five unanswered reads in a
-row. Agents already deployed keep running; nothing reconciles them until the
-licence is back.
+A missing Secret, a document that does not verify, one whose grace window has
+closed or one that does not carry the feature all have the same outcome: the
+operator logs the reason and exits before any controller starts, the agent
+controller included, and Kubernetes restarts it until a licence that admits it
+is there. The Secret is read again every five minutes
+(`LICENSE_REFRESH_SECONDS`, thirty seconds at the least), so a licence that is
+replaced, withdrawn or stops carrying the feature makes a running operator
+stand down the same way and come back on what is there now, without anybody
+restarting it. A read the API server does not answer is not a verdict: the
+operator logs it and asks again at the next interval, and stands down only
+after five unanswered reads in a row. Agents already deployed keep running;
+nothing reconciles them until the licence is back.
+
+### Expiry and grace
+
+A licence past the date written in it keeps the operator reconciling for
+**14 days** more, the same grace window the [agent grants](license.md#expiry-and-grace),
+and a warning naming the end of that window is logged every time the Secret is
+read. The operator stands down when the window closes, the day the agents it
+manages lose their enterprise features, never two weeks before them.
+
+### Renewal from the agents
+
+An enterprise agent enrolled with the portal receives its renewed licence on
+its own. On every read of the licence the operator asks the enterprise agents
+it manages, pod by pod, for the document each runs on
+(`GET /api/v1/license/document`, with the same token as its other agent
+calls). It verifies both signatures itself and keeps a document only when it
+is issued to the same organisation as the licence held, carries the
+`kubernetes-operator` feature and runs strictly later than both the
+customer's Secret and any renewal already kept: a renewal never downgrades.
+It writes that document into a Secret of its own, `ebpfsentinel-license-renewed`
+(`LICENSE_RENEWED_SECRET`), under the same key as the customer's Secret,
+labelled `ebpfsentinel.io/license-renewal: "true"` and owned by nothing. The
+customer's Secret is never written.
+
+The operator then holds the later of the two licences, so writing a renewal
+changes the licence it runs on, and it stands down and comes back on it.
+Agents in the operator's namespace that name the customer's Secret in their
+`EnterpriseSettings` mount the renewed Secret in its place. Agents elsewhere
+keep the Secret they name: an enrolled agent renews itself anyway. A licence
+installed in the customer's Secret that runs later than the renewal wins
+back, and the grace window stays the same whichever Secret the licence came
+from.
+
+Every agent resource says which case applies in its `LicenseRenewal`
+condition:
+
+| Reason | Status | Meaning |
+|---|---|---|
+| `RenewedFromAgents` | True | the operator runs on a renewal it took from its agents; the message names the Secret and the date |
+| `CustomerSecret` | True | the operator runs on the customer's Secret and an agent answers, so the next renewal is taken over; also the reason before the agents were first asked |
+| `ManualRenewalNeeded` | False | renewal from agents is turned off, or no agent answered with a licence because none is enrolled with the portal or the cluster is air-gapped |
+
+The chart value `license.renewFromAgents: false` (`LICENSE_RENEW_FROM_AGENTS=false`
+on the operator) turns it off: the renewed Secret is then neither read nor
+written.
+
+On an air-gapped cluster, or with renewal turned off, install the renewed
+licence by hand, in the customer's Secret, before the grace window closes:
+
+```bash
+kubectl -n ebpfsentinel create secret generic ebpfsentinel-license \
+    --from-file=license=license.key --dry-run=client -o yaml | kubectl apply -f -
+```
+
+The operator reads it within one refresh period and the agents follow.
+
+### Licensed agents
+
+A licence's `max_agents` is a subscription term: the agent reports it at
+`GET /api/v1/license` and the portal counts it, and no agent refuses to run
+past it. The operator reports it the same way. Every agent resource carries a
+`Licensed` condition judging the agents scheduled by every `EbpfSentinelAgent`
+resource the operator watches together, never one resource alone, so an
+estate split across namespaces is counted whole:
+
+| Reason | Status | Meaning |
+|---|---|---|
+| `WithinLicensedAgents` | True | the estate schedules no more agents than the licence names; the message gives both numbers |
+| `AgentsExceedLicense` | False | the estate schedules more; the message gives the total, the ceiling and the share of this resource |
+| `EstateUncounted` | Unknown | the other agent resources could not be read, so the estate was not judged |
+
+A licence naming no ceiling (`max_agents` of 0) carries no `Licensed`
+condition on the agent resource. Nothing is withheld either way: the DaemonSet
+is rendered and rolled out whatever the condition says.
 
 ## How a policy reaches an agent
 
@@ -129,7 +204,7 @@ carried before the pass, so a restart or a new leader does not repeat them.
 | `Unselected` | Warning | no agent in the namespace selects the resource |
 | `Refused` | Warning | a value the resource sets was dropped for another resource's; the note names both and which one runs |
 | `Released` | Normal | an agent resource being deleted had its DaemonSet removed, a `TenantPolicy` being deleted had its tenant resumed, or a resource of a kind the licence no longer carries had the operator's finalizers taken off, and is free to go |
-| `PoliciesSkipped` | Warning | an agent resource left policies out because their engine is set to `false` under `spec.features`, or the list of them changed; each such policy's `Ready` reason is `EngineDisabled` |
+| `PoliciesSkipped` | Warning | an agent resource left policies out because their engine is set to `false` under `spec.features`, or because it names no `spec.enterprisePort` and so runs the OSS edition, which reads no enterprise kind, or the list of them changed; each such policy's `Ready` reason is `EngineDisabled` or `EditionMismatch` |
 | `FieldsIgnored` | Warning | the resource sets a field the agent no longer reads; the note names them and the `FieldsIgnored` condition stays `True` while they are set |
 | `ReconcileFailed` | Warning | a pass failed and will be retried, after 5 seconds and then twice as long each time up to 5 minutes; repeats fold into one event series |
 | `NotLicensed` | Warning | an enterprise kind the licence does not carry, or a block the resource sets that the licence lacks the feature for; the note names each block and its feature, and the `Licensed` condition stays `False` while they are set |
