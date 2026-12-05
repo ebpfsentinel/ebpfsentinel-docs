@@ -25,6 +25,7 @@ fast. Every value is validated below.
 |---|---|---|---|
 | `bind` | `host:port` | `0.0.0.0:8080` | Port in `1..=65535`. |
 | `public_url` | URL | `https://dashboard.example.com` | Must be `http(s)://`. |
+| `tls.enabled` | bool | `false` | `true` terminates TLS in the process with rustls, for an air-gapped or single-binary install; otherwise put a reverse proxy, an ingress or a mesh sidecar in front. |
 | `tls.cert_path` | path | unset | Must exist when set. Set together with `key_path`. |
 | `tls.key_path` | path | unset | Must exist when set. Warn if mode > `0640`. |
 | `tls.pq_mode` | `prefer` \| `require` \| `disable` | `prefer` | Post-quantum key exchange on the listener. See below. |
@@ -32,6 +33,7 @@ fast. Every value is validated below.
 | `trusted_proxies` | address or range list | `[]` | Each an address or `a.b.c.d/n`, `x::y/n`. See below. |
 | `static_dir` | path | `/app/site` | Static asset root served at `/`. |
 | `request_timeout_seconds` | u64 | `30` | `1..=600`. |
+| `standalone` | bool | `false` | UI development only: the console serves its pages and an in-process API of synthetic data, and reads no agent, identity provider, tenant or ClickHouse section. `EBPFSENTINEL_STANDALONE=1` does the same. A build without standalone mode refuses `true` at load. |
 
 The rate limits on `/auth/login` and `/auth/callback` (1 per second,
 burst 3), `/.well-known/jwks.json` (1 per second), `/csp-report` (2 per
@@ -56,6 +58,7 @@ its peer: it is scraped directly.
 | `tenant_claim` | string | `tenant` | OIDC claim mapped to the dashboard tenant id. |
 | `role_claim` | string | `groups` | OIDC claim mapped to the dashboard role list. |
 | `platform_admin_groups` | string list | `[]` | OIDC `groups` claim values that make the operator a platform administrator: role `admin`, which reaches every tenant, each access to a tenant they are not a member of being written to the audit log as `admin.override`. The only way to that role. A name here may not also appear in any tenant's `oidc_groups`, `admin_groups` or `viewer_groups`, and may not be blank. Empty means no platform administrator. |
+| `additional_issuers` | URL list | `[]` | Each `https://` (loopback `http://` for local development). Further identity providers the browser may reach for discovery, userinfo and JWKS: their origins are added to the CSP `connect-src`. Discovery itself still runs against `issuer_url`. |
 | `post_logout_redirect_uri` | URL | unset | Optional URL the IdP redirects to after `end_session_endpoint`. Must be `http(s)://` when set. |
 | `session_ttl_seconds` | u64 | `14400` | Lifetime of the per-user session JWT (`60..=2592000`). Default 4 h. Signing out withdraws the token, and an administrator can sign an operator out everywhere (see [Sessions and revocation](#sessions-and-revocation)); an expiry costs a live operator a silent redirect through the identity provider rather than a sign-in. |
 | `cookie_signing_key_file` | path | (required) | Path to a file holding the HMAC seed used to sign the short-lived `pkce_state` cookie. Same on-disk contract as every other secret (mode ≤ `0640`). An empty file falls back to an ephemeral key - sessions do not survive a restart. |
@@ -106,6 +109,8 @@ Static tenant catalogue. At least one entry required, all `id`s unique. `auditor
 | `admin_groups` | string list | `[]` | OIDC `groups` claim values that grant `tenant-admin` on this tenant, and on no other. Membership implies tenant access too. A tenant's administrator never becomes a platform administrator, whatever the number of tenants they administer: that comes only from `oidc.platform_admin_groups`. |
 | `viewer_groups` | string list | `[]` | OIDC `groups` claim values that grant `viewer` (read only) on this tenant. |
 | `require_second_approver` | bool | `false` | A stop one administrator asks for waits for a second administrator of the tenant, never the one who asked, before the console signs it. |
+| `notification_recipients` | string list | `[]` | Addresses the console mails a licence, quota or fleet notification of this tenant to, through [`notifications`](#notifications). |
+| `controls[]` | list | `[]` | Packets the tenant says must be stopped or let through, each traced on its nodes on an interval and kept in a chain of checks: `id`, `name`, `packet` (`src_ip`, `dst_ip`, `dst_port`, `protocol`), `expect` (`stopped` or `passes`), `nodes` (empty for every node). Exercised only for a tenant licensed for `control-assurance`, see [Proven controls](../features/enterprise/regulated-estates.md#proven-controls). |
 | `license_org` | string | unset | The organisation the tenant's licences are issued to, compared exactly with the `org` of each agent's verified licence. An agent whose licence names another organisation, or listed under a tenant that sets none, stays out of the pool as `license_locked`. A blank value is refused. A console whose tenants list agents without this key keeps every one of those agents out of the pool, so set it on each tenant before moving to a console version that reads it. |
 
 An operator holds one role per tenant, the strongest their groups grant there:
@@ -131,6 +136,9 @@ How the dashboard learns about agents.
 | `static_agents[].base_url` | URL | (required) | Must be `https://`. |
 | `static_agents[].api_token_env` | string | unset | Env var name holding the agent API key, used when `agent_tokens_file` lists none for the agent. Required unless `agent_tokens_file` is set; non-empty when given. The console reads the environment it started with, so a key given here changes only with a restart. |
 | `static_agents[].tls_pin_sha256` | string | unset | Hex-encoded SHA-256 of the agent's TLS `SubjectPublicKeyInfo` DER. Pin mismatches are fatal - the agent is excluded and `ebpfsentinel_dashboard_tls_pin_mismatch_total{tenant}` increments. |
+| `static_agents[].cluster_id` | string | `default` | The cluster the agent runs in, which a screen can be narrowed to. |
+| `static_agents[].groups` | string list | `[]` | Further named groups the agent belongs to (a team, a site, an environment), each 1 to 63 characters of `A-Z a-z 0-9 . _ -`. A screen can be narrowed to one. |
+| `static_agents[].grpc_endpoint` | `host:port` or URL | unset | The agent's gRPC surface. Set and reachable at startup, the console reads high-rate streams (alerts) over gRPC and falls back to SSE when the connection fails; unset, SSE alone. |
 | `refresh_interval_seconds` | u64 | `60` | `5..=3600`. How often the agent pool re-probes every known agent's `/api/v1/license` + `/api/v1/agent/identity`. |
 | `agent_tokens_file` | path | unset | A YAML file mapping each tenant to its agents' names and the key each agent's API answers to. A key listed here wins over `api_token_env`. Re-read on change and on `SIGHUP`, see [Agent keys](#agent-keys). |
 
@@ -211,7 +219,7 @@ runbook is [Rolling an upgrade out](../operations/upgrade-rollout.md).
 | `component` | string | `ebpfsentinel` | `ebpfsentinel` or `ebpfsentinel-enterprise`. The component whose version in the chosen release is the image tag written. |
 | `watch_minutes` | u32 | `15` | `1..=1440`. The window each step is watched for when the proposal names none. |
 | `api_server` | string | in-cluster address | Must be `https://`. Read at startup only. Absent, the pod's service account and `https://kubernetes.default.svc` are used. |
-| `resources[]` | list | (required) | At least one. Each `{tenant, namespace, name}` is an `EbpfSentinelAgent` the tenant's operators may upgrade; the tenant must exist, the namespace and name are Kubernetes object names, and a resource is listed once. |
+| `resources[]` | list | (required) | At least one. Each entry, `tenant`, `namespace` and `name`, is an `EbpfSentinelAgent` the tenant's operators may upgrade; the tenant must exist, the namespace and name are Kubernetes object names, and a resource is listed once. |
 
 The dashboard reads and patches `spec.image` and `spec.stoppedNodes` of the
 listed resources and nothing else, as its own service account, so that
@@ -394,6 +402,8 @@ The routes are in the [route surface](#route-surface).
 | `log_level` | enum | `info` | `trace` / `debug` / `info` / `warn` / `error`. |
 | `metrics_path` | string | `/metrics` | Must start with `/`. |
 | `prometheus_bind` | `host:port` | `0.0.0.0:9100` | Dedicated Prometheus metrics port, separate from main server. |
+| `metrics_auth.mode` | enum | `none` | `bearer` or `none`. `bearer` asks every scrape for `Authorization: Bearer <token>`; `none` leaves the port open to whoever reaches it and logs a warning at startup, for a port only a trusted network reaches. |
+| `metrics_auth.bearer_token_file` | path | unset | Required with `bearer`, an absolute path: the file holding the token a scraper presents. |
 
 ### `i18n`
 
@@ -410,6 +420,73 @@ Tunables for the per-tenant proxy fan-out (`/api/v1/{tenant}/...`).
 |---|---|---|---|
 | `max_concurrent_fanout` | u32 | `50` | `1..=200`. Hard cap on the number of agents queried in parallel during a single fan-out call. |
 | `per_agent_timeout_seconds` | u64 | `10` | `1..=60`. Per-agent timeout applied via `tokio::time::timeout` around each upstream call. |
+
+### `fanout`
+
+Depth of the queue each tenant's live streams (alerts, events) are handed to
+the browsers through. A browser that falls further behind than the queue loses
+the oldest entries and is told so.
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `broadcast_capacity_per_tenant` | usize | `4096` | `16..=1048576`. Entries held per tenant and stream. |
+| `per_tenant_overrides` | map of tenant id to usize | `{}` | Each `16..=1048576`. A deeper queue for a noisy tenant without deepening every other one. |
+
+### `compliance`
+
+Where the PDF reports the console signs are kept. With `in_memory` and a
+[state store](#state-store) configured, the reports are kept in the store, see
+[Running several replicas](#running-several-replicas).
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `signing_key_file` | path | unset | Must exist when set. The key each report is signed with. |
+| `storage_type` | enum | `in_memory` | `in_memory` or `filesystem`. |
+| `storage_dir` | path | `/var/lib/ebpfsentinel-dashboard/reports` | Read with `filesystem`. |
+| `in_memory_ttl_seconds` | u64 | `3600` | `1..=86400`. How long a report stays downloadable with `in_memory`. |
+
+### `notifications`
+
+The mail the console sends a tenant's `notification_recipients` (see
+[`tenants[]`](#tenants)) about a licence, a quota or the fleet, through an
+SMTP relay the deployment names.
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `enabled` | bool | `false` | Off, no mail is sent. |
+| `smtp_host` | string | `localhost` | Required when `enabled`. |
+| `smtp_port` | u16 | `587` | |
+| `smtp_username` | string | empty | Empty, the relay is reached without authentication. |
+| `smtp_password` | path | unset | Path to a file holding the relay password, read at startup like every other secret. |
+| `smtp_password_file` | path | unset | Accepted and not read: the password comes from the file `smtp_password` names. |
+| `from_address` | string | `noreply@ebpfsentinel.local` | The sender of every mail. |
+| `smtp_starttls` | bool | `true` | Upgrade the connection with STARTTLS. |
+| `eval_interval_seconds` | u64 | `60` | `1..=3600`. How often the console looks for a notification to send. |
+
+### `sealing`
+
+How the hourly seals of a tenant licensed for `sealed-audit` are kept beyond
+the history store. Both keys are optional; the behaviour is described in
+[Sealed record](../features/enterprise/regulated-estates.md#sealed-record).
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `timestamp_authority` | URL | unset | `http` or `https`. An RFC 3161 authority each seal's hash, and nothing else, is sent to. Absent, seals carry no timestamp. |
+| `object_lock.endpoint` | URL | (required in the block) | `http(s)://` host of an S3 store, no path, no credentials. |
+| `object_lock.region` | string | (required in the block) | Non-empty. The region requests are signed for. |
+| `object_lock.bucket` | string | (required in the block) | 3 to 63 lowercase letters, digits, dots or hyphens. A bucket created with Object Lock enabled. |
+| `object_lock.prefix` | string | empty | No leading or trailing slash. Each copy is written to `{prefix}/{tenant}/{seq}.json`. |
+| `object_lock.path_style` | bool | `false` | `true` addresses the bucket in the path, as MinIO and Ceph usually expect. |
+| `object_lock.access_key_id_file` | path | (required in the block) | File holding the access key id; must not be empty. |
+| `object_lock.secret_access_key_file` | path | (required in the block) | File holding the secret key; must not be empty. |
+| `object_lock.mode` | enum | `compliance` | `compliance` or `governance`. |
+| `object_lock.retain_days` | u32 | (required in the block) | `1..=36500`. How long each copy is held. |
+
+### `licence`
+
+| Field | Type | Default | Validation |
+|---|---|---|---|
+| `renewal_url` | URL | unset | An absolute `https` URL with a host and no credentials. The page the licence screen sends a person to for a renewal: the vendor's portal for a direct customer, the provider's own page for a customer of a provider. Absent, the screen offers no renewal link rather than a wrong one. |
 
 ## Secrets handling
 
@@ -490,7 +567,8 @@ expires:
   An entry is dropped once the token it names has expired, so the list empties
   itself at the pace of `session_ttl_seconds`.
 - Without a state store the list and the sessions live in the process: a
-  restart forgets them and replicas do not share them.
+  restart forgets them, so a token revoked before it is accepted again until
+  it expires, and replicas do not share them.
 
 ## JWKS endpoint
 
@@ -1101,9 +1179,13 @@ flows, posture - is rebuilt by asking them again, and its long-term copy is
 the optional ClickHouse store above. What operators did is not: a session,
 a revoked token, a preference, a custom board, an auditor token and whether
 it was redeemed, a notification and whether it was read, the audit trail, a
-generated compliance report, a rollout waiting on its second approver.
-Nothing can reconstruct those after the process that held them is gone, so
-they belong in `state_store`.
+generated compliance report, a rollout waiting on its second approver, an
+agent stop waiting on a second administrator, the last report each cluster
+pushed, the scanner each tenant chose, a TPM enrolment with its boot
+reference, readings and uploaded endorsement key roots, a mitigation
+promotion and who made it, and the lease deciding which replica runs the
+jobs nobody asked for. Nothing can reconstruct those after the process that
+held them is gone, so they belong in `state_store`.
 
 The dashboard runs on your own infrastructure, beside your fleet, and the
 store is a database you run: nothing the console holds is sent to us.
@@ -1138,9 +1220,28 @@ CloudNativePG operator in the same cluster.
 ### Without a store
 
 With no `state_store` block the server logs `state store: none configured -
-preferences, rollouts and sessions live in this process, a restart loses them
-and replicas do not share them` and keeps that state in the process. That is fine for one replica you
-are happy to restart; run more than one only with a store. The chart
+sessions and token revocations, preferences, rollouts, policy templates,
+boards, auditor tokens, notifications, the audit trail, compliance reports,
+stop requests, cluster reports, tenant scanners, TPM enrolments and readings,
+and mitigation promotions live in this process: a restart loses them, a
+revoked session is honoured again until it expires, and replicas do not
+share them` and keeps that state in the process. A restart then costs:
+
+- every sign-out made on the console: the token of an operator signed out is
+  accepted again until it expires;
+- every TPM enrolment, acknowledged boot, reading and uploaded endorsement
+  key root: each node has to be enrolled again before it is attested;
+- the record of which mitigation was put in force, by whom and at which
+  scope (what a node runs is still read from the node);
+- rollouts and stops waiting on their second approver, preferences, boards,
+  auditor tokens, notifications, the audit trail, compliance reports, the
+  scanner each tenant chose, and each cluster's last report until it reports
+  again.
+
+`GET /api/capabilities` answers `"state_store": "memory"` (`"durable"` with a
+store), and the sessions, TPM attestation and exploit mitigation screens
+print that notice above their content. That is fine for one replica you are
+happy to restart; run more than one only with a store. The chart
 defaults to one replica and refuses to render more, or autoscaling, while
 `stateStore.enabled` is false.
 
@@ -1324,6 +1425,7 @@ The server exposes a single Axum router with the following route layout:
 | `GET /auth/callback` | none | OIDC code exchange → session JWT cookie. |
 | `POST /auth/logout` | session | Clear session, redirect to IdP end-session. |
 | `POST /auth/refresh` | session | Refresh session via IdP refresh token. |
+| `GET /api/capabilities` | none | What this server runs with: `history_store` (`enabled` or `disabled`), `state_store` (`durable` with PostgreSQL, `memory` when a restart loses what operators decided, see [Without a store](#without-a-store)) and the licence renewal address. |
 | `POST /api/clusters/{cluster}/report` | cluster bearer token | File one cluster's report: `operator_version`, `agents[]` of `{namespace, name, desired, ready}` (at most 1000) and `policies` `{total, not_ready}`; an unknown field is refused. 204; 401 when the token is missing or not this cluster's; 400 when a bound is broken; 503 when the state store did not keep it. See [`clusters`](#clusters-optional). |
 | `GET /api/v1/{tenant}/clusters` | session | Every configured cluster serving the tenant, sorted by name, each `reporting`, `stale` or `never_reported` with its last report time and age, operator version, agent resources, nodes desired and ready, and policies total and not ready. 503 when the state store cannot be read. |
 | `GET /api/v1/{tenant}/sessions` | session, `ManageSessions` | The operators holding a session on the tenant: subject, email, roles, sign-in and expiry times. 503 when the state store does not answer. |

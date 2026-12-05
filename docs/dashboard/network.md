@@ -1,6 +1,6 @@
 # Network screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 The screens that read the packet policy the agents run: rules, the sets and
 zones they match, and the shaping, translation and balancing around them.

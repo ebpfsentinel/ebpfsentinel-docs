@@ -1,6 +1,6 @@
 # Overview screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 The screens an operator lands on: what the fleet is doing now, the boards a
 tenant builds for itself, and the page handed to somebody who reads it on paper.

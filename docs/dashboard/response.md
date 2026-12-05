@@ -1,6 +1,6 @@
 # Response screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 The screens where alerts turn into an action, on the host or outside the platform.
 

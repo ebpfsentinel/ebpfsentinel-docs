@@ -1,6 +1,6 @@
 # Hunting screen
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 | Screen | Path | Needs | What it does |
 |--------|------|-------|--------------|

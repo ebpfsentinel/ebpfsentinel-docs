@@ -1,6 +1,6 @@
 # Dashboard screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 These pages list every screen the console's sidebar opens, by the path the
 address bar shows, and what each one does. A screen is grouped with the
@@ -9,10 +9,10 @@ others of its subject:
 | Page | Screens |
 |------|---------|
 | [Overview](overview.md) | Overview, boards, executive summary, posture, analytics |
-| [Alerts and cases](alerting.md) | Inbox, alerts, cases, suppressions, alert routes, MITRE, investigation, the provider queue |
+| [Alerts and cases](alerting.md) | Inbox, alerts, cases, suppressions, alert routes, ATT&CK observed and gaps, investigation, the provider queue |
 | [Network](network.md) | Firewall, workload identity, aliases, zones, segments, rate limits, DDoS, QoS, NAT, routing, load balancer |
-| [Detection](detection.md) | L7, IDS, IPS and staged rules, Sigma, ML detection, beaconing, DLP, the estate graph |
-| [Intelligence](intelligence.md) | L7 enrichment and inspection, DNS, JA4, TLS, threat intelligence, GeoIP, IOC search, post-quantum TLS |
+| [Detection](detection.md) | Application firewall, protocol policies, IDS, IPS and staged rules, Sigma, ML engines, beaconing, DLP, the estate graph |
+| [Intelligence](intelligence.md) | Alert enrichment, application attacks, DNS, JA4, TLS, threat intelligence, GeoIP, IOC search, post-quantum TLS |
 | [Hunting](hunting.md) | Queries over the history store |
 | [Response](response.md) | Response policies, SOAR webhooks, SIEM export |
 | [Governance](governance.md) | Forensics, compliance, summaries, control assurance, attestation, seals, audit log |

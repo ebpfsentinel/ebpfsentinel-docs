@@ -1,6 +1,6 @@
 # Agent configuration screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 These screens each edit one section of an agent's configuration. The same
 editor sits behind every settings path ending in `edit` that the other screens link to.

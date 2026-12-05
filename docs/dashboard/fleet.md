@@ -1,6 +1,6 @@
 # Fleet screens
 
-> **Edition: Enterprise** - screens of the [dashboard](../features/enterprise/dashboard.md)
+> **Edition: Professional and above** - screens of the [dashboard](../features/enterprise/dashboard.md)
 
 The screens that read the hosts under management, change them through a
 canary and a second operator, and read what each node finds about itself.
@@ -20,7 +20,7 @@ canary and a second operator, and read what each node finds about itself.
 | Clusters | `/clusters` | - | Every cluster whose operator reports to this console, the ones that went quiet or never started named at the top |
 | Federation | `/federation` | licence feature `multi-cluster` | Every federation hub of the tenant, the hub that lost a member cluster first. Its settings are at `/federation/edit` |
 | File drift | `/file-drift` | licence feature `fleet-management` | Each watched path the nodes do not hold alike, its fingerprints most held first with the nodes holding each, the nodes not compared named above. What the fleet agrees on downloads as the expected state a node is handed. Edited at `/file-drift/edit`, profiles at `/file-drift/profiles` |
-| TPM attestation | `/tpm-attestation` | licence feature `tpm-attestation` | Each enrolled node's verdict on its latest TPM quote, untrusted nodes first with the reasons that turned them, then the agents not enrolled yet. A tenant administrator enrols a node, reads it on demand, accepts a changed boot chain as the new reference and uploads the manufacturer roots its endorsement certificate is checked against; see [Proof for regulated estates](../features/enterprise/regulated-estates.md#tpm-attestation) |
+| TPM attestation | `/tpm-attestation` | licence feature `tpm-attestation` | Each enrolled node's verdict on its latest TPM quote, untrusted nodes first with the reasons that turned them, then the agents not enrolled yet. A tenant administrator enrols a node, reads it on demand, accepts a changed boot chain as the new reference and uploads the manufacturer roots its endorsement certificate is checked against; see [Proof for regulated estates](../features/enterprise/regulated-estates.md#tpm-attestation). Without a state store the screen says so above the verdicts: a restart forgets every enrolment, accepted boot, reading and uploaded root, and each node is enrolled again ([Without a store](../configuration/dashboard.md#without-a-store)) |
 | Host rules | `/host-rules` | - | One host's rules over what its programs do, each naming an intention of the agent's catalogue. A shadow rule shows what it would have done and to which workloads, and whoever may push configuration puts it in force on that host after a second press. Rule settings at `/host-rules/edit`, profiles at `/host-rules/profiles`, share writes at `/host-rules/share-writes`, the process table at `/host-rules/process-table` |
 | Hidden findings | `/hidden-findings` | - | Listening ports and running processes the kernel holds but the usual tools do not list, grouped by finding, most widespread first, with the nodes whose sweep is off or that could not be asked named beside each list |
 | Observers | `/observers` | - | Packet sockets open on each node grouped by the executable holding them, unfiltered ones first, and eBPF programs on the network path the agent did not load, grouped by type, hook and name |
