@@ -206,6 +206,7 @@ const sidebars: SidebarsConfig = {
         'configuration/share-writes',
         'configuration/hidden-checks',
         'configuration/package-inventory',
+        'configuration/attestation',
         'configuration/learning',
         'configuration/container',
         'configuration/nat',

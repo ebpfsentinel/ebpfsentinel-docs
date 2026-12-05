@@ -619,7 +619,9 @@ passthrough
 pcap
 pcapng
 pclntab
+pcr
 pcre
+pcrs
 pdus
 peerworkload
 percpu
@@ -893,6 +895,7 @@ tamperdenial
 tampernotice
 tamperstop
 taxii
+tcb
 tccontext
 tcpdump
 teardown

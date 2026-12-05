@@ -222,6 +222,8 @@ Everything below is above the 6.18 floor: each entry is active only where its co
 | `self_protection` | The agent's own maps and links refused to every other task | The BPF LSM active at boot, with bpf listed in the lsm= kernel parameter | The agent's objects are guarded only by the privilege it takes to reach them, and the node reports itself unprotected |
 | `tamper_protection` | A signal, a trace or an unpin aimed at the agent refused unless a signed stop opened the window | The BPF LSM active at boot, with bpf listed in the lsm= kernel parameter | Root stops the agent like any process, and the fleet raises the silence after the fact |
 | `tcp_send_timestamps` | The time each write waits to be queued, handed to the driver and acknowledged, timed by the kernel per edge | Turned on in the configuration and attached on the node | Round-trip times are still sampled when a connection opens and closes, and no write is timed |
+| `tpm_quote` | Every program the agent loads measured into a PCR of the node's TPM by the warden, before the kernel is asked and with the kernel's answer after | Attestation.tpm turned on and a TPM the warden reaches through its resource manager | Programs load unmeasured, said once in the log, and every load runs as it does without attestation |
+| `ima_executables` | IMA's measurement list holding the warden's own executable with a SHA-256 digest, read as evidence that IMA attests the executables this host runs | Attestation.tpm turned on, and an IMA policy measuring executables with SHA-256 digests, such as ima_policy=tcb with ima_hash=sha256 | The PCR holds the program loads alone, and the binaries that loaded them are not attested by IMA |
 
 <!-- END GENERATED ABOVE THE FLOOR -->
 
