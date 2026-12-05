@@ -301,7 +301,7 @@ attached, reports `ebpfsentinel_bpf_token_used 0` and answers `503` on
 | `agent.allowUnauthenticatedApi` | `false` | Lets the agent boot on a non-loopback bind with `auth.enabled: false`. Off, because authentication is on by default; turning it on leaves the firewall, IPS and config-reload routes open to anything that can reach the pod |
 | `agent.allowPlaintextApi` | `true` | Lets the agent serve a non-loopback bind without TLS. On, because the pod binds `0.0.0.0` and the chart ships no certificate, so the key and the configuration cross the cluster network in the clear. Mount a certificate under `agent.tls` and set this `false`, or carry mTLS in a service mesh |
 | `auth.enabled` | `true` | Establish a principal before the control API answers. `/healthz` and `/readyz` stay public whatever it says |
-| `auth.existingSecret` / `auth.secretKey` | `""` / `api-key` | A Secret holding the API key. When empty, the agent draws one at first start under the state volume and prints it once in the pod log |
+| `auth.existingSecret` / `auth.secretKey` | `""` / `api-key` | A Secret holding the API key. When empty, the agent draws one at first start and writes it to `/var/lib/ebpfsentinel/auth/api-key` in the pod (the state volume, `/var/lib/ebpfsentinel/k8s/<ns>/<release>/auth/api-key` on the node); the log names the path, never the key |
 | `metrics.authRequired` | `false` | Require the key on `/metrics` too. Needs `auth.existingSecret`, since Prometheus cannot read a key the agent drew for itself |
 | `agent.httpPort` / `grpcPort` / `metricsPort` | `8080` / `50051` / `9090` | Ports |
 | `agent.logLevel` / `logFormat` | `info` / `json` | Logging |
@@ -581,10 +581,11 @@ The control API authenticates by default, so something has to hold the key.
 Two ways, and they differ in who can read it:
 
 ```bash
-# 1. Let the agent draw one. It is printed once per pod, kept under the state
-#    volume, and a pod replaced with `daemonset.state.ephemeral=true` draws a
-#    new one.
-kubectl -n ebpfsentinel logs -l app.kubernetes.io/name=ebpfsentinel -c agent | grep "API key"
+# 1. Let the agent draw one. It is never logged: it is written once per pod to
+#    auth.bootstrap_key_path (/var/lib/ebpfsentinel/auth/api-key) under the
+#    state volume, and a pod replaced with `daemonset.state.ephemeral=true`
+#    draws a new one. The log names the path, never the key.
+kubectl -n ebpfsentinel exec <pod> -c agent -- cat /var/lib/ebpfsentinel/auth/api-key
 
 # 2. Name a Secret, which is what a dashboard, an operator or a scraper needs,
 #    because every pod then answers to the same key.

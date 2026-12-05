@@ -8,14 +8,13 @@ The `auth` section configures API authentication and RBAC.
 reload configuration, write firewall rules and arm the IPS. A file that names
 no authentication method is the ordinary case: at first start the agent draws
 a key for itself, writes it to `auth.bootstrap_key_path` as `0600` inside a
-`0700` directory, and prints it once:
+`0700` directory, and logs the path, never the key:
 
 ```text
-{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","api_key":"sk-...","message":"no authentication method was configured, so an API key was generated: send it as 'Authorization: Bearer <key>'. It is shown this once and kept at the path above"}
+{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","message":"no authentication method was configured, so an API key was generated and kept at this path, readable by the agent's user alone: read it there and send it as 'Authorization: Bearer <key>'"}
 ```
 
-Every later start reads the same file back and says so without printing the
-key, so tooling written on the first day keeps working. Read it when you need
+Every later start reads the same file back and says so, so tooling written on the first day keeps working. Read it when you need
 it again:
 
 ```bash

@@ -128,10 +128,10 @@ credential; `/healthz` and `/readyz` never do, and `/metrics` only when
 `auth.metrics_auth_required` is on.
 
 With no authentication method configured, the agent drew a key for itself at
-first start and logged it once:
+first start and wrote it to `auth.bootstrap_key_path`; the log names the
+path, never the key:
 
 ```bash
-sudo journalctl -u ebpfsentinel | grep "API key"
 export EBPFSENTINEL_TOKEN=$(sudo cat /var/lib/ebpfsentinel/auth/api-key)
 curl -s -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" localhost:8080/api/v1/ebpf/status
 ```

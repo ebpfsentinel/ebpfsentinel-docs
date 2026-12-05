@@ -15,10 +15,10 @@ itself at first start.
 With `auth.enabled` left at its default and no method configured, the agent
 generates a key at first start, writes it to `auth.bootstrap_key_path`
 (`/var/lib/ebpfsentinel/auth/api-key`) as `0600` inside a `0700` directory, and
-prints it once:
+logs the path, never the key:
 
 ```text
-{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","api_key":"sk-...","message":"no authentication method was configured, so an API key was generated: send it as 'Authorization: Bearer <key>'. It is shown this once and kept at the path above"}
+{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","message":"no authentication method was configured, so an API key was generated and kept at this path, readable by the agent's user alone: read it there and send it as 'Authorization: Bearer <key>'"}
 ```
 
 The key is `sk-` followed by 64 hexadecimal characters. Later starts read the

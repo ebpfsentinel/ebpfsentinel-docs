@@ -179,7 +179,7 @@ warden reads `/proc` directly and no `/host/proc` mount is needed. The enterpris
 This binary authenticates on the same terms as the community one. With no
 method named in the configuration it draws a key at first start, writes it to
 `auth.bootstrap_key_path` (`/var/lib/ebpfsentinel/auth/api-key`, `0600` in a
-`0700` directory) and prints it once:
+`0700` directory); the log names the path, never the key:
 
 ```bash
 export EBPFSENTINEL_TOKEN=$(sudo cat /var/lib/ebpfsentinel/auth/api-key)

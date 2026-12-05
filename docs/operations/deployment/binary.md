@@ -123,10 +123,9 @@ Do not add `NoNewPrivileges=` to the agent unit: under it AppArmor refuses the t
 
 The control API authenticates. With no method named in the configuration, the
 agent writes a key into `/var/lib/ebpfsentinel/auth/api-key` at first start,
-`0600` in a `0700` directory, and prints it once:
+`0600` in a `0700` directory; the log names the path, never the key:
 
 ```bash
-sudo journalctl -u ebpfsentinel | grep "API key"
 sudo cat /var/lib/ebpfsentinel/auth/api-key
 ```
 

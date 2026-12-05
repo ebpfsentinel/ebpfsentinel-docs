@@ -136,10 +136,11 @@ sudo ebpfsentinel-agent ebpf host-check
 ## 4. Take the API key
 
 The control API authenticates by default. The configuration above names no
-method, so the agent drew one for itself at first start and printed it once:
+method, so the agent drew one for itself at first start, wrote it to a file readable by root alone
+and logged the path:
 
 ```text
-{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","api_key":"sk-...","message":"no authentication method was configured, so an API key was generated: send it as 'Authorization: Bearer <key>'. It is shown this once and kept at the path above"}
+{"level":"INFO","path":"/var/lib/ebpfsentinel/auth/api-key","message":"no authentication method was configured, so an API key was generated and kept at this path, readable by the agent's user alone: read it there and send it as 'Authorization: Bearer <key>'"}
 ```
 
 Keep it where the CLI and `curl` will find it:
