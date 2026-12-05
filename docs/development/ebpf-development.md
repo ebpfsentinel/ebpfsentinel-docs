@@ -82,10 +82,10 @@ pub struct PacketEvent {
 ## Building
 
 ```bash
-cargo xtask ebpf-build    # All 31 programs
+cargo xtask ebpf-build    # All 32 programs
 ```
 
-The `xtask` crate builds all 31 programs with the nightly toolchain targeting `bpfel-unknown-none`.
+The `xtask` crate builds all 32 programs with the nightly toolchain targeting `bpfel-unknown-none`.
 
 ## Map Types Used
 

@@ -1,6 +1,6 @@
 # Program Details
 
-Detailed documentation for each of the 31 eBPF kernel programs (the
+Detailed documentation for each of the 32 eBPF kernel programs (the
 tail-call helpers `xdp-firewall-reject` and `xdp-ratelimit-syncookie` are
 described inline under their parent programs).
 
@@ -617,6 +617,14 @@ Keeps the agent running. Loaded only by the enterprise agent on a licence carryi
 **Hook:** [BPF LSM](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_LSM/) | **Path:** `crates/ebpf-programs/lsm-bpf-load-guard/`
 
 Loaded by the warden, never by the agent, and only where the kernel verifies program signatures and the BPF LSM is active; `/api/v1/crypto/posture` says per host whether it is attached. `bpf_load_guard` on `bpf_prog_load` lets through a load made by a running loader (the kernel sets `kernel`, and only a signed loader runs) and a load passing no token, which is not the agent's. A load through a token is refused with `-EPERM` unless `attr->signature` is set and `attr->keyring_id` is the warden's keyring serial, which the warden writes into the program's read-only data before loading it. The warden attaches it when the agent asks, after the agent's start-up probes, which are assembled at run time and never signed, and before the agent reads input; it lifts it for a new agent's start-up only once the agent it was attached for has exited. The kernel has already refused a bad signature by the time the hook runs. See [The agent and the warden](../security/agent-and-warden.md).
+
+### lsm-host-refuse
+
+**Hook:** [BPF LSM](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_LSM/), raw tracepoint `sys_enter` where the BPF LSM is off | **Path:** `crates/ebpf-programs/lsm-host-refuse/`
+
+Refuses with `-EPERM` the act a host rule with `refuse` in `then` names, before it happens. `host_refuse_bprm_check` on `bprm_check_security` decides an exec on the executable's (device, inode), `host_refuse_socket_connect` and `host_refuse_socket_bind` on `socket_connect` and `socket_bind` decide a TCP or UDP connect or bind on its family, protocol and port and an `AF_ALG` bind on its algorithm type and name, and `host_refuse_path_chroot` on `path_chroot` decides a chroot on the name of the target directory. Each hook first returns the answer an earlier LSM already gave. The caller is named by its executable, read from `task_struct.mm` and `mm_struct.exe_file`: a kernel thread is never refused, the agent's and the warden's thread groups are never refused, and one whose executable cannot be read is counted `unreadable`. `HOST_REFUSE_RULES` holds one key per caller executable and object a rule names, with its user ids (at most eight, in or not in), its mode and the rule's index; `HOST_REFUSE_CGROUPS` the cgroups of the workloads a narrowed rule names, learned by userspace as their processes start; `HOST_REFUSE_ALGORITHMS` an LPM trie of the algorithm names an `AF_ALG` rule tests, exact or by prefix, read through the per-CPU `HOST_REFUSE_SCRATCH` because the key and the record would not fit the stack beside each other. The field offsets are read from the running kernel's BTF and written into `HOST_REFUSE_CONFIG`, marked valid last, so nothing is decided against a partial layout.
+
+A rule in enforce is refused, a rule in shadow is counted `would_refuse` and let through, and either way `HOST_REFUSE_EVENTS` carries one record per match, which the agent turns into the rule's alert. Where `bpf` is not in `lsm=`, `host_refuse_sys_enter` on the raw `sys_enter` tracepoint, filtered to `connect`, `bind` and `chroot`, reads the arguments the call is about to be given and records the match; the kernel ignores a tracepoint's answer, so nothing is refused, and the agent stops the process after the act only where `response.kill_process.enabled` is `true`. `HOST_REFUSE_METRICS` counts `checked`, `refused`, `would_refuse`, `matched`, `event_lost` and `unreadable`. The links are never pinned, so the refusal ends with the agent. See [Host rules](../features/host-rules.md#refused-in-the-kernel).
 
 ### lsm-write-refusal
 

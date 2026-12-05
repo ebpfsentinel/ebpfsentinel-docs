@@ -20,6 +20,8 @@ named. Adding one is a change to the agent, never a configuration key.
 | `process.listens` | process | `exe`, `uid`, `exe_on_disk`, `local_address`, `local_port`, `protocol` |
 | `process.resolves` | process | `exe`, `uid`, `domain`, `query_type` |
 | `process.sends_tls` | process | `exe`, `uid`, `remote_address`, `remote_port`, `server_name`, `ja4` |
+| `process.chroots` | process | `exe`, `uid`, `path` |
+| `crypto_socket.binds` | process | `exe`, `uid`, `algorithm_type`, `algorithm` |
 | `file.changes` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
 | `file.appears` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
 | `file.disappears` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
@@ -50,6 +52,7 @@ version:
 | `socket_attribution` - the cgroup socket hooks | `process.connects`, `process.listens`, and with the two below `process.resolves` and `process.sends_tls` |
 | `dns_capture` - the `tc-dns` program | `process.resolves` |
 | `tls_capture` - the `tc-ids` program, which reads the client hello | `process.sends_tls` |
+| `host_refusal` - the `lsm-host-refuse` program, or the `sys_enter` tracepoint where the BPF LSM is off | `process.chroots`, `crypto_socket.binds`, and the refusal of `process.starts`, `process.connects` and `process.listens` |
 | `network_program_inventory` | `bpf.foreign_program` |
 | `raw_socket_inventory` | `packet_socket.appears` |
 | `file_watch` - the [file watch](../configuration/file-watch.md), present while at least one filesystem is watched | the five file intentions |
@@ -113,8 +116,8 @@ on `exe` or `uid` does not match it, and `kill_process` stops nothing for it.
 ## Rules
 
 A rule names one intention, or alternatives under one `any_of`, a map of
-matchers on its fields, an optional workload selector, and `alert` or
-`kill_process`. It may add one second step under `followed_by` with the window
+matchers on its fields, an optional workload selector, and `alert`,
+`kill_process` or `refuse`. It may add one second step under `followed_by` with the window
 it must arrive in, about the same process or one started below it, and no
 third. A block may carry a `count`: how many events, or distinct values of one
 field, within a window, per process, workload or host. There is no expression language: no parenthesis, no operator
@@ -139,6 +142,52 @@ host_rules:
       then: [alert, kill_process]
       mode: enforce
 ```
+
+### Refused in the kernel
+
+`refuse` in `then` has the kernel refuse the act itself with `EPERM`, before
+it happens: an exec (`process.starts`), a connect (`process.connects`), a bind
+(`process.listens`), a chroot (`process.chroots`) or the bind of an `AF_ALG`
+crypto socket (`crypto_socket.binds`). A refusal always raises the alert, so
+`[refuse]` loads as `[alert, refuse]`. It is refused at load beside
+`kill_process`, since no process is left doing the act for it to stop, beside
+`followed_by`, since the kernel decides on one event and holds no sequence,
+and on any other intention, with the list of those that can.
+
+The refusal is decided at the BPF LSM hooks, which need the BPF LSM active at
+boot, with `bpf` listed in the `lsm=` kernel parameter: a boot parameter
+rather than a kernel version, which not every distribution or host provider
+sets. `ebpfsentinel-agent ebpf host-check` answers for your own host, as any
+user and with no agent running. Where it is off, the raw `sys_enter`
+tracepoint reports the act once made and never refuses it, and a rule in
+force stops the process after it where `response.kill_process.enabled` is
+`true`; otherwise the rule alerts only. `process.chroots` and
+`crypto_socket.binds` have no other source, so a rule naming them is read by
+the same program even when it only alerts.
+
+```yaml
+host_rules:
+  rules:
+    - id: no-authencesn
+      severity: high
+      when:
+        crypto_socket.binds:
+          algorithm_type: aead
+          algorithm: "authencesn(hmac(sha256),cbc(aes))"
+      then: [refuse]
+      mode: enforce
+```
+
+Which mechanism decides on this host, why the kernel refuses nothing where it
+does not, and per rule the acts refused, those it would have refused (in
+shadow, or made before the kernel could refuse them) and the alerts lost:
+
+```bash
+ebpfsentinel-agent host-rules refusals
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/host-rules/refusals
+```
+
+See [`GET /api/v1/host-rules/refusals`](../api-reference/rest-api.md#get-apiv1host-rulesrefusals).
 
 A rule that does not say `mode: enforce` is in shadow: it raises no alert and
 stops nothing, and counts instead what it would have done, per workload it

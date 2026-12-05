@@ -379,6 +379,10 @@ stops that process.
   `process.ends`, whose process has already ended.
 - `kill_process` while `response.kill_process.enabled` is `false`, so a
   configuration never reads as a containment that does not happen.
+- `refuse` beside `kill_process`, beside `followed_by`, and on an intention
+  other than `process.starts`, `process.connects`, `process.listens`,
+  `process.chroots` and `crypto_socket.binds`: the kernel decides on one event,
+  at the hook the intention maps to.
 - Any rule while `process_table.enabled` is `false`: the rules are evaluated on
   the process table's events.
 - A `workload` naming a `guest`: a virtual machine runs its processes in its own

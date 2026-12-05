@@ -2,7 +2,7 @@
 
 ## Overview
 
-eBPFsentinel includes 31 eBPF kernel programs, all written in Rust using the [Aya](https://aya-rs.dev/) framework. Programs are compiled for the `bpfel-unknown-none` target (little-endian BPF) using the nightly Rust toolchain. Twenty-eight form the production datapath; `xdp-pass` is a test-only veth helper.
+eBPFsentinel includes 32 eBPF kernel programs, all written in Rust using the [Aya](https://aya-rs.dev/) framework. Programs are compiled for the `bpfel-unknown-none` target (little-endian BPF) using the nightly Rust toolchain. Twenty-eight form the production datapath; `xdp-pass` is a test-only veth helper.
 
 ## Programs
 
@@ -35,6 +35,7 @@ eBPFsentinel includes 31 eBPF kernel programs, all written in Rust using the [Ay
 | `lsm-exec-network` | BPF LSM | `crates/ebpf-programs/lsm-exec-network/` | Refuses an internet socket to an executable outside the configured list, at `socket_create` and `socket_connect` (loaded only where the list is on and the BPF LSM is active) |
 | `lsm-bpf-guard` | BPF LSM | `crates/ebpf-programs/lsm-bpf-guard/` | Refuses every task but the agent and its warden a writable descriptor to the agent's maps and any descriptor to its links, at `bpf_map` and `bpf` (loaded wherever the BPF LSM is active) |
 | `lsm-tamper-guard` | BPF LSM | `crates/ebpf-programs/lsm-tamper-guard/` | Refuses a signal, a trace, an unlink or a rename aimed at the agent, its warden, its pins and its configuration, and a write to their cgroup's kill or freeze file, at `task_kill`, `ptrace_access_check`, `inode_unlink`, `inode_rename` and `file_open`, unless a signed stop opened the window (enterprise, loaded only with `tamper-protection` and where the BPF LSM is active) |
+| `lsm-host-refuse` | BPF LSM | `crates/ebpf-programs/lsm-host-refuse/` | Refuses with `EPERM` the exec, connect, bind, chroot or AF_ALG bind a host rule with `refuse` names, at `bprm_check_security`, `socket_connect`, `socket_bind` and `path_chroot` (loaded where a rule refuses or names `process.chroots` or `crypto_socket.binds`; the raw `sys_enter` tracepoint reports without refusing where the BPF LSM is off) |
 | `lsm-write-refusal` | BPF LSM | `crates/ebpf-programs/lsm-write-refusal/` | Refuses a writer's write-opens and truncations under watched directories past a count inside a window, at `file_open` and `path_truncate` (loaded wherever the BPF LSM is active and the refusal is configured) |
 | `cgroup-connect-redirect` | cgroup sock_addr + sock_ops | `crates/ebpf-programs/cgroup-connect-redirect/` | Steers the TCP connections of selected cgroups to the enterprise TLS inspection proxy, recording where each was going (enterprise, loaded only where the redirect is configured) |
 | `cgroup-clusterip` | cgroup sock_addr | `crates/ebpf-programs/cgroup-clusterip/` | Resolves the Service cluster addresses of opted-in pods to a ready backend at `connect()` and answers with the cluster address at `getpeername` and `recvmsg` (loaded only where cluster address resolution is on) |
@@ -388,7 +389,7 @@ All features require Linux kernel **6.18+** with BTF, the long-term kernel of 20
 ## Build
 
 ```bash
-cargo xtask ebpf-build    # Builds all 31 programs with nightly
+cargo xtask ebpf-build    # Builds all 32 programs with nightly
 ```
 
 See [eBPF Development](../development/ebpf-development.md) for the development workflow.

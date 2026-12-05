@@ -1311,6 +1311,34 @@ events by `workload` (its container, else its cgroup, else its systemd unit,
 other. A node with the process table off answers an empty
 list.
 
+#### GET /api/v1/host-rules/refusals
+
+Which mechanism decides the rules a host may refuse, and what each of them
+did since the start. `route` is `lsm` where the BPF LSM refuses before the
+act, `tracepoint` where the `sys_enter` fallback reports after it, `none`
+where nothing in the kernel reads the rules; `reason` says why the kernel
+refuses nothing, and `fallback` is `kill_process` where a match in force
+stops the process after the act, `none` where it alerts only. Per rule,
+`refused` counts acts refused in force, `would_have` those it would have
+refused (in shadow, or made before the kernel could refuse them) and `lost`
+the alerts lost to a full queue. See [Host Rules](../features/host-rules.md).
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/host-rules/refusals
+```
+
+```json
+{
+  "route": "lsm",
+  "attached": true,
+  "reason": null,
+  "fallback": null,
+  "rules": [
+    { "id": "shell-under-web-server", "refused": 3, "would_have": 0, "lost": 0 }
+  ]
+}
+```
+
 #### GET /api/v1/host-rules/intents
 
 Every intention a host rule may name, the fields it carries with their types,
@@ -4390,6 +4418,7 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/ebpf/hidden-ports` | Yes | Ports that refuse a bind and appear in no socket listing |
 | GET | `/api/v1/ebpf/hidden-processes` | Yes | Processes that answer a signal and that `/proc` does not list |
 | GET | `/api/v1/host-rules` | Yes | Loaded host rules, whether this host can match each, and the match counters |
+| GET | `/api/v1/host-rules/refusals` | Yes | Which mechanism refuses host rules on this host, and per rule the acts refused, those it would have refused and the alerts lost |
 | GET | `/api/v1/host-rules/intents` | Yes | Every intention a host rule may name, its fields, the hook serving it and whether this host serves it |
 | GET | `/api/v1/host-rules/mass-encryption` | Yes | The mass encryption verdict's mode and the verdicts it reached in shadow, by workload |
 | GET | `/api/v1/host-rules/write-refusal` | Yes | The write refusal's mode, when its reading started and the writes it would have refused in shadow, by workload |

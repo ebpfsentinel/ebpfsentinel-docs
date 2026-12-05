@@ -276,6 +276,7 @@ enterprisejournalctl
 enterprisesettings
 entra
 enum
+eperm
 epss
 ethertype
 evaluator
