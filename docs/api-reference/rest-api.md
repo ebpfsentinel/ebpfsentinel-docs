@@ -767,26 +767,18 @@ load anything for lack of privilege, which says nothing about the kernel. How
 the three questions are asked is on the
 [compatibility page](../operations/compatibility.md#probed-rather-than-read-from-the-version).
 
-`kfunc_features` carries the kernel facts no shipped program uses yet, each with
-the kfuncs it rests on and what it would be used for:
+`kfunc_features` carries the kernel facts a shipped program rests on, each with
+the kfuncs it needs and the program it serves:
 
 ```json
 {
   "kfunc_features": {
     "probed": true,
     "features": [
-      { "name": "kprobe_session",
-        "consumer": "one program on a function's entry and return for the kernel TLS record path, instead of a kprobe, a kretprobe and a map correlating them",
-        "kfuncs": [
-          { "name": "bpf_session_is_return", "declared": true },
-          { "name": "bpf_session_cookie", "declared": true }
-        ],
-        "load_tested": true, "usable": true, "reason": null },
-      { "name": "tcp_reqsk_assign",
-        "consumer": "a validated SYN cookie handed to the stack as a request socket, so the stack does not revalidate a cookie it did not issue",
-        "kfuncs": [ { "name": "bpf_sk_assign_tcp_reqsk", "declared": true } ],
-        "load_tested": false, "usable": null,
-        "reason": "declared, not confirmed: a call needs a listening socket looked up first, so the probe reads the kernel's BTF and loads nothing" }
+      { "name": "copy_from_user_str",
+        "consumer": "the real argument vector of a process, read at exec",
+        "kfuncs": [ { "name": "bpf_copy_from_user_task_str", "declared": true } ],
+        "load_tested": true, "usable": true, "reason": null }
     ]
   }
 }

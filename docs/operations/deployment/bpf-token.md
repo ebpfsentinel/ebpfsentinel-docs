@@ -67,7 +67,7 @@ delegated, and only the map types the shipped objects create:
 | `delegate_cmds` | `map_create`, `prog_load`, `btf_load` |
 | `delegate_maps` | `hash`, `array`, `prog_array`, `percpu_hash`, `percpu_array`, `lru_hash`, `lru_percpu_hash`, `lpm_trie`, `hash_of_maps`, `devmap`, `ringbuf`, `user_ringbuf` |
 | `delegate_progs` | `xdp`, `sched_cls`, `kprobe`, `cgroup_skb`, `cgroup_sock`, `cgroup_sock_addr`, `sock_ops`, `raw_tracepoint`, `lsm`, `syscall` |
-| `delegate_attachs` | `cgroup_inet_ingress`, `cgroup_inet_egress`, `cgroup_inet_sock_release`, the `cgroup_inet4/6` `bind`, `post_bind`, `connect` and `getpeername` hooks, the `cgroup_udp4/6` `sendmsg` and `recvmsg` hooks, `cgroup_sock_ops`, `xdp`, `tcx_ingress`, `tcx_egress`, `trace_uprobe_multi`, `trace_kprobe_multi`, `trace_kprobe_session`, `lsm_mac` |
+| `delegate_attachs` | `cgroup_inet_ingress`, `cgroup_inet_egress`, `cgroup_inet_sock_release`, the `cgroup_inet4/6` `bind`, `post_bind`, `connect` and `getpeername` hooks, the `cgroup_udp4/6` `sendmsg` and `recvmsg` hooks, `cgroup_sock_ops`, `xdp`, `tcx_ingress`, `tcx_egress`, `trace_uprobe_multi`, `trace_kprobe_multi`, `lsm_mac` |
 
 An agent that is taken over gets no `tracing`, `perf_event` or `struct_ops`
 program out of the token. A program loaded with no attach type carries `0`,

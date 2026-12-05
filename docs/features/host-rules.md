@@ -20,7 +20,7 @@ named. Adding one is a change to the agent, never a configuration key.
 | `process.listens` | process | `exe`, `uid`, `exe_on_disk`, `local_address`, `local_port`, `protocol` |
 | `process.resolves` | process | `exe`, `uid`, `domain`, `query_type` |
 | `process.sends_tls` | process | `exe`, `uid`, `remote_address`, `remote_port`, `server_name`, `ja4` |
-| `process.chroots` | process | `exe`, `uid`, `path` |
+| `process.chroots` | process | `exe`, `uid`, `path`, `root_name` |
 | `crypto_socket.binds` | process | `exe`, `uid`, `algorithm_type`, `algorithm` |
 | `file.changes` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
 | `file.appears` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
@@ -171,6 +171,11 @@ numbers. Our gap: an i386 program reaching `connect` or `bind` through
 `socketcall` passes none of those numbers and is not read there.
 `process.chroots` and `crypto_socket.binds` have no other source, so a rule
 naming them is read by the same program even when it only alerts.
+A chroot carries `path` only where the whole path was read, which is the
+`sys_enter` fallback reading the call's argument. The LSM hook sees the
+directory already resolved and carries `root_name`, its last component,
+never `path`. A rule meant to hold with and without the BPF LSM tests both
+fields.
 
 ```yaml
 host_rules:
