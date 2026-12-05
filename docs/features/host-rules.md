@@ -55,7 +55,7 @@ version:
 | `host_refusal` - the `lsm-host-refuse` program, or the `sys_enter` tracepoint where the BPF LSM is off | `process.chroots`, `crypto_socket.binds`, and the refusal of `process.starts`, `process.connects` and `process.listens` |
 | `network_program_inventory` | `bpf.foreign_program` |
 | `raw_socket_inventory` | `packet_socket.appears` |
-| `file_watch` - the [file watch](../configuration/file-watch.md), present while at least one filesystem is watched | the five file intentions |
+| `file_watch` - the [file watch](../configuration/file-watch.md), present while at least one filesystem is watched | the six file intentions |
 | `hidden_port_scan` - the [hidden port sweep](hidden-ports.md), present while it runs | `port.hidden` |
 | `hidden_process_scan` - the [hidden process sweep](hidden-processes.md), present while it runs | `process.hidden` |
 | `package_inventory` | the package intentions; no source for them is part of this build |
@@ -74,9 +74,12 @@ for the response.
 
 A source being present is half of it: something in the agent must also hand
 the source's events to the rules. In this build that is the process table,
-for `process.starts` and `process.ends`, the file watch, for the five file
-intentions, and the two hidden sweeps, for `port.hidden` and `process.hidden`;
-every other intention is reported `not_applicable` with the
+for `process.starts` and `process.ends`, the file watch, for the six file
+intentions, the two hidden sweeps, for `port.hidden` and `process.hidden`,
+and the refusal program, for `process.chroots` and `crypto_socket.binds`;
+`refuse` on `process.starts`, `process.connects` and `process.listens` is
+decided in the kernel (see [Refused in the kernel](#refused-in-the-kernel)),
+and every other intention is reported `not_applicable` with the
 sentence saying no source delivers it, even on a host where its hook is
 attached.
 
@@ -161,9 +164,13 @@ sets. `ebpfsentinel-agent ebpf host-check` answers for your own host, as any
 user and with no agent running. Where it is off, the raw `sys_enter`
 tracepoint reports the act once made and never refuses it, and a rule in
 force stops the process after it where `response.kill_process.enabled` is
-`true`; otherwise the rule alerts only. `process.chroots` and
-`crypto_socket.binds` have no other source, so a rule naming them is read by
-the same program even when it only alerts.
+`true`; otherwise the rule alerts only. The tracepoint tests the same fields
+the hooks do: `protocol` is read from the socket the call's descriptor names,
+and the 32-bit calls of a compatibility-mode program are read by their own
+numbers. Our gap: an i386 program reaching `connect` or `bind` through
+`socketcall` passes none of those numbers and is not read there.
+`process.chroots` and `crypto_socket.binds` have no other source, so a rule
+naming them is read by the same program even when it only alerts.
 
 ```yaml
 host_rules:

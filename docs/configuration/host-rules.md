@@ -413,8 +413,12 @@ generated from the same rows the refusals are built from.
 
 `process.starts` and `process.ends` reach the rules, from the
 [process table](process-table.md): an exec is evaluated once the table holds
-the new program, an exit before the entry is purged. A rule naming any other
-intention loads and is reported `not_applicable` by
+the new program, an exit before the entry is purged. The six file intentions
+come from the [file watch](file-watch.md#host-rules), `port.hidden` and
+`process.hidden` from the hidden sweeps, and `process.chroots` and
+`crypto_socket.binds` from the refusal program, which also decides `refuse`
+on `process.starts`, `process.connects` and `process.listens` in the kernel.
+A rule naming any other intention loads and is reported `not_applicable` by
 `GET /api/v1/host-rules`, with the sentence saying no source delivers it.
 
 - `command_line` is carried only with `process_table.capture_command_line`,
