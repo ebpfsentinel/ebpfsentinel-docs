@@ -11,9 +11,14 @@ built with Docusaurus. Last updated: 2026-11-06. Cross-repo rules live in `../CL
   `portal/`, `dashboard/` (one page per console context, every screen of its sidebar), `development/`, `examples/`, plus `intro.md` and `faq.md`.
 - `sidebars.ts` - every page is reachable from it; a page missing there is a page nobody finds.
 - `scripts/` - one checker or generator per fact the pages state about another tree.
-- `.github/workflows/ci.yml` - checks out `ebpfsentinel`, `ebpfsentinel-enterprise` and
-  `ebpfsentinel-operator` (and the console server crate) beside this tree (through `SIBLING_READ_TOKEN`), runs every check, then
-  `typecheck` and `build`.
+- `.github/workflows/ci.yml` - checks out `ebpfsentinel`, `ebpfsentinel-enterprise`,
+  `ebpfsentinel-operator`, `ebpfsentinel-dashboard` (server crate and front sources),
+  `ebpfsentinel-website` and `ebpfsentinel-release` (both sparse) beside this tree (through `SIBLING_READ_TOKEN`), runs every check, then
+  `typecheck` and `build`; on `main` its `deploy` job publishes the build to `docs.ebpfsentinel.io`
+  (OpenBao lease through repository variable `BAO_ADDR`, fails without it).
+- `versions.json`, `versioned_docs/`, `versioned_sidebars/` - one frozen copy of `docs/` per
+  stable release, cut by `npm run version:cut -- <release>` with the product trees at the manifest
+  refs; the newest is served at the root, `docs/` under `/next/`. Edit `docs/`, never a snapshot.
 
 ## A number on a page is read from the tree it describes
 
@@ -25,8 +30,9 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:feature-counts` | counts marked `<!-- feature-count: <kind> -->` (programs, REST routes, CLI subcommands, algorithms, ATT&CK techniques) |
 | `check:metrics`, `check:ebpf-metric-slots` | every metric name and kernel counter slot a page names exists |
 | `check:rest-routes`, `check:vendored-openapi` | routes named on a page exist; the vendored OpenAPI is the agent's |
+| `check:route-commands` | the enterprise command named beside each route exists and calls it |
 | `check:request-bodies` | every JSON body a page sends (curl, `--json`, a request fence) is one its route's schema accepts |
-| `check:config-keys` | every key the OSS and enterprise configuration loaders accept is printed under its struct by a page (dotted path, YAML block, or a reference table its headings or page tie to the struct), never counted by a bare word another block names |
+| `check:config-keys` | every key the OSS, enterprise and console configuration loaders accept (a serde alias counting as the key) is printed under its struct by a page, console keys on `configuration/dashboard.md` (its `key_custody` fields on `configuration/enterprise.md`) (dotted path, YAML block, or a reference table its headings or page tie to the struct), never counted by a bare word another block names |
 | `check:env-vars` | every `EBPFSENTINEL_*` variable a page names is spelt in a non-Markdown file of a product tree (agent, enterprise, operator, console, the website's `get/install.sh`), or carries its reason in `scripts/env-vars.toml` |
 | `check:feature-suites` | every page under `docs/features/` (and the few selling pages outside it the website matrix links) names in `scripts/feature-suites.toml` the suites behind it (OSS, enterprise, operator lanes, console server tests), each existing and holding a test that requests a route, reads a metric, runs a subcommand, sets a key or applies a kind the page names, or naming the one test that carries it (`<suite>#<test title>`, printed as `pinned:` for a reader; `--why` prints what each suite was matched on) |
 | `check:cli-reference`, `check:cli-invocations` | every subcommand and every command written in a page parses |
@@ -34,11 +40,18 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:above-the-floor`, `check:kernel-matrices` | the capability table from the agent's `capabilities.json`, and the kernel floor wherever a matrix states one, held to the agent's `kernel_probe.rs` |
 | `check:lockdown-programs` | the programs `lockdown=confidentiality` refuses on the agent and warden page, from the agent's `tests/integration/lockdown-programs.toml`, the list its lockdown suite runs |
 | `check:cni-matrix`, `check:host-rule-limits`, `check:shipped-host-rules` | the CNI coexistence matrix and the host rule tables, generated from the sources |
-| `check:enterprise-tiers` | the tier in each `features/enterprise/` edition header and the overview's `Lowest tier` column, from the website's `licence.generated.ts`; every licensed page has an overview row |
+| `check:enterprise-tiers` | the tier in each `features/enterprise/` edition header and the overview's `Lowest tier` column, from the website's `licence.generated.ts`; the console's tier on `features/enterprise/dashboard.md` and every `dashboard/` page from the website's `Web console` matrix row; headers read `<Tier> and above` (`Critical` alone); every licensed page has an overview row and every licence feature a row of `license.md` with its `Lowest tier` |
 | `check:dashboard-screens` | every screen path the console's navigation model (`web/src/app/layout/nav-model.ts`) lists is named by a page under `docs/dashboard/`, and every console path those pages name sits at or under a listed one |
+| `check:licence-grace` | the window printed in bold under "Expiry and grace" on the operator page and the licence page equals `EXPIRY_GRACE_DAYS` in the operator's `crates/operator/src/license.rs` and the enterprise's `crates/enterprise-domain/src/license/entity.rs` |
 | `check:no-waf-claim`, `check:no-protection-claim` | the agent is never called a WAF, mass encryption is never sold as protection |
 | `check:no-typographic-dash` | none of the four typographic dashes in any tracked file |
+| `check:no-planning-reference` | no story, epic or wave number, requirement id or acceptance criterion in any tracked file |
+| `check:doc-versions` | every stable release manifest in `ebpfsentinel-release/releases/` has its snapshot, every snapshot is of a stable release, newest first (`npm run test:scripts` tests the reading) |
 | `check:pinned-actions` | every third-party action a workflow names is pinned to a commit (`owner/repo@<sha> # vX.Y.Z`) |
+| `check:media-copy` | the clips in `static/media/` match the website's render manifest (`media/manifest.json`) |
+
+This table and the one in `README.md` both list every `check:*` script of `package.json`; a new
+script adds its row to both.
 
 The `lint` job runs lychee, markdownlint-cli2 and cspell over the pages, configured in
 `.lychee.toml`, `.markdownlint-cli2.jsonc` and `cspell.json`; a word the tree uses and no
