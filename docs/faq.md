@@ -4,11 +4,11 @@
 
 ### What is eBPFsentinel?
 
-A high-performance network security agent powered by eBPF, written entirely in Rust. It provides firewall, IDS/IPS, DLP, rate limiting, threat intelligence, L7 filtering, DNS intelligence, and domain reputation in a single binary.
+A high-performance network security agent powered by eBPF, written entirely in Rust. It provides firewall, IDS/IPS, DLP, rate limiting, threat intelligence, L7 filtering, DNS intelligence, and domain reputation in one agent binary, which holds no capability; a small broker beside it, the warden, keeps the capabilities the kernel will not delegate and does nothing else (see [What capabilities does it need?](#what-capabilities-does-it-need)).
 
 ### What license is eBPFsentinel?
 
-GNU Affero General Public License v3.0 (AGPL-3.0). All features documented as OSS are included in the open-source release.
+Two licences. The open-source agent is under the GNU Affero General Public License v3.0 (AGPL-3.0), and every feature documented as OSS is in it. The enterprise layer, the Kubernetes operator and the web console are proprietary: they run under `EULA.md` on your own infrastructure, or `EULA-MSSP.md` for a provider reselling them, both shipped in every enterprise release (see [Enterprise deployment](operations/deployment/enterprise.md)).
 
 ### Does it work on macOS / Windows?
 
@@ -30,7 +30,7 @@ Yes. x86_64 is the primary platform; aarch64/ARM64 is cross-tested.
 
 ### What capabilities does it need?
 
-eBPF loads **exclusively** through a BPF token, and there is no `CAP_BPF`/`setcap` loading path. A deployment is two processes: the **warden** broker holds the host capabilities (`CAP_SYS_ADMIN`, `CAP_NET_ADMIN`, `CAP_NET_RAW`, plus `CAP_BPF`, `CAP_PERFMON` and `CAP_SYS_PTRACE` for the DLP uprobe and `CAP_DAC_READ_SEARCH` for the file watch), and the **agent** runs with none: it unshares a user namespace, has the warden delegate a bpffs, and loads its programs through the token. Unprivileged user namespaces must be enabled on the host. In Docker the agent runs as uid 65534 with `cap_drop: [ALL]`; `docker compose up -d` wires both containers. See the [BPF token guide](operations/deployment/bpf-token.md).
+eBPF loads **exclusively** through a BPF token, and there is no `CAP_BPF`/`setcap` loading path. A deployment is two processes, and no container runs with `privileged: true`: the **warden** broker holds the host capabilities (`CAP_SYS_ADMIN`, `CAP_NET_ADMIN`, `CAP_NET_RAW`, plus `CAP_BPF`, `CAP_PERFMON` and `CAP_SYS_PTRACE` for the DLP uprobe and `CAP_DAC_READ_SEARCH` for the file watch), and the **agent** runs with none: it unshares a user namespace, has the warden delegate a bpffs, and loads its programs through the token. Unprivileged user namespaces must be enabled on the host. In Docker the agent runs as uid 65534 with `cap_drop: [ALL]`; `docker compose up -d` wires both containers. In Kubernetes the namespace needs the `privileged` Pod Security level, for the host network namespace and the warden's capabilities. See the [BPF token guide](operations/deployment/bpf-token.md).
 
 ## Performance
 
@@ -86,13 +86,13 @@ Rules are reloaded without dropping traffic. eBPF maps are updated in-place.
 
 ### What L7 protocols are supported?
 
-HTTP, TLS/SNI, gRPC, SMTP, FTP, SMB, SSH, Redis, MySQL, PostgreSQL, DNS-TCP, IMAP, and POP3.
+The [L7 firewall page](features/l7-firewall.md#supported-protocols---oss) lists every protocol the agent detects and the fields a rule matches on each; the enterprise layer adds its own under the licence feature `extended-l7-protocols`, listed on the same page.
 
 ## Operations
 
 ### Can I run it without Docker?
 
-Yes. Build from source and run the binary directly. See [Binary Deployment](operations/deployment/binary.md).
+Yes. Install the signed [apt or rpm package](getting-started/installation.md#packages-recommended), or the [release tarball](getting-started/installation.md#release-tarball) on a host without a package manager: both run the agent and the warden as two systemd units, described in [Binary Deployment](operations/deployment/binary.md). Building from source is for contributors: a local build produces eBPF objects nobody signed.
 
 ### How do I monitor the agent?
 
@@ -114,20 +114,22 @@ ebpfsentinel-agent --host 10.0.0.1 --port 8080 status
 
 ### Is eBPF safe?
 
-Yes. The kernel eBPF verifier validates all programs before loading:
+The kernel verifier checks every program before it loads, and refuses one it cannot prove:
 
-- All memory accesses are bounds-checked
-- Programs must provably terminate
-- Only approved helper functions are callable
-- No arbitrary kernel memory access
+- every memory access is checked against the bounds of what it reads
+- the program terminates, its loops bounded
+- it calls only the helpers and kfuncs its program type is allowed
+- it reaches no kernel memory outside what it was handed
+
+That is a guarantee about the program as the verifier understands it. A verifier bug is a kernel bug: it is fixed upstream and reaches you as a kernel update, which is why the agent's floor is a maintained long-term kernel.
 
 ### What if an eBPF program crashes?
 
-eBPF programs cannot crash - the verifier ensures safety at load time. If the userspace agent crashes, eBPF programs continue running in the kernel until the agent is restarted.
+A loaded program has no crash of its own to have: the verifier refused at load time the accesses that would fault, and a fault the verifier missed is the kernel bug above. What stops is the agent. The XDP, TC and cgroup links stay pinned when it crashes or is killed, enforcing the last rules it wrote until it starts again and adopts them; a graceful exit keeps them too unless `agent.on_exit` is `detach`. See [Enforcement After the Agent Exits](operations/enforcement-after-exit.md).
 
 ### How are API keys secured?
 
-API keys are stored in the config file. Ensure config files are `chmod 640` or stricter. The agent warns on world-readable config files at startup. Use environment variables for sensitive values when possible.
+A static API key (`auth.api_keys`) is written in the configuration file in clear, and the agent reads no environment variable in its place, so the file is the secret: keep it `0640` or stricter. The agent refuses to start on a world-readable configuration file, TLS private key or JWT public key. To keep no key in the file at all, authenticate with `auth.jwt` or `auth.oidc` instead, or leave the agent to the key it draws for itself at first start (`auth.bootstrap_key_path`, written `0600`). See [Authentication](configuration/auth.md).
 
 ## Troubleshooting
 

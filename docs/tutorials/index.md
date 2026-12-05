@@ -5,8 +5,8 @@ slug: /tutorials
 # Tutorials
 
 Seven scenarios, each run end to end on one Linux host you control, with
-nothing to sign up for. The first four were run as written against the lab
-in the agent repository, every output shown is what they printed, and each
+nothing to sign up for. The first four were run as written against the
+published lab ([`ebpfsentinel-demo.tar.gz`](#the-lab)), every output shown is what they printed, and each
 of those pages carries the recording of that run. The last three run on your own
 host rather than in the lab, because a policy learned from a machine nobody
 documented, and the Docker or Proxmox host you already have, are the whole

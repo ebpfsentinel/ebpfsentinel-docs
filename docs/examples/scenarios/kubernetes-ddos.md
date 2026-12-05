@@ -11,55 +11,37 @@ Protect a Kubernetes cluster with DDoS mitigation, rate limiting, and container-
 
 ## DaemonSet Deployment
 
-```yaml
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: ebpfsentinel
-spec:
-  selector:
-    matchLabels:
-      app: ebpfsentinel
-  template:
-    metadata:
-      labels:
-        app: ebpfsentinel
-    spec:
-      hostNetwork: true
-      serviceAccountName: ebpfsentinel
-      containers:
-        - name: agent
-          image: ebpfsentinel:latest
-          securityContext:
-            capabilities:
-              add: [BPF, NET_ADMIN, PERFMON, SYS_PTRACE, SYS_RESOURCE]
-          volumeMounts:
-            - name: config
-              mountPath: /etc/ebpfsentinel
-            - name: proc
-              mountPath: /host/proc
-              readOnly: true
-            - name: docker-sock
-              mountPath: /var/run/docker.sock
-              readOnly: true
-      volumes:
-        - name: config
-          configMap:
-            name: ebpfsentinel-config
-        - name: proc
-          hostPath:
-            path: /proc
-        - name: docker-sock
-          hostPath:
-            path: /var/run/docker.sock
+Install the signed chart from the release, which renders the DaemonSet with the
+warden beside the agent, the host `/proc` mounted read-only at `/host/proc`, and
+the agent's own capabilities dropped (see
+[Kubernetes Deployment](../../operations/deployment/kubernetes.md)). The
+configuration below goes in as the chart's `configOverride`:
+
+```bash
+helm install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
+  --version <version> -n ebpfsentinel --create-namespace \
+  --set-file configOverride=ebpfsentinel.yaml
 ```
 
+The chart pulls the signed `ghcr.io/ebpfsentinel/ebpfsentinel` image at the
+release's version. Keep the ports and `bpf_token.bpffs_path` as the chart sets
+them ([Full configuration](../../operations/deployment/kubernetes.md#full-configuration)).
+
 ## Agent Configuration
+
+`ebpfsentinel.yaml`:
 
 ```yaml
 agent:
   interfaces: [eth0]
   attach_mode: auto            # netkit for Cilium pods, TC for host interfaces
+  bind_address: 0.0.0.0
+  allow_plaintext_api: true
+  http_port: 8080
+  grpc_port: 50051
+  metrics_port: 9090
+  bpf_token:
+    bpffs_path: /sys/fs/bpf/ebpfsentinel
 
 conntrack:
   enabled: true

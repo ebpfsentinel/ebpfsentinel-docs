@@ -20,8 +20,8 @@ Every key of the configuration the chart renders is described in
 - The address operators open the console at, for instance
   `https://dashboard.example.com`, and an Ingress controller or load
   balancer serving it over TLS.
-- `openssl`, `kubectl` and Helm 3.12 or later, against Kubernetes 1.27 or
-  later.
+- `openssl`, `kubectl` and Helm 3.12 or later, against Kubernetes 1.30 or
+  later (the chart's `kubeVersion`, the floor the agent charts declare too).
 - A StorageClass for the vulnerability databases' volume (10Gi, the
   cluster's default unless named; ReadWriteMany above one replica), unless
   vulnerability scanning is turned off

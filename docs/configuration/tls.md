@@ -129,5 +129,5 @@ kill -HUP $(pidof ebpfsentinel-agent)
 ## Security Notes
 
 - Key files should be `chmod 600` and owned by the agent's runtime user
-- The agent warns on world-readable key files at startup
+- The agent refuses to start on a world-readable private key
 - Post-quantum hybrid key exchange (`X25519MLKEM768`) requires TLS 1.3 -- a connection that negotiates TLS 1.2 uses a classical key exchange, which is why `allow_tls12` and `pq_mode: require` cannot both be set

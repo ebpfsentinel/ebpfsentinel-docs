@@ -6,7 +6,10 @@ Support is written. You open a ticket in the portal, a person at our end answers
 it in writing, and the whole exchange stays on the ticket, logs and commands
 included. How quickly the first answer arrives
 depends on your plan, and the [pricing page](https://ebpfsentinel.io/pricing)
-states each target.
+states each target. The open source plan has none: a ticket opened without a
+subscription is answered when someone is free, and the same question asked on
+the public issue tracker of the agent repository is often answered sooner, by
+whoever gets there first, and stays there for the next person.
 
 ## Opening a ticket
 

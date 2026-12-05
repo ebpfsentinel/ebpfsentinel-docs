@@ -267,6 +267,6 @@ on the host that answers it is what the portal design refuses.
 
 ## Security Notes
 
-- Config files containing API keys should be `chmod 640` or stricter
-- The agent warns on world-readable config/key files at startup
-- Use environment variables for sensitive values when possible
+- An API key under `auth.api_keys` is written in the configuration file in clear, and no environment variable stands in for it: keep the file `chmod 640` or stricter
+- The agent refuses to start on a world-readable configuration file, TLS private key or JWT public key
+- To keep no key in the file, use `jwt` or `oidc`, or the key the agent draws for itself at `bootstrap_key_path`
