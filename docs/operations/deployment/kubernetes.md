@@ -552,7 +552,9 @@ mounts the node's `/etc/machine-id` read-only and the identifier is derived from
 it, so a node keeps one name across rollouts, an ephemeral state and a second
 release. On a node without that file the mount would keep the pod from
 starting; set `daemonset.state.machineId=false` there and the identifier is
-random and lives with the state.
+random and lives with the state. That identifier travels in the anonymous
+heartbeat, on by default; `--set telemetry.enabled=false` switches it off
+([what is sent](../../configuration/telemetry.md)).
 
 ## Metrics
 

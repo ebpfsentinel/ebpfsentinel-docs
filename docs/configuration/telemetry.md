@@ -114,6 +114,10 @@ stayed on" happens.
 
 The environment wins over the file. Nothing else can turn it back on.
 
+With the Helm chart, `--set telemetry.enabled=false` writes the first form into
+the configuration it renders. A chart given its whole file through
+`configOverride` ignores that value, so the block goes in the file you give.
+
 ## Reference
 
 ```yaml
