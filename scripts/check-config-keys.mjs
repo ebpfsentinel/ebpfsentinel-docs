@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
-// Every key the agents' configuration loaders accept is named by a page. The
-// keys are read off the loaders' own sources: every field of a struct deriving
-// `Deserialize` in the open-source `crates/infrastructure/src/config/` and in
-// the enterprise `enterprise-infrastructure/src/config.rs`, under the name serde
-// gives it (`rename` honoured, `skip` and `flatten` left out, since neither is a
-// key a reader writes). A key counts as named when a page prints it under its
+// Every key the agents' and the console's configuration loaders accept is named
+// by a page. The keys are read off the loaders' own sources: every field of a
+// struct deriving `Deserialize` in the open-source `crates/infrastructure/src/config/`,
+// in the enterprise `enterprise-infrastructure/src/config.rs` and in the
+// console's `dashboard-server/src/config/mod.rs`, under the name serde gives it
+// (`rename` honoured, an `alias` accepted as well, `skip` and `flatten` left
+// out, since neither is a key a reader writes). A key counts as named when a page prints it under its
 // struct: below the key the struct is read from (a field whose type names the
 // struct, a flattened or enum-wrapped struct taking its holder's), in a dotted
 // path, a YAML block, a reference table whose headings name that key or the
@@ -15,7 +16,8 @@
 //
 // Open-source keys are looked for under `docs/configuration/`, the reference a
 // reader opens to write the file; enterprise keys anywhere under `docs/`, since
-// a licensed feature's page carries its own block. A key added to a loader and
+// a licensed feature's page carries its own block; console keys on the
+// console's configuration reference. A key added to a loader and
 // to no page fails here, which is the drift this check exists to catch: the
 // loaders refuse unknown keys, so an undocumented one is a setting nobody can
 // find out how to write.
@@ -34,6 +36,9 @@ const ossRoot = process.env.EBPFSENTINEL_OSS_ROOT
 const entRoot = process.env.EBPFSENTINEL_ENTERPRISE_ROOT
   ? resolve(process.env.EBPFSENTINEL_ENTERPRISE_ROOT)
   : resolve(repoRoot, '..', 'ebpfsentinel-enterprise');
+const dashRoot = process.env.EBPFSENTINEL_DASHBOARD_ROOT
+  ? resolve(process.env.EBPFSENTINEL_DASHBOARD_ROOT)
+  : resolve(repoRoot, '..', 'ebpfsentinel-dashboard');
 
 function walk(dir, suffix, found = []) {
   for (const name of readdirSync(dir)) {
@@ -231,7 +236,9 @@ function loaderKeys(files) {
           }
           if (/\bskip\b(?!_)/.test(serde) || /\bskip_deserializing\b/.test(serde)) continue;
           const renamed = serde.match(/\brename\s*=\s*"([^"]+)"/);
-          keys.push({ file, struct: name, key: renamed ? renamed[1] : field[1], type: field[2] });
+          // A key read under an alias as well is named when a page prints either.
+          const aliases = [...serde.matchAll(/\balias\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+          keys.push({ file, struct: name, key: renamed ? renamed[1] : field[1], aliases, type: field[2] });
         } else if (line && !line.startsWith('//')) {
           pending = '';
         }
@@ -281,6 +288,18 @@ const lanes = [
     root: { struct: 'EnterpriseConfig', section: 'enterprise' },
     floor: 400,
   },
+  {
+    label: 'console',
+    sources: [
+      join(dashRoot, 'crates', 'dashboard-server', 'src', 'config', 'mod.rs'),
+      join(entRoot, 'crates', 'enterprise-key-custody', 'src', 'config.rs'),
+    ],
+    // The console's `key_custody` block has the agent's shape and its fields
+    // are documented once, on the enterprise configuration page.
+    pages: [join(docsRoot, 'configuration', 'dashboard.md'), join(docsRoot, 'configuration', 'enterprise.md')],
+    root: { struct: 'Config', section: '' },
+    floor: 160,
+  },
 ];
 
 // A key no page should name (none today) carries a line in `config-keys.toml`
@@ -302,13 +321,17 @@ for (const lane of lanes) {
       `only ${keys.length} ${lane.label} configuration keys were read: the scanner no longer matches the loader`,
     );
   }
-  for (const { file, struct, key } of keys) {
+  for (const { file, struct, key, aliases } of keys) {
     const surface = `${lane.label} ${struct}.${key}`;
     surfaces.add(surface);
     const under = [...(sections.get(struct) ?? [])];
+    const spellings = [key, ...aliases];
     if (
-      under.some((section) => pairs.has(`${section}>${key}`) || pairs.has(`page:${section}>${key}`)) ||
-      headedByStruct(headed, struct, key)
+      spellings.some(
+        (word) =>
+          under.some((section) => pairs.has(`${section}>${word}`) || pairs.has(`page:${section}>${word}`)) ||
+          headedByStruct(headed, struct, word),
+      )
     ) {
       named.add(surface);
     }

@@ -6,7 +6,7 @@
 |-------------|-------|
 | Linux kernel | **6.18+** |
 | BTF | `CONFIG_DEBUG_INFO_BTF=y` (`/sys/kernel/btf/vmlinux` must exist) |
-| Privileges | The privileged warden (a container, a sidecar or a systemd unit) delegates a BPF filesystem; the agent unshares a user namespace, creates the BPF token itself and holds no capability. Unprivileged user namespaces must be enabled. No `CAP_BPF`/`setcap` path. |
+| Privileges | The warden broker (a container, a sidecar or a systemd unit, never `privileged: true`, holding a named capability set) delegates a BPF filesystem; the agent unshares a user namespace, creates the BPF token itself and holds no capability. Unprivileged user namespaces must be enabled. No `CAP_BPF`/`setcap` path. |
 
 The 6.18 floor is enforced at agent startup before any BPF program is loaded - there is no fallback path. The floor is the long-term kernel of 2025 and the first release that verifies the signature of a BPF program (Ubuntu 26.04, Ubuntu 24.04's HWE line, Talos 1.12, GKE Container-Optimized OS 133 and EKS Amazon Linux 2023 run it or later); BPF token delegation (`BPF_TOKEN_CREATE` + `BPF_F_TOKEN_FD`, 6.9) is older than it, and the kfuncs the programs call (see [KFuncs](kfuncs.md)) arrived at it or before, the newest `bpf_xdp_pull_data` in 6.18 itself. The floor guarantees that the file kfuncs of 6.12 exist, never that they load: each is probed, and refused ones fall back to userspace.
 
@@ -90,9 +90,7 @@ Everything below is above the 6.18 floor: each entry is active only where its co
 | `bpf_lsm` | Programs attached at security module hooks, which is where the kernel decides a call before it happens | The BPF LSM active at boot, with bpf listed in the lsm= kernel parameter | Each capability resting on it runs its own fallback, listed beside it |
 | `bpf_prog_signing` | A BPF program load checked by the kernel against a signature and a named keyring, and refused when the signature does not verify | A kernel built with it | Programs load unsigned, as on every other node, and the crypto posture says the kernel does not verify signatures here |
 | `file_kfuncs` | A task's executable, a rendered path and a file's extended attribute read in the kernel | The BPF LSM active at boot, with bpf listed in the lsm= kernel parameter | Executables are identified by the device and inode read in userspace, and paths and attributes are read off the filesystem |
-| `kprobe_session` | One program on a function's entry and return for the kernel TLS record path, instead of a kprobe, a kretprobe and a map correlating them | A kernel built with it | Nothing changes: no shipped program rests on it yet |
 | `copy_from_user_str` | The real argument vector of a process, read at exec | The BPF LSM active at boot, with bpf listed in the lsm= kernel parameter | Arguments are read from /proc/<pid>/cmdline after the exec, which a process that has already exited leaves empty |
-| `tcp_reqsk_assign` | A validated SYN cookie handed to the stack as a request socket, so the stack does not revalidate a cookie it did not issue | A kernel built with it | Nothing changes: no shipped program rests on it yet |
 | `xdp_pull_data` | Frames larger than one buffer, such as jumbo frames and hardware GRO aggregates, parsed by the XDP firewall and load balancer when their headers fall past the first buffer | A kernel built with it | The XDP programs load without declaring multi-buffer frames, as they loaded before the pull was used |
 | `attribution` | The workload that opened a socket, named on every flow | Turned on in the configuration and attached on the node | Flows carry no workload name and everything else is unchanged |
 | `process_tracing` | The process behind a flow or an alert, with its command line and lineage | Turned on in the configuration and attached on the node | Flows and alerts carry no process and everything else is unchanged |
@@ -245,7 +243,7 @@ The map holds 4096 services; the agent runs at most 64 (`loadbalancer.services`)
 
 **Programs:** `tc-conntrack`, `xdp-firewall`
 
-Connection tracking uses kernel netfilter directly via `bpf_skb_ct_lookup` / `bpf_xdp_ct_lookup` kfuncs (kernel 5.18+). No BPF-side shadow tables - kernel manages all CT state. `nf_conn` field offsets are resolved at startup from vmlinux BTF and pushed to the `CT_NF_CONN_OFFSETS` Array map. The `INTERFACE_GROUPS` map (6 programs) is pinned to `/sys/fs/bpf/`.
+Connection tracking uses kernel netfilter directly via `bpf_skb_ct_lookup` / `bpf_xdp_ct_lookup` kfuncs (kernel 5.18+). Connection state comes from the kernel, which manages it; the agent keeps no connection table of its own. NAT is the one exception: `tc-nat-ingress` and `tc-nat-egress` keep their own reply tuples in LRU tables (`NAT_DNAT_REVERSE`, `NAT_SNAT_REVERSE` and their IPv6 twins, see [Maps](maps.md)) to reverse a translation, rather than asking the kernel's conntrack to do it. `nf_conn` field offsets are resolved at startup from vmlinux BTF and pushed to the `CT_NF_CONN_OFFSETS` Array map. The `INTERFACE_GROUPS` map (6 programs) is pinned to `/sys/fs/bpf/`.
 
 ### Attribution: Four Hooks Off the Datapath
 

@@ -2,10 +2,12 @@
 
 ## Architecture at a Glance
 
-eBPFsentinel is a single binary that runs two layers:
+eBPFsentinel runs two layers, and two processes on the host:
 
-1. **Kernel-space eBPF programs** - attached at XDP, TC, and uprobe hook points for wire-speed packet processing
+1. **Kernel-space eBPF programs** - attached at XDP, TC, uprobe and kprobe, cgroup socket, raw tracepoint and BPF LSM hook points ([every program and its hook](../kernel/overview.md)): wire-speed packet processing at XDP and TC, the rest naming and refusing what a task does
 2. **Userspace Rust agent** - receives events via RingBuf, runs domain engines, serves the REST/gRPC API
+
+The agent holds no capability: it loads its own programs through a BPF token, in a user namespace it creates. What the kernel will not delegate (the BPF filesystem the token is created on, conntrack teardown, routes, capture sockets, the DLP uprobe attach) sits in a small broker beside it, the **warden**, which keeps a named set of capabilities and does nothing else. No container runs with `privileged: true`; in Kubernetes the namespace still needs the `privileged` Pod Security level, for the host network namespace and the warden's capabilities. Which capabilities, and what a compromised agent can still do, is on [The Agent and the Warden](../security/agent-and-warden.md).
 
 ```mermaid
 graph TD

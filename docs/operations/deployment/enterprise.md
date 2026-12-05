@@ -34,7 +34,7 @@ confirm afterwards that every node is reporting, is walked in
   - where no profile can be loaded, set
     `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`
     (persist via `/etc/sysctl.d/`), which lifts it host-wide.
-- A signed **license**. Without one the agent runs in OSS mode (every enterprise
+- A signed **licence**. Without one the agent runs in OSS mode (every enterprise
   feature inert). Provide it at `/etc/ebpfsentinel/license.key`, via
   `EBPFSENTINEL_LICENSE`, or `enterprise.license_path` in the config.
 
@@ -320,7 +320,7 @@ plus an allow-list for the `unshare`/`mount`/`bpf` syscalls the rootless
 bootstrap needs. Docker resolves that path from the directory `docker compose`
 runs in, so run it from the unpacked tarball. The profile is the OSS agent's,
 byte for byte, and the release build refuses a tarball where it is not. The
-license is mounted at `/etc/ebpfsentinel/license.key`, the path the shipped
+licence is mounted at `/etc/ebpfsentinel/license.key`, the path the shipped
 config names in `enterprise.license_path`. The agent also reads the
 containerd and CRI-O sockets read-only for tenant attribution; on a host
 running neither, it says once at startup that the socket is absent.
@@ -363,9 +363,9 @@ helm install ebpfsentinel-enterprise oci://ghcr.io/ebpfsentinel/charts/ebpfsenti
   --set-file license.key=./my-license.key
 ```
 
-Provide the license either inline (`--set-file license.key=…`, which creates a
+Provide the licence either inline (`--set-file license.key=…`, which creates a
 Secret) or by referencing an existing one (`--set license.secretName=…` whose
-`license` data entry holds the signed license; `license.secretKey` names another
+`license` data entry holds the signed licence; `license.secretKey` names another
 entry). `license` is the key the operator reads too, so one Secret made with
 `kubectl create secret generic ebpfsentinel-license --from-file=license=license.key`
 serves both. It is mounted read-only at

@@ -2,7 +2,7 @@
 
 eBPFsentinel is a single-binary agent with two execution layers:
 
-1. **Kernel-space** - 32 eBPF programs attached at XDP, TC, uprobe, cgroup socket, raw tracepoint and BPF LSM hook points
+1. **Kernel-space** - 32 eBPF programs, 31 of them run on a host and one a test-only veth helper, attached at XDP, TC, uprobe, cgroup socket, raw tracepoint and BPF LSM hook points
 2. **Userspace** - Rust async runtime (Tokio) with domain engines, API servers, and alert pipeline
 
 ```mermaid
@@ -152,8 +152,8 @@ ebpfsentinel/
 - **100% Rust** - kernel programs and userspace, no C, no Go
 - **Aya framework** - compile-once eBPF with CO-RE/BTF support
 - **Hexagonal/DDD** - domain logic has zero external dependencies
-- **`#![forbid(unsafe_code)]`** on domain, ports, application, infrastructure, agent, warden-proto and warden-client; adapters deny it and allow it file by file where a syscall or a ring-buffer record needs it
-- **One agent binary plus a small broker** - a privileged `warden` process delegates a BPF filesystem and hands file descriptors over; the agent, holding no capability, creates its own BPF token and loads its own programs
+- **`#![forbid(unsafe_code)]`** on domain, ports, application, infrastructure, agent, tpm, cli-parity, warden-proto and warden-client (without its `fd-pass` feature); the warden broker allows it for its raw syscalls; adapters deny it and allow it file by file where a syscall or a ring-buffer record needs it
+- **One agent binary plus a small broker** - a `warden` process, holding a named capability set and never `privileged: true`, delegates a BPF filesystem and hands file descriptors over; the agent, holding no capability, creates its own BPF token and loads its own programs
 - **Source-agnostic feeds** - threat intel feeds are configured in YAML, no provider-specific code
 - **MITRE ATT&CK mapping** - every alert tagged with tactic + technique ID
 - **GeoIP enforcement** - MaxMind-backed country resolution shared across all engines

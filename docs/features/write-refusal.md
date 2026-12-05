@@ -1,6 +1,6 @@
 # Write Refusal
 
-**Edition:** the refusal is open source; putting a refusal held in `shadow` in force without a restart is Enterprise.
+**Edition:** the refusal is open source; putting a refusal held in `shadow` in force without a restart comes with every paid tier, from Professional up (licence feature `fleet-management`).
 
 ## What it answers
 
@@ -44,12 +44,12 @@ upgrade writing under `/etc` through a shell is refused unless its writers are
 named. That is why the refusal ships in `shadow`: it counts every writer that
 would have been refused, under its workload, and refuses nothing. The reading
 is served at `GET /api/v1/host-rules/write-refusal`, and `enforce` is a
-decision taken on it. The Enterprise edition takes that decision without a
-restart through `POST /api/v1/host-rules/write-refusal/promote`, which names
-the reading it was made on and is refused with `409` when the reading has
-started again since. The paths are the customer's choice: none is watched by
-default, and the refusal is off until `enabled` is set or, in the Enterprise
-edition, until a system profile is given `refuse_writes: true`, which names the
+decision taken on it. Every paid tier, from Professional up (licence feature
+`fleet-management`), takes that decision without a restart through
+`POST /api/v1/host-rules/write-refusal/promote`, which names the reading it
+was made on and is refused with `409` when the reading has started again since. The paths are the customer's choice: none is watched by
+default, and the refusal is off until `enabled` is set or, from Professional up
+(licence feature `content-channel`), until a system profile is given `refuse_writes: true`, which names the
 profile's paths and expected writers and still starts in `shadow`.
 
 **It fails open.** The hooks are links the agent holds and never pins, so an

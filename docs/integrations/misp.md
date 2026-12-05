@@ -1,6 +1,6 @@
 # MISP Instances
 
-> **Edition: Enterprise.** Licence feature `threat-intel-platforms`.
+> **Edition: Enterprise and above.** Licence feature `threat-intel-platforms`.
 
 MISP is the platform most CERT-connected teams in Europe actually run, and its
 attributes are already the estate's own curation. The agent pulls them through

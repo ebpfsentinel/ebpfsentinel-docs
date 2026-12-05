@@ -147,7 +147,8 @@ silently. An `otlp` route never reaches that counter: a route naming it with no
 `alerting.otlp` block is refused at boot, and an exporter that could not be built
 fails the boot too.
 
-> **Note:** the Enterprise edition additionally ships an OTLP **SIEM exporter**
+> **Note:** from the Enterprise tier up (licence feature `siem-integration`)
+> the licensed agent additionally ships an OTLP **SIEM exporter**
 > (one of the SIEM destinations) that posts OTLP/HTTP JSON to `{endpoint}/v1/logs`
 > with a durable buffer, circuit breaker and retry/backoff. See
 > [Enterprise configuration](../configuration/enterprise.md). The OSS export

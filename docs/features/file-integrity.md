@@ -1,6 +1,6 @@
 # File Integrity
 
-**Edition:** the watch, its baselines and the watched paths are open source; profiles and the comparison across a fleet are Enterprise.
+**Edition:** the watch, its baselines and the watched paths are open source; profiles (licence feature `content-channel`) and the comparison across a fleet (licence feature `fleet-management`) come with every paid tier, from Professional up.
 
 ## What it answers
 
@@ -19,7 +19,7 @@ Every settled change is also what the [host rules](host-rules.md#file-intentions
 read as a file intention, and what the [mass encryption](mass-encryption.md)
 verdict reads its signals off.
 
-In the Enterprise edition a host names the kind of system it is, `debian`,
+From Professional up a host names the kind of system it is, `debian`,
 `rhel`, `alpine`, `talos` or `kubernetes-node`, and a profile delivered through
 the [content channel](enterprise/content-channel.md) watches the paths that kind
 of system keeps its accounts, privilege, boot and services in. Across a fleet,
@@ -59,7 +59,7 @@ says what to name for each. No kernel condition beyond the 6.18 floor applies.
   [write refusal](write-refusal.md), a separate capability with its own kernel
   condition.
 - **Not an attestation.** It compares a host with what that host held before,
-  and in the Enterprise edition with what the rest of the fleet holds. It does
+  and from Professional up with what the rest of the fleet holds. It does
   not measure boot, sign a state or prove to a third party that a file is the
   one a vendor shipped; that is IMA and a TPM, which the extended attribute
   digests it compares can carry but which it does not replace.

@@ -15,8 +15,8 @@ this page is the reference.
 The watch is a fanotify notification group, never a permission group, so it is
 told about a change once the change has happened and cannot hold a write back.
 A change is reported after it is on disk, and what follows it - an alert, a
-[host rule](../features/host-rules.md), or in the Enterprise edition a response
-that stops the writing process or cuts its workload off the network - acts on
+[host rule](../features/host-rules.md), or from the Enterprise tier up
+(licence feature `automated-response`) a response that stops the writing process or cuts its workload off the network - acts on
 the writer afterwards. None of it undoes the write or claims to have prevented
 it. Refusing a write before it lands is a separate capability with its own
 kernel condition, the BPF LSM, configured under
@@ -253,7 +253,8 @@ is an alert whose writer is not known; the first reading of a path only learns.
 
 ## Profiles
 
-The Enterprise edition adds profiles: named lists of paths, delivered through
+Every paid tier, from Professional up, adds profiles (licence feature
+`content-channel`): named lists of paths, delivered through
 the [content channel](../features/enterprise/content-channel.md) in the
 `file-profiles` set, so an estate names the kind of host it runs rather than
 listing every path a distribution keeps its accounts, its privilege, its boot
@@ -307,7 +308,8 @@ enterprise:
 
 ## Across a fleet
 
-The Enterprise edition compares a node with the rest of its fleet. Each node
+Every paid tier, from Professional up, compares a node with the rest of its
+fleet (licence feature `fleet-management`). Each node
 lists the fingerprint of the files it keeps beneath its watched paths, the
 dashboard finds where the nodes disagree and what more than half of them hold
 alike, and saves that as an expected state; see
@@ -551,8 +553,9 @@ boot-time instant it started counting, which a restart moves:
 
 A backup, a build or a package upgrade showing up in that reading is a writer
 to raise the threshold for, or to name in `system_writers`, before anything is
-refused. Putting it in force is a decision taken on that reading, and the
-Enterprise edition takes it without a restart:
+refused. Putting it in force is a decision taken on that reading, and every
+paid tier, from Professional up (licence feature `fleet-management`), takes it
+without a restart:
 `POST /api/v1/host-rules/write-refusal/promote` with the
 `counting_since_ns` that was read. A promotion naming a reading that has
 started again since is refused with `409`, so nobody promotes on numbers they
@@ -615,7 +618,7 @@ Its counters are published under
 ## Host rules
 
 Every settled change is also handed to the [host rules](../features/host-rules.md#file-intentions)
-as one of the five file intentions, named the way its writer sees it and
+as one of the six file intentions, named the way its writer sees it and
 carrying the writer and its ancestry from the process table. This needs the
 process table on (`process_table.enabled`), which is where the rules live;
 with it off the file watch still keeps baselines and reports drift, and the

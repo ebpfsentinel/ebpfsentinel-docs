@@ -147,7 +147,8 @@ content, which is the whole of what a scanner is.
 
 A scanner does that work, often for free. What it cannot know is what this
 page answers: which of those packages are mapped by a live process, listen,
-took traffic and can be reached. The Enterprise edition joins the two, ranking
+took traffic and can be reached. Every paid tier, from Professional up, joins
+the two, ranking
 a scanner's findings by these facts (see
 [Fleet Management](enterprise/fleet-management.md#importing-your-scanners-report)).
 The scanner is either yours, its report handed to the agent, or one the

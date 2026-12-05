@@ -1,6 +1,6 @@
 # From Purchase to Reporting Agents
 
-> **Edition: Enterprise**
+> **Edition: Professional and above** - every paid tier
 
 This page walks the whole path once, in the order the customer portal asks for
 it: choose a tier, set up two-step verification, issue the licence key, register a

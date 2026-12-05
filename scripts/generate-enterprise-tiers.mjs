@@ -30,8 +30,16 @@ const checkOnly = process.argv.includes('--check');
 const NAME = 'generate-enterprise-tiers';
 
 const LICENCE_TABLE = join(websiteRoot, 'src', 'app', 'core', 'licence', 'licence.generated.ts');
+const FEATURE_MATRIX = join(websiteRoot, 'src', 'app', 'core', 'feature-matrix', 'feature-matrix.domain.ts');
 const PAGES_DIR = join(repoRoot, 'docs', 'features', 'enterprise');
+// The screens of the console: each page says the tier the console is sold
+// from, read off the website matrix's `Web console` row like the page above.
+const CONSOLE_PAGES_DIR = join(repoRoot, 'docs', 'dashboard');
+const CONSOLE_ROW = 'Web console';
 const OVERVIEW = 'overview.md';
+// The licence page's feature table: one row per licence feature the price
+// table sells, its `Lowest tier` column written from that table.
+const LICENCE_PAGE = 'license.md';
 const TIER_ORDER = ['professional', 'enterprise', 'critical'];
 const TIER_NAME = { professional: 'Professional', enterprise: 'Enterprise', critical: 'Critical' };
 
@@ -114,7 +122,49 @@ function readTiers() {
   return tiers;
 }
 
+// The lowest tier of a row of the website's feature matrix that rests on no
+// licence feature, read off its `tiers:` constant.
+function readMatrixRowTier(rowName) {
+  let source;
+  try {
+    source = readFileSync(FEATURE_MATRIX, 'utf8');
+  } catch (error) {
+    console.error(`${NAME}: cannot read ${FEATURE_MATRIX}: ${error.message}`);
+    process.exit(1);
+  }
+  const at = source.indexOf(`name: $localize\`${rowName}\``);
+  if (at < 0) throw new Error(`${FEATURE_MATRIX}: no \`${rowName}\` row`);
+  const tiersRef = source.slice(at).match(/\btiers:\s*([A-Z_]+)/);
+  if (!tiersRef) throw new Error(`${FEATURE_MATRIX}: the \`${rowName}\` row names no tiers constant`);
+  const constant = source.match(new RegExp(`const ${tiersRef[1]}:[^=]*=\\s*\\[([^\\]]*)\\]`));
+  if (!constant) throw new Error(`${FEATURE_MATRIX}: no \`${tiersRef[1]}\` tiers constant`);
+  const columns = [...constant[1].matchAll(/'([a-z]+)'/g)].map(([, column]) => column);
+  const paid = TIER_ORDER.filter((tier) => columns.includes(tier));
+  if (paid.length === 0) throw new Error(`${FEATURE_MATRIX}: the \`${rowName}\` row is on no paid tier`);
+  return paid[0];
+}
+
+// Tiers are cumulative: a page sold from a tier below the top says so with
+// "and above", the top tier stands alone.
+function editionWords(tier) {
+  return tier === TIER_ORDER[TIER_ORDER.length - 1] ? TIER_NAME[tier] : `${TIER_NAME[tier]} and above`;
+}
+
+function checkHeader(label, text, expected) {
+  const header = text.split('\n').find((line) => line.startsWith('> **Edition:'));
+  const named = header?.match(/^> \*\*Edition: (Professional|Enterprise|Critical)( and above)?\b/);
+  if (!named) {
+    problems.push(`${label}: no \`> **Edition: <tier>\` header (expected ${editionWords(expected)})`);
+  } else if (named[1] !== TIER_NAME[expected]) {
+    problems.push(`${label}: header says ${named[1]}, the price table sells it from ${TIER_NAME[expected]}`);
+  } else if (`${named[1]}${named[2] ?? ''}` !== editionWords(expected)) {
+    problems.push(`${label}: header says ${named[1]}${named[2] ?? ''}, tiers are cumulative: write ${editionWords(expected)}`);
+  }
+}
+
 const featureTiers = readTiers();
+const consoleTier = readMatrixRowTier(CONSOLE_ROW);
+STATED['dashboard.md'] = consoleTier;
 const problems = [];
 
 function lowestTier(target) {
@@ -142,15 +192,12 @@ for (const page of pages) {
     problems.push(`${page}: no licence feature or stated tier in ${NAME}.mjs; add it to FEATURES or STATED`);
     continue;
   }
-  const header = readFileSync(join(PAGES_DIR, page), 'utf8')
-    .split('\n')
-    .find((line) => line.startsWith('> **Edition:'));
-  const named = header?.match(/^> \*\*Edition: (Professional|Enterprise|Critical)\b/);
-  if (!named) {
-    problems.push(`${page}: no \`> **Edition: <tier>\` header (expected ${TIER_NAME[expected]})`);
-  } else if (named[1] !== TIER_NAME[expected]) {
-    problems.push(`${page}: header says ${named[1]}, the price table sells it from ${TIER_NAME[expected]}`);
-  }
+  checkHeader(page, readFileSync(join(PAGES_DIR, page), 'utf8'), expected);
+}
+
+const consolePages = readdirSync(CONSOLE_PAGES_DIR).filter((f) => f.endsWith('.md'));
+for (const page of consolePages) {
+  checkHeader(`dashboard/${page}`, readFileSync(join(CONSOLE_PAGES_DIR, page), 'utf8'), consoleTier);
 }
 
 // The overview's table: one row per page, its tier column written from the table.
@@ -187,18 +234,51 @@ if (headerAt < 0) {
   }
 }
 
-const next = lines.join('\n');
-if (next !== text) {
+function writeOrCheck(page, path, before, after) {
+  if (after === before) return;
   if (checkOnly) {
-    problems.push(`${OVERVIEW}: the Lowest tier column differs from the price table; run npm run generate:enterprise-tiers`);
+    problems.push(`${page}: the Lowest tier column differs from the price table; run npm run generate:enterprise-tiers`);
   } else {
-    writeFileSync(overviewPath, next);
-    console.log(`${NAME}: wrote ${OVERVIEW}`);
+    writeFileSync(path, after);
+    console.log(`${NAME}: wrote ${page}`);
   }
 }
+
+writeOrCheck(OVERVIEW, overviewPath, text, lines.join('\n'));
+
+const licencePath = join(PAGES_DIR, LICENCE_PAGE);
+const licenceText = readFileSync(licencePath, 'utf8');
+const licenceLines = licenceText.split('\n');
+const tableAt = licenceLines.findIndex((line) => /^\| Feature Flag \| Lowest tier \|/.test(line));
+if (tableAt < 0) {
+  problems.push(`${LICENCE_PAGE}: no \`| Feature Flag | Lowest tier | ...\` table`);
+} else {
+  const rowed = new Set();
+  for (let i = tableAt + 2; i < licenceLines.length && licenceLines[i].startsWith('|'); i += 1) {
+    const cells = licenceLines[i].split(' | ');
+    const feature = cells[0].match(/^\| `([a-z0-9-]+)`$/);
+    if (!feature) {
+      problems.push(`${LICENCE_PAGE}:${i + 1}: row names no licence feature`);
+      continue;
+    }
+    const tier = featureTiers.get(feature[1]);
+    if (!tier) {
+      problems.push(`${LICENCE_PAGE}:${i + 1}: \`${feature[1]}\` is not in the website's price table`);
+      continue;
+    }
+    if (rowed.has(feature[1])) problems.push(`${LICENCE_PAGE}:${i + 1}: \`${feature[1]}\` has a second row`);
+    rowed.add(feature[1]);
+    cells[1] = TIER_NAME[tier];
+    licenceLines[i] = cells.join(' | ');
+  }
+  for (const feature of featureTiers.keys()) {
+    if (!rowed.has(feature)) problems.push(`${LICENCE_PAGE}: no row for licence feature \`${feature}\``);
+  }
+}
+writeOrCheck(LICENCE_PAGE, licencePath, licenceText, licenceLines.join('\n'));
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`${NAME}: ${problem}`);
   process.exit(1);
 }
-console.log(`${NAME}: ${pages.length} pages and the overview match the price table (${featureTiers.size} licence features)`);
+console.log(`${NAME}: ${pages.length} pages, ${consolePages.length} console pages and the overview match the price table (${featureTiers.size} licence features, console from ${TIER_NAME[consoleTier]}, every feature a row of ${LICENCE_PAGE})`);

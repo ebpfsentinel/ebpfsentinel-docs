@@ -288,12 +288,13 @@ the counters restart whenever the set of shadow rules changes. Read them with
 do and do not cover.
 
 To put a rule in force here, change its `mode` to `enforce` in the
-configuration. The enterprise edition adds a route and a dashboard panel that
+configuration. Every paid tier, from Professional up (licence feature
+`fleet-management`), adds a route and a dashboard panel that
 put one in force on the reading it was decided on, recorded in the audit log:
 see [Putting a shadow rule in force](enterprise/fleet-management.md#putting-a-shadow-rule-in-force).
 
-The rules here form one list. The enterprise edition can order them in tiers
-evaluated one after the other, a platform team's rules ahead of a node's own
+The rules here form one list. From Professional up (licence feature
+`fleet-management`) they can be ordered in tiers evaluated one after the other, a platform team's rules ahead of a node's own
 whatever priorities either picks: see
 [Firewall policy in tiers](enterprise/fleet-management.md#firewall-policy-in-tiers).
 

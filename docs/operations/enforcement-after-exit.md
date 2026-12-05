@@ -16,7 +16,7 @@ maps that program reads, whatever happens to the process that made it.
 | cgroup hooks (attribution, workload firewall) | Yes | |
 | uprobes (DLP, crypto inventory) | No | Owned by their descriptor; they observe, they do not enforce |
 | Connect redirect and cluster address resolution | No | They steer connections to a listener of the agent's own, which is gone with it |
-| LSM programs | No | Their own lifecycle; see the tamper protection of the Enterprise edition |
+| LSM programs | No | Their own lifecycle; see [tamper protection](../features/enterprise/tamper-protection.md), Enterprise and above |
 
 A stopped, crashed or killed agent (SIGKILL included) leaves the surviving
 hooks enforcing the last rules it wrote. What needs the process stops with it:

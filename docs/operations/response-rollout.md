@@ -1,6 +1,6 @@
 # From Dry Run to Enforcement
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 Automated response is the one part of the agent that can stop a production
 service on its own. This page is written for the person who signs off on turning

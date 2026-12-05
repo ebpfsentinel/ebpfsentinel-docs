@@ -263,7 +263,7 @@ CNAME chains are followed for up to eight hops.
 
 ## Destinations by remote workload
 
-A destination that is a workload on another node goes in `peer`, inside the `workload` block, in place of `dst_ip`. Enterprise edition: the addresses of the other nodes reach a node through the console, as the list served at `/api/v1/agent/remote-identities`, and a node holding no list names no remote workload.
+A destination that is a workload on another node goes in `peer`, inside the `workload` block, in place of `dst_ip`. From Professional up (licence feature `fleet-management`): the addresses of the other nodes reach a node through the console, as the list served at `/api/v1/agent/remote-identities`, and a node holding no list names no remote workload.
 
 ```yaml
 firewall:

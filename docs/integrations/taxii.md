@@ -1,6 +1,6 @@
 # TAXII 2.1 Collections
 
-> **Edition: Enterprise.** Licence feature `threat-intel-platforms`.
+> **Edition: Enterprise and above.** Licence feature `threat-intel-platforms`.
 
 The agent is a TAXII 2.1 client. It discovers the collections a credential can
 read, polls each one on its own interval, resumes from where it stopped across
