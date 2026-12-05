@@ -255,18 +255,22 @@ signature over the same manifest bytes, for an estate that already verifies our
 releases with `cosign`:
 
 ```bash
+VERSION=$(jq -r .bundle_version content-manifest.json)
+
 cosign verify-blob \
   --bundle content-manifest.cosign.bundle \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/ebpfsentinel/ebpfsentinel-private-release/.github/workflows/publish-content.yml@refs/heads/main \
-  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-private-release \
+  --certificate-identity "https://github.com/ebpfsentinel/ebpfsentinel-release/.github/workflows/publish-content.yml@refs/tags/content-v${VERSION}" \
+  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-release \
   content-manifest.json
 ```
 
-The identity is exact on purpose: one workflow, in one repository, on its
-reviewed default branch, signs every bundle. A pattern that accepted any
-repository or any branch would accept a manifest signed by a workflow of the
-same name somewhere it was never reviewed.
+The identity is exact on purpose: one workflow, in the public release
+repository, on the protected tag `content-v<N>` that names the bundle's own
+version, signs every bundle. A pattern that accepted any repository or any ref
+would accept a manifest signed by a workflow of the same name somewhere it was
+never reviewed. `policy/verify.sh content <bundle directory>` in
+the release repository runs the same check.
 
 That one needs a network, a transparency log and a clock you trust, which is
 exactly why it is not what the agent relies on.
@@ -294,12 +298,13 @@ directory:
 
 ```bash
 cd /var/lib/ebpfsentinel/content/attestation
+VERSION=$(jq -r .bundle_version content-manifest.json)
 
 cosign verify-blob \
   --bundle content-manifest.cosign.bundle \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/ebpfsentinel/ebpfsentinel-private-release/.github/workflows/publish-content.yml@refs/heads/main \
-  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-private-release \
+  --certificate-identity "https://github.com/ebpfsentinel/ebpfsentinel-release/.github/workflows/publish-content.yml@refs/tags/content-v${VERSION}" \
+  --certificate-github-workflow-repository ebpfsentinel/ebpfsentinel-release \
   content-manifest.json
 ```
 
