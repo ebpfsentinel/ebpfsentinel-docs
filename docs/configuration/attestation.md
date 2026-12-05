@@ -44,6 +44,57 @@ loader signing block of `GET /api/v1/crypto/posture` carries
 `first_measured_under_guard`: whether the warden's guard on program loads was
 attached when the first program was measured, `null` when none was.
 
+## Deployment
+
+The warden is the only process that opens the TPM, so the device is given to
+the warden alone, never to the agent. Two host directories go with it:
+`/run/ebpfsentinel-tpm`, where the warden writes the measurement log, on the
+host so a restarted warden carries on the log of the same boot, and
+`/run/log/systemd`, read-only, where systemd writes its own measurement log.
+
+**Compose**: in the warden service of the compose file, uncomment the
+`devices:` entry and the two volume lines below it:
+
+```yaml
+    devices:
+      - /dev/tpmrm0:/dev/tpmrm0
+    volumes:
+      - /run/log/systemd:/run/log/systemd:ro
+      - /run/ebpfsentinel-tpm:/run/ebpfsentinel-tpm
+```
+
+then set `attestation.tpm.enabled: true` in the agent's configuration.
+
+**Helm chart**: a character device mounted as a `hostPath` is refused by the
+device cgroup of an unprivileged container, so the chart takes the TPM as an
+extended resource a device plugin exposes, requested by the warden container
+alone:
+
+```bash
+helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
+  --set attestation.tpm.enabled=true \
+  --set attestation.tpm.deviceResource=squat.ai/tpm
+```
+
+`attestation.tpm.pcr` sets the PCR (default `13`). The render fails when
+`enabled` is `true` and `deviceResource` is empty, rather than scheduling a
+warden that cannot reach the TPM. The chart writes the block into the agent's
+configuration and mounts both directories; with `configOverride` it does not
+write the block, so carry `attestation.tpm` in your own configuration. Any
+device plugin exposing `/dev/tpmrm0` fits. With the
+[generic device plugin](https://github.com/squat/generic-device-plugin), the
+argument
+
+```bash
+--device '{"name": "tpm", "groups": [{"paths": [{"path": "/dev/tpmrm0"}]}]}'
+```
+
+exposes it as `squat.ai/tpm`, one per node.
+
+**Operator**: the `EbpfSentinelAgent` resource takes the same two values under
+`spec.tpmAttestation`, `pcr` (optional, `13` when absent) and
+`deviceResource`, and renders them as the chart does.
+
 ## Validation
 
 `pcr` is one of `8`, `9`, `12`, `13`, `14` or `15`; any other is refused at

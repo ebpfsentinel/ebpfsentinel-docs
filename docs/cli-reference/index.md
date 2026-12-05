@@ -1800,6 +1800,23 @@ ebpfsentinel-agent aliases set-content bogons --json '{
 
 `set-content` replaces the whole list rather than adding to it.
 
+### attestation
+
+TPM evidence for a verifier that is not the node, read by the warden from the
+node's TPM ([TPM Evidence](../features/tpm-evidence.md)). Each answers with the
+reason while `attestation.tpm` is off or the TPM is not ready.
+
+| Verb | Route | What it does |
+|------|-------|--------------|
+| `quote [--nonce HEX] [--ima-from N] [--out FILE]` | `GET /api/v1/attestation/quote` | A quote over the nonce, 32 bytes as 64 hexadecimal characters (a random one is drawn and printed on stderr when omitted), with the logs its PCRs replay from and the IMA list from byte `--ima-from` (default `0`); `--out` writes the document to a file |
+| `enrolment` | `GET /api/v1/attestation/enrolment` | The attestation key, the endorsement key and its certificate |
+| `activate-credential --credential-blob B64 --encrypted-secret B64` | `POST /api/v1/attestation/activate-credential` | The secret of a credential a verifier made for this node's attestation key, which only its TPM releases |
+
+```bash
+ebpfsentinel-agent attestation quote --nonce "$(openssl rand -hex 32)" --out quote.json
+ebpfsentinel-agent attestation enrolment
+```
+
 ## Output Formats
 
 ### Table (default)
@@ -2222,6 +2239,10 @@ The verdict says whether every artifact is one the release measured.
 ```bash
 ebpfsentinel-enterprise-agent attestation runtime
 ```
+
+`attestation quote`, `attestation enrolment` and `attestation activate-credential`
+are the open-source ones, described [above](#attestation); the enterprise
+binary serves them without a licence.
 
 ### airgap
 

@@ -257,6 +257,9 @@ are this edition's, decided by the same middleware as every other route.
 | `GET` | `/api/v1/alerts/stream` | viewer | `alerts:read` | none | Server-Sent Events live alert feed. |
 | `GET` | `/api/v1/aliases/status` | viewer | `firewall:read` | none | Alias service status. |
 | `PUT` | `/api/v1/aliases/{id}/content` | admin | `firewall:write` | none | Push content for an External alias. |
+| `POST` | `/api/v1/attestation/activate-credential` | admin | `config:write` | none | The secret a verifier sealed to this node's endorsement key and attestation key name, which only the TPM holding both releases. |
+| `GET` | `/api/v1/attestation/enrolment` | viewer | `config:read` | none | The attestation key and the endorsement key a verifier enrols this node with. |
+| `GET` | `/api/v1/attestation/quote` | viewer | `config:read` | none | A quote signed over the verifier's nonce, with the logs its PCRs replay from and a page of the IMA list. |
 | `GET` | `/api/v1/audit/logs` | viewer | `audit:read` | none | Query stored audit log entries. |
 | `GET` | `/api/v1/audit/rules/{id}/history` | viewer | `audit:read` | none | Query rule version history. |
 | `GET` | `/api/v1/captures` | viewer | `config:read` | none | List packet capture sessions. |

@@ -49,7 +49,7 @@ Enterprise features are implemented in a **separate repository** (`ebpfsentinel-
 | [Tamper Protection](tamper-protection.md) | Enterprise | The kernel refuses a signal, a trace or an unpin aimed at the agent, root included, until a signed stop for that node opens a short window; needs the BPF LSM at boot (`bpf` in `lsm=`), `ebpfsentinel-agent ebpf host-check` answers for your host, and without it an agent going quiet without a signed stop is still raised by the console, the federation and the HA peer |
 | [Critical Controls](critical-controls.md) | Critical | A second build of the agent on the AWS-LC FIPS module, whose release 4.0.0 holds FIPS 140-3 certificate #5596, a second person approving every change to rules, response and configuration with freeze windows, a configuration the agent runs only when your keys signed it, and signing and evidence keys kept in your own key service |
 | [Hunting](hunting.md) | Enterprise | A short query language over the tenant's alerts, forensic events and flows in the console's history store, scoped to the tenant by the server |
-| [Proof for Regulated Estates](regulated-estates.md) | Critical | NIS2 and DORA notification drafts, dated control evidence, runtime attestation of the released bytes and a sealed audit record |
+| [Proof for Regulated Estates](regulated-estates.md) | Critical | NIS2 and DORA notification drafts, dated control evidence, runtime attestation of the released bytes, a verifier judging each node's TPM quote, and a sealed audit record |
 
 ## API Surface
 
@@ -113,7 +113,7 @@ DDoS, NAT, routing, load-balancer, QoS, zone and alias rules, connection
 tracking, DNS, GeoIP, threat-intel indicators, L7 rules, DLP, TLS handshakes
 and posture, JA4 fingerprints, the service graph, the audit trail, manual
 responses, manual packet capture, flow export status, the configuration and
-its reload, the eBPF program status and the host surface. The TLS library
+its reload, the eBPF program status, the host surface and the TPM evidence. The TLS library
 probes are the one open-source surface it does not serve: it answers
 `404 Not Found`, and this edition probes TLS libraries under
 `/api/v1/enterprise/tls-probes`. Manual capture is the open-source one,
@@ -132,6 +132,9 @@ as a changed configuration file, datapath included. Each is described in
 | `GET` | `/api/v1/alerts/stream` | `watch` | viewer | none | Server-Sent Events live alert feed. |
 | `GET` | `/api/v1/aliases/status` | `aliases status` | viewer | none | Alias service status. |
 | `PUT` | `/api/v1/aliases/{id}/content` | `aliases set-content` | admin | none | Push content for an External alias. |
+| `POST` | `/api/v1/attestation/activate-credential` | `attestation activate-credential` | admin | none | The secret a verifier sealed to this node's endorsement key and attestation key name, which only the TPM holding both releases. |
+| `GET` | `/api/v1/attestation/enrolment` | `attestation enrolment` | viewer | none | The attestation key and the endorsement key a verifier enrols this node with. |
+| `GET` | `/api/v1/attestation/quote` | `attestation quote` | viewer | none | A quote signed over the verifier's nonce, with the logs its PCRs replay from and a page of the IMA list. |
 | `GET` | `/api/v1/audit/logs` | `audit logs` | viewer | none | Query stored audit log entries. |
 | `GET` | `/api/v1/audit/rules/{id}/history` | `audit history` | viewer | none | Query rule version history. |
 | `GET` | `/api/v1/captures` | `capture list` | viewer | none | List packet capture sessions. |

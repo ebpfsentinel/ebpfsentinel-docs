@@ -270,6 +270,7 @@ Enterprise kind, reconciled only when the licence carries `compliance-reports`, 
 | `terminationGracePeriodSeconds` | integer | `30` | Seconds a pod is given to detach its programs and stop cleanly. |
 | `tls` | object | `{"caKey":"ca.crt","caSecretRef":null,"insecureSkipVerify":false}` | TLS configuration for agent API. |
 | `tolerations` | array of object | `[]` | Tolerations for scheduling on tainted nodes. |
+| `tpmAttestation` | object |  | Boot attestation through the node's TPM: the warden extends one PCR with what it loads and keeps the measurement log the agent quotes against, rendered under `attestation.tpm`. It needs a TPM 2.0 on the node and a device plugin exposing `/dev/tpmrm0` as an extended resource, which `deviceResource` names: the warden alone requests it, the agent never holds the device. Absent, no device is requested and attestation stays off. |
 | `updateStrategy` | object | `{"maxUnavailable":1,"type":"RollingUpdate"}` | Update strategy for the `DaemonSet`. |
 | `wardenImage` | object | `{"repository":"ghcr.io/ebpfsentinel/ebpfsentinel-warden","tag":"latest"}` | The warden broker's image. The agent loads eBPF exclusively through a BPF token, which is created against a bpffs only a privileged process can delegate, so every agent pod runs the warden beside it as a native sidecar. It is a separate image from the agent's, and a separate field so an estate mirroring one registry can mirror both. |
 | `xdpMode` | string | `"auto"` | XDP attachment mode. One of `auto`, `native`, `generic`, `offloaded`. |

@@ -50,7 +50,7 @@ Beside the packet engines, the same agent covers the node itself: the [workload 
 - **Container link hot-plug** - auto-attach TC programs to every container and pod link as it appears (veth, netkit, macvlan, ipvlan, bridge members)
 - **RingBuf adaptive backpressure** - skip event emission when buffer >75% full
 <!-- feature-count: rest-surface -->
-- **REST API** (Axum) with OpenAPI 3.1, Swagger UI, CORS (137 paths, 154 operations)
+- **REST API** (Axum) with OpenAPI 3.1, Swagger UI, CORS (140 paths, 157 operations)
 - **gRPC streaming** (tonic) for real-time alert subscriptions with severity, component, MITRE filters
 - **JWT / OIDC / API key authentication** with role-based access control (Admin, Operator, Viewer)
 - **TLS 1.3** via rustls + aws-lc-rs, post-quantum ready (X25519MLKEM768 hybrid)
@@ -58,7 +58,7 @@ Beside the packet engines, the same agent covers the node itself: the [workload 
 - **OTLP export** - alerts as OpenTelemetry Logs (gRPC or HTTP) to any OTLP-compatible collector
 - **Alert pipeline** with routing to email, webhook, log, and OTLP sinks, concurrent sender dispatch
 - **Hot reload** of configuration without restart (SIGHUP, file watcher, or API trigger)
-- **CLI** with 47 subcommands (status, conntrack, firewall, ids, dns, dlp, etc.) and table/JSON output
+- **CLI** with 48 subcommands (status, conntrack, firewall, ids, dns, dlp, etc.) and table/JSON output
 - **Helm chart** for Kubernetes DaemonSet deployment with JSON schema validation
 
 ## Who Is This For?

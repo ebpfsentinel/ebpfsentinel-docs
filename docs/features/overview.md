@@ -43,6 +43,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | [Mass Encryption](mass-encryption.md) | OSS | File watch + Userspace | One run encrypting many files recognised by signals that agree, and with the stop on the whole run killed and its files counted; detected and stopped, not prevented and not undone, the files written before the verdict are lost |
 | [File Integrity](file-integrity.md) | OSS | fanotify + Userspace | Which file changed, how and by which process, against a baseline kept across restarts; profiles per kind of system and drift across a fleet in Enterprise. Reported once on disk, never held back |
 | [Write Refusal](write-refusal.md) | OSS | BPF LSM, fanotify fallback | The kernel refuses a writer's write-open past a threshold under a data path, or the first unexpected one under a system path, before a byte is written. Needs `lsm=bpf` at boot for the BPF LSM route; ships in shadow; a run still loses `threshold - 1` files per writer |
+| [TPM Evidence](tpm-evidence.md) | OSS | Warden + TPM 2.0 | Every program load measured into a PCR of the node's TPM, and a quote over a verifier's nonce with the logs it replays from. Needs a TPM 2.0 and `attestation.tpm` on; off by default because it takes over one PCR. The console's verifier is Enterprise |
 | [IDS](ids.md) | OSS | TC classifier | Regex pattern matching, kernel-side sampling, payload shipped to the userspace L7 engine |
 | [IPS](ips.md) | OSS | Shared with IDS | Automatic IP blacklisting, threshold detection |
 | [DLP](dlp.md) | OSS | uprobe (SSL) | TLS traffic read before encryption; built-in payment, personal and credential patterns, alert mode (Enterprise: custom patterns in one Vectorscan pass, block mode) |
@@ -80,7 +81,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | Feature | Edition | Description |
 |---------|---------|-------------|
 <!-- feature-count: rest-surface -->
-| REST API (137 paths, 154 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
+| REST API (140 paths, 157 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
 | gRPC Streaming | OSS | Real-time alert subscriptions via tonic |
 | Prometheus Metrics | OSS | Per-domain counters, histograms, gauges |
 | [Post-Quantum TLS](pq-tls.md) | OSS | X25519MLKEM768 hybrid key exchange (inbound + outbound) |
@@ -91,7 +92,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | [Manual Packet Capture](operational-essentials.md#manual-packet-capture) | OSS | libpcap-based pcap capture with BPF filter |
 | [Auto-Capture](operational-essentials.md#auto-capture) | OSS | Event-triggered PCAP on high-severity alerts (1 capture, max 60s, auto BPF filter) |
 <!-- feature-count: cli-subcommands -->
-| CLI (47 subcommands) | OSS | `watch` (live alerts), `score` (risk score), `investigate` (an address, or a process with its lineage), `top` (top talkers), `flows`, `alerts stats` |
+| CLI (48 subcommands) | OSS | `watch` (live alerts), `score` (risk score), `investigate` (an address, or a process with its lineage), `top` (top talkers), `flows`, `alerts stats` |
 | Docker / Compose | OSS | Multi-stage build, compose file included |
 
 ### Enterprise

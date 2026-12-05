@@ -90,6 +90,7 @@ const sidebars: SidebarsConfig = {
             'features/foreign-programs',
             'features/mass-encryption',
             'features/write-refusal',
+            'features/tpm-evidence',
           ],
         },
         'features/packet-trace',

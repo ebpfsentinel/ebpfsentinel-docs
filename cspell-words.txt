@@ -441,6 +441,7 @@ kapsule
 kerberos
 keycloak
 keyless
+keylime
 keypair
 keyring
 keyspace
@@ -877,6 +878,7 @@ superblock
 superset
 suricata
 swapper
+swtpm
 Syft
 symlink
 syncookie

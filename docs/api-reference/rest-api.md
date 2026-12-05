@@ -4192,6 +4192,81 @@ loader that created the program, not that an unsigned load through the token
 is refused. Compare `certificate_sha256` with the measurements of the release
 you installed ([Security Model](../architecture/security-model.md#signed-program-loaders)).
 
+### Attestation
+
+Evidence for a verifier that is not the node, read from the node's TPM by the
+warden. Each route answers `503` with a `reason` while `attestation.tpm` is off
+or the TPM is not ready, and `502` when the TPM refused. No licence is checked.
+See [TPM Evidence](../features/tpm-evidence.md) for what a verifier does with
+the answer.
+
+#### GET /api/v1/attestation/quote
+
+A quote signed by the attestation key over the verifier's nonce, with the logs
+its PCRs replay from and a page of IMA's measurement list. `nonce` is 32 bytes
+as 64 hexadecimal characters (`400` otherwise); `ima_from` is the `next` of
+the previous page, `0` by default.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" \
+  "http://localhost:8080/api/v1/attestation/quote?nonce=$(openssl rand -hex 32)"
+```
+
+```json
+{
+  "attest": "/1RDR4AYACIAC...",
+  "signature": "ABgACwAg...",
+  "ak_public": "ACMACwAFBHIAAAAQ...",
+  "pcr": 13,
+  "pcr_values": { "0": "3d45...", "13": "9a1f..." },
+  "measurement_log": "eyJraW5kIjoic3RhcnQi...",
+  "uefi_log": "AAAAAAMAAAAA...",
+  "systemd_log": null,
+  "ima_log": { "from": 0, "next": 48213, "truncated": false, "bytes": "CgAAAJ..." },
+  "guard": "Attached",
+  "boot_id": "6f1c3c0e-2b7d-4c1e-9d55-0e8f6a4b1c22"
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `attest` | string | The `TPMS_ATTEST` the TPM signed, base64 |
+| `signature` | string | The attestation key's `TPMT_SIGNATURE` over `attest`, base64 |
+| `ak_public` | string | The attestation key's public area (`TPMT_PUBLIC`), base64 |
+| `pcr` | integer | The PCR program loads are measured into |
+| `pcr_values` | object | Every quoted PCR's SHA-256 value, hexadecimal, keyed by index: 0 to 7, 9, 10 and `pcr` |
+| `measurement_log` | string | The warden's measurement log, which replays `pcr`, base64 |
+| `uefi_log` | string | The firmware's event log, base64, `null` where the kernel exposes none |
+| `systemd_log` | string | systemd's `tpm2-measure.log`, base64, `null` where the host keeps none |
+| `ima_log` | object | `from`, `next`, `truncated` and `bytes` (base64) of a page of IMA's binary list |
+| `guard` | string or object | `"Attached"`, or `{"Absent": {"reason": "..."}}` when the guard on program loads is not attached |
+| `boot_id` | string | The kernel's boot identifier |
+
+#### GET /api/v1/attestation/enrolment
+
+The keys a verifier enrols the node with: the attestation key's public area and
+name, the endorsement key's public area, the template it was made from
+(`RsaL1` or `EccL2`) and its certificate, `null` where the TPM holds none.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/attestation/enrolment
+```
+
+#### POST /api/v1/attestation/activate-credential
+
+Hands the TPM a credential the verifier sealed to the endorsement key and the
+attestation key's name, and returns the secret, which only the TPM holding both
+releases. Both fields are standard base64.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"credential_blob": "ACQAIP8...", "encrypted_secret": "AQBf3m..."}' \
+  http://localhost:8080/api/v1/attestation/activate-credential
+```
+
+The answer is `{"secret": "<base64>"}`.
+
 ### Metrics
 
 #### GET /metrics
@@ -4367,6 +4442,9 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/captures` | Yes | List packet capture sessions |
 | POST | `/api/v1/captures/manual` | Yes (admin) | Start a manual packet capture |
 | DELETE | `/api/v1/captures/{id}` | Yes (admin) | Stop a running capture |
+| GET | `/api/v1/attestation/quote` | Yes | A TPM quote over the verifier's nonce, with the logs its PCRs replay from |
+| GET | `/api/v1/attestation/enrolment` | Yes | The attestation and endorsement keys a verifier enrols the node with |
+| POST | `/api/v1/attestation/activate-credential` | Yes (admin) | The secret a verifier sealed to this node's TPM |
 | GET | `/api/v1/tls/status` | Yes | Negotiated TLS key-exchange group for this connection |
 | GET | `/api/v1/tls/handshakes` | Yes | What recent TLS handshakes on the node negotiated |
 | GET | `/api/v1/tls/posture` | Yes | The cryptographic posture of each edge between workloads |

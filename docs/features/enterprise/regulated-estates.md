@@ -7,7 +7,7 @@
 An entity under NIS2 or DORA is asked to show, not to state: that its controls
 held on a given day, that the software in front of its nodes is the software
 its vendor shipped, that the record it shows an auditor was not edited
-afterwards, and, after an incident, a notification on time. Four licence
+afterwards, and, after an incident, a notification on time. Five licence
 features answer those questions. Each states what it proves and where its proof
 stops, because a control evidence pack that overstates itself fails the first
 auditor who reads it closely.
@@ -17,6 +17,7 @@ auditor who reads it closely.
 | `regulatory-notification` | the console | A NIS2 or DORA notification draft built from a case |
 | `control-assurance` | the console, asking the agents | A dated record that each stated control held |
 | `runtime-attestation` | the agent | Whether a node runs the bytes the release signed |
+| `tpm-attestation` | the console, judging the agents' TPM quotes | Whether each node's TPM signed a boot chain and program loads the release and the enrolment account for |
 | `sealed-audit` | the console | Hourly seals showing whether the console's record was edited after the fact |
 
 Everything stays on the customer's infrastructure. Nothing in this page reaches
@@ -80,6 +81,91 @@ tenant and lists a node it could not ask rather than dropping it.
 The files are measured on disk when asked, so a file swapped and swapped back
 between two readings is not seen. A listed file proves where it came from, not
 that it is configured soundly.
+
+## TPM attestation
+
+The runtime attestation above is the agent measuring itself. The TPM
+attestation is a verifier outside the node judging what the node's TPM signed.
+Every agent with `attestation.tpm` on hands out a quote over a nonce, with the
+logs its PCRs replay from ([TPM Evidence](../tpm-evidence.md)); the console is
+the verifier that reads it, and the licence feature is `tpm-attestation`.
+
+**Where it works**: a node with a TPM 2.0 the warden reaches through
+`/dev/tpmrm0`, and `attestation.tpm` turned on in its configuration
+([deployment](../../configuration/attestation.md#deployment)). The guard on
+program loads, which the verdict expects to be enforced, needs the BPF LSM:
+`bpf` in the kernel's `lsm=` boot list. `ebpfsentinel-agent ebpf host-check`
+answers for a host. A node without the BPF LSM is still read and is judged
+`untrusted` with `lsm_bpf_absent`; a node without a TPM is listed as not
+enrolled, never judged.
+
+1. **Enrol.** The console reads the node's attestation and endorsement keys
+   (`GET /api/v1/attestation/enrolment` on the agent), builds a credential only
+   the TPM holding both can open, sends it through
+   `POST /api/v1/attestation/activate-credential`, and checks the secret that
+   comes back. That proves the attestation key lives in that TPM. The
+   endorsement certificate is chained to the manufacturer roots a tenant
+   administrator uploaded (`/api/v1/{tenant}/tpm/ek-roots`, a PEM bundle sent with `PUT`) where one
+   matches; otherwise the key is trusted on first use and every reading says
+   `ek_unchecked_tofu`. No manufacturer bundle ships with the console.
+   Enrolment also records the boot chain: PCRs 0 to 7 and 9.
+2. **Read.** Every 15 minutes, and on demand
+   (`/api/v1/{tenant}/tpm/nodes/{node}/read`), the console draws a fresh
+   nonce, asks for a quote, pages through IMA's list, checks the signature and
+   the nonce, replays every log to the value the TPM signed, and looks each
+   program object, the agent's executable and the warden's up in the signed
+   release measurements.
+3. **Judge.** The reading is `trusted` or `untrusted`, with its reasons:
+
+| Reason | What it means |
+|---|---|
+| `signature_invalid` | The quote's signature does not verify under the attestation key |
+| `nonce_mismatch` | The quote was not made over this reading's nonce |
+| `ak_unknown` | The node is not enrolled, or quoted with another attestation key |
+| `pcr_replay_mismatch` | A log does not replay to the value the TPM signed |
+| `unknown_program_digest` | A loaded program object is not in the signed release measurements |
+| `unknown_executable` | The agent or warden executable is not in the signed release measurements |
+| `boot_chain_changed` | A boot chain PCR differs from the reference taken at enrolment or at the last acknowledgement |
+| `reboot_detected` | The node rebooted since the last reading; the new boot is judged on its own. Informational |
+| `guard_not_enforced` | The guard on program loads was not enforced when programs were measured |
+| `lsm_bpf_absent` | The kernel booted without the BPF LSM, so the guard cannot attach |
+| `ima_not_measuring` | IMA measured neither the agent nor the warden executable |
+| `ima_hash_not_sha256` | IMA measured a file with a hash other than SHA-256 |
+| `log_full` | The measurement log reached its 16 MiB cap: later loads are not listed |
+| `outcome_missing` | A program load has no outcome line after it |
+| `incomplete` | Part of the evidence is missing: the node did not answer in full |
+| `ek_unchecked_tofu` | The endorsement key was trusted on first use. Informational |
+
+The two informational reasons leave a node `trusted`; every other one makes it
+`untrusted`. A boot chain that changed on purpose, after a firmware or kernel
+update, is accepted as the new reference by a tenant administrator
+(`/api/v1/{tenant}/tpm/nodes/{node}/acknowledge`), recorded in the audit
+trail under that administrator's name. Every reading is an audit event, so a
+tenant holding `sealed-audit` has its readings sealed with the rest of its
+trail, and a verdict that changes files a notice in the tenant's inbox. The
+console's **TPM attestation** screen lists the untrusted nodes first with their
+reasons, then the agents not enrolled yet; `/api/v1/{tenant}/tpm/nodes` and
+`/api/v1/{tenant}/tpm/nodes/{node}/readings` serve the same record.
+Reading is any role of the tenant; enrolling, acknowledging and uploading roots
+are a tenant administrator's.
+
+Where the proof stops:
+
+- **Tested on a software TPM only**: the warden's side is tested against
+  swtpm, the console's judge on quotes its tests build and sign one reason at a
+  time (`attestation_tpm/judge.rs` in the console server), and no hardware TPM
+  is part of the test suite yet.
+- **High-range endorsement keys are not supported**: a TPM whose only
+  endorsement key uses a high-range template cannot be enrolled. That is our
+  gap.
+- **The measurements take over one PCR**, `13` by default: a secret sealed at
+  runtime against it stops unsealing (see [TPM Evidence](../tpm-evidence.md#the-pcr-is-taken-over)).
+- **The program digest is the one the node reports**, which IMA's list and the
+  guard are what vouch for; a program another root process loads without a BPF
+  token is outside the claim.
+- **A virtual TPM is only as trustworthy as its hypervisor.**
+- **IMA entries are judged for the agent and the warden only**: the other
+  executables in the list are shown, never judged.
 
 ## Sealed record
 

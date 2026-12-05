@@ -64,6 +64,7 @@ const FEATURES = {
     'regulatory-notification',
     'control-assurance',
     'runtime-attestation',
+    'tpm-attestation',
     'sealed-audit',
   ],
   'critical-controls.md': ['fips-module', 'four-eyes', 'signed-config', 'customer-keys'],

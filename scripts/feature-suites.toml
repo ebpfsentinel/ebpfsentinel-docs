@@ -146,7 +146,7 @@ suites = ["enterprise-test/crates/enterprise-adapters/tests/rate_limited_surface
 suites = ["enterprise/32-enterprise-scanner-reports", "enterprise/48-enterprise-crypto-and-reachability#reachability: an SBOM component shipping the executable that reached a peer is reached by its path"]
 
 [pages."features/enterprise/regulated-estates"]
-suites = ["enterprise/65-enterprise-runtime-attestation", "dashboard/src/routes/seals", "dashboard/src/routes/controls", "dashboard/src/routes/cases"]
+suites = ["enterprise/65-enterprise-runtime-attestation", "dashboard/src/routes/seals", "dashboard/src/routes/controls", "dashboard/src/routes/cases", "dashboard/src/routes/tpm_attestation#an_operator_enrols_a_node_and_reads_its_verdict", "dashboard/src/attestation_tpm/judge#a_reboot_is_said_and_leaves_the_node_trusted"]
 
 [pages."features/enterprise/siem-integration"]
 suites = ["enterprise/05-enterprise-siem", "enterprise/20-enterprise-otlp-siem", "enterprise/53-enterprise-siem-backends", "enterprise/51-enterprise-ancestry-on-siem"]
@@ -183,6 +183,9 @@ suites = ["oss/79-hidden-ports-and-processes", "dashboard/tests/hidden_across_no
 
 [pages."features/hidden-processes"]
 suites = ["oss/79-hidden-ports-and-processes", "agent/crates/adapters/tests/hidden_process_simulation", "dashboard/tests/hidden_across_nodes", "console/app/contexts/fleet/domain/hidden-findings.domain#matches processes by name, never by pid, and keeps each node its pids"]
+
+[pages."features/tpm-evidence"]
+suites = ["agent/crates/agent/src/http/attestation_handler#a_quote_reads_the_way_the_contract_writes_it", "agent/crates/warden/src/tpm#a_swtpm_node_measures_quotes_and_enrols"]
 
 [pages."features/host-rules"]
 suites = ["oss/78-host-rules-shadow-and-enforce", "oss/135-host-rules-sequences-and-counts"]

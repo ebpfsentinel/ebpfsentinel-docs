@@ -90,6 +90,7 @@ is answered here rather than in a changelog.
 | `regulatory-notification` | NIS2 and DORA notification drafts built from a case, in the console. See [Proof for regulated estates](regulated-estates.md) | - |
 | `control-assurance` | Stated controls traced through each node's loaded rules on an interval and kept on a hash chain, in the console | - |
 | `runtime-attestation` | The agent's executable and kernel objects measured and compared with the signed release measurements | - |
+| `tpm-attestation` | The console enrolling each node's TPM and judging its quotes: boot chain, program loads and executables against the enrolment and the signed release measurements | - |
 | `sealed-audit` | Hourly seals over the console's audit trail, case events and control chain, optionally timestamped by an RFC 3161 authority | - |
 | `tamper-protection` | The kernel refusing a signal, a trace or an unpin aimed at the agent unless a signed stop opened a window, where the BPF LSM is active at boot (`bpf` in `lsm=`); without it root stops the agent like any process. See [Tamper protection](tamper-protection.md) | - |
 
