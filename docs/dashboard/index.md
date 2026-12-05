@@ -38,10 +38,14 @@ in, and the **(i)** beside the heading folds out what the screen is for.
 
 ## What decides whether a screen is listed
 
-A screen that needs a licence feature is listed only when an agent in scope
-reports that feature, and a screen that needs a permission only when the
-operator's role grants it. Each page names both where a screen has them; a
-screen naming neither is listed for every operator. Screens that read the
+A screen that needs a permission is listed only when the operator's role
+grants it. A screen that needs a licence feature is always listed, and opens
+when at least one agent in scope reports that feature in a valid licence.
+When none does, the rail and the tabs draw a lock beside its name, and the
+screen opens on a framed lock saying which licence feature opens it, with a
+link to the licence screen; nothing is asked of the agents for it. Each page
+names both where a screen has them; a screen naming neither is listed and
+opens for every operator. Screens that read the
 history store say so on screen when the console runs without one; see
 [ClickHouse history store](../configuration/dashboard.md#clickhouse-history-store).
 
