@@ -173,7 +173,7 @@ Each field is typed in the [CRD reference](../../api-reference/operator-crds.md)
 | `sigma` | `sigma.enabled`, `sigma.rules`, `sigma.maxRefusedShare` |
 | `extendedL7` | `extendedL7.enabled`, `extendedL7.rules` |
 | `content` | `content.enabled`, `content.intervalSeconds` |
-| `hostRules` | `hostRules.profiles`, `hostRules.tenants`, `hostRules.exceptions`, `hostRules.exclude` |
+| `hostRules` | `hostRules.profiles`, `hostRules.tenants`, `hostRules.exceptions`, `hostRules.exclude`, `hostRules.overrides` |
 | `fileWatch` | `fileWatch.profiles`, `fileWatch.exclude`, `fileWatch.refuseWrites`, `fileWatch.expectedBaselinesSecretRef` |
 | `tamperProtection` | `tamperProtection.protectedFiles`, `tamperProtection.protectedDirectories`, `tamperProtection.stopKeys` |
 | `firewallTiers` | `firewallTiers.name`, `firewallTiers.ownerRole`, `firewallTiers.end` |
@@ -1651,6 +1651,26 @@ or test the field two ways (`matches` and `notIn` on `exe` are two keys). The
 agent refuses at load a field the intention does not carry or a value of the
 wrong type, as it does for a rule written in its own grammar. Like
 `shippedHostRules`, the rules are refused on a `pod` profile agent.
+
+`then` takes `alert`, `killProcess` and `refuse`. `refuse` has the kernel
+refuse the act itself: refused in the kernel where `bpf` is in `lsm=`;
+elsewhere the process is stopped after the act when `response.killProcess` is
+enabled, and the rule alerts only when it is not. The agent refuses `refuse`
+beside `followedBy`, since a sequence is decided after its first act.
+`ebpfsentinel-agent ebpf host-check` answers for the host.
+
+A rule of the [exploit mitigations](exploit-mitigations.md) set arrives in
+shadow. `EnterpriseSettings` puts it in force under `hostRules.overrides`,
+rendered under `enterprise.host_rules.overrides`; each `id` starts with
+`mitigation-`:
+
+```yaml
+spec:
+  hostRules:
+    overrides:
+      - id: mitigation-copy-fail
+        mode: enforce
+```
 
 ### Learning, hidden entries, packages and flow records
 

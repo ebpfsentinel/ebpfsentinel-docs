@@ -151,6 +151,9 @@ suites = ["enterprise/65-enterprise-runtime-attestation", "dashboard/src/routes/
 [pages."features/enterprise/siem-integration"]
 suites = ["enterprise/05-enterprise-siem", "enterprise/20-enterprise-otlp-siem", "enterprise/53-enterprise-siem-backends", "enterprise/51-enterprise-ancestry-on-siem"]
 
+[pages."features/enterprise/exploit-mitigations"]
+suites = ["enterprise/78-enterprise-mitigations", "enterprise/69-enterprise-licence-gating#licence gating: without exploit-mitigations the mitigations route is not mounted"]
+
 [pages."features/enterprise/sigma-rules"]
 suites = ["enterprise/34-enterprise-sigma-import"]
 

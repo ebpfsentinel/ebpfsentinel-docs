@@ -162,6 +162,7 @@ const sidebars: SidebarsConfig = {
             'features/enterprise/advanced-rbac',
             'features/enterprise/fleet-management',
             'features/enterprise/reachable-vulnerabilities',
+            'features/enterprise/exploit-mitigations',
             'features/enterprise/content-channel',
             'features/enterprise/ai-security',
             'features/enterprise/tls-intelligence',

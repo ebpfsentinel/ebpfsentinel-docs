@@ -1508,6 +1508,9 @@ ebpfsentinel-agent host-rules mass-encryption
 
 # The write refusal's mode and what it would have refused in shadow
 ebpfsentinel-agent host-rules write-refusal
+
+# Which mechanism refuses on this host, and per rule what it refused
+ebpfsentinel-agent host-rules refusals
 ```
 
 `host-rules list` prints one row per rule with its severity, its state, its
@@ -1533,6 +1536,14 @@ and the message of each recent one. See
 reading started, one row per workload with the writes it would have refused in
 shadow, how many were about other workloads, and the message of each recent
 one. See [File Watch](../configuration/file-watch.md#write-refusal).
+
+`host-rules refusals` says which mechanism decides on this node: the BPF LSM
+refusing before the act, or the reason nothing is refused here and what a
+match does instead (stops the process after the act where
+`response.kill_process.enabled` is `true`, alerts otherwise). Then one row per
+rule decided in the kernel with the acts it refused, those it would have
+refused, and the alerts lost, and for each rule its own reason when it cannot
+refuse. See [Host Rules](../features/host-rules.md#refused-in-the-kernel).
 
 ### exposure
 
@@ -2697,6 +2708,7 @@ adds beside them:
 | `flows set-sbom --workload --file` / `delete-sbom --workload` | `PUT` / `DELETE /api/v1/flows/reachability/sbom` | Keep or forget a workload's SBOM |
 | `flows scanner-reports` / `add-scanner-report --name --file` / `delete-scanner-report --name` | `GET` / `PUT` / `DELETE /api/v1/flows/reachability/scanner-reports` | The scanner reports held; keep or forget one |
 | `flows scanner-report --name` / `scanner-evidence --name` | `GET .../scanner-reports/report`, `.../evidence` | One report against what runs and is reached; the evidence behind its verdicts |
+| `flows mitigations` | `GET /api/v1/vulnerabilities/mitigations` | The mitigations the scanner reports call for here, and the mode and shadow reading of each of their rules ([exploit mitigations](../features/enterprise/exploit-mitigations.md)) |
 | `host-rules promote <ID> --shadow-since-ns` | `POST /api/v1/host-rules/{id}/promote` | Put a host rule in force on the shadow verdicts weighed |
 | `host-rules promote-write-refusal --counting-since-ns` | `POST /api/v1/host-rules/write-refusal/promote` | Put the write refusal in force on the counts weighed |
 

@@ -57,6 +57,7 @@ const FEATURES = {
   'l7-per-protocol-policies.md': ['advanced-dlp'],
   'ml-detection.md': ['ml-detection'],
   'multicluster.md': ['multi-cluster'],
+  'exploit-mitigations.md': ['exploit-mitigations'],
   'multitenancy.md': ['multi-tenancy'],
   'network-forensics.md': ['network-forensics'],
   'reachable-vulnerabilities.md': ['fleet-management'],
