@@ -1008,7 +1008,7 @@ step is written to the audit trail. Windows hold writes whether or not
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `approvals.enabled` | bool | `false` | Hold covered writes for a second approver |
-| `approvals.kinds` | list | `[rules, response_actions, config]` | Which writes wait: `rules`, `response_actions`, `config` |
+| `approvals.kinds` | list | `[rules, response_actions, config]` | Which writes wait: `rules`, `response_actions`, `config`; what each covers is listed under [Change approval](../features/enterprise/critical-controls.md#change-approval), and a write route classed nowhere is held as `config` |
 | `approvals.expiry_minutes` | int | `1440` | A change nobody decides on is discarded after this; at most 30 days |
 | `freeze.windows[].id` | string | required | Stable identifier, returned in `409 FROZEN` |
 | `freeze.windows[].name` | string | required | What the refusal and the console show |

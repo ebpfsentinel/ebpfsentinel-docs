@@ -60,6 +60,24 @@ of a change is refused with `403 SELF_APPROVAL`. A change nobody decides on
 expires after `approvals.expiry_minutes`. A direct API call is held like a
 console click, because the decision is made in the agent's write path.
 
+`approvals.kinds` chooses which kinds wait, all three by default:
+
+| Kind | The writes it holds |
+|------|---------------------|
+| `rules` | Detection and enforcement rules: firewall, IPS, rate limits, DLP and L7 patterns, zones, NAT, content packs and air-gap bundles, an ML suggestion put in force, the detection model, and a policy pushed across a federation |
+| `response_actions` | Response policies, webhooks, manual response actions, a connection table flush, and an estate response put in force |
+| `config` | Configuration sections, roles and assignments, tenants, traffic shaping, load balancing and routing, federation membership, and a signed stop of the agent |
+
+Each write route the agent mounts is classed one by one, never by path
+prefix: it names the kind it changes, or passes with the reason it changes
+nothing in force (a question about what is in force, a TPM attestation, a
+detector baseline reset, a cache the resolver refills, a decision on a held
+change, evidence capture, reports and analyst verdicts, a learning window that
+only observes, a refresh of sources the configuration already names, a
+failover to a standby enforcing the same rules). A write route named nowhere
+in that list is held as `config`, and a test reading the routes the agent
+mounts fails on it before it ships.
+
 Inside a freeze window a covered write is refused with `409 FROZEN`, naming
 the window and its end, unless its JSON body carries
 `"emergency": {"reason": "..."}`. An emergency change is held and applies once
