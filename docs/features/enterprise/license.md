@@ -643,8 +643,16 @@ A key can be revoked before its expiry: issued in error, leaked, or belonging
 to a subscription that ended early. The agent learns it from an offline bundle
 at `revocations_path`, the same file the portal's **Offline bundle**
 offers and [`ebpfsentinel-license bundle`](#check-an-offline-bundle) checks.
-A key is revoked when the SHA-256 of its file appears in the bundle's
-`revocations` list.
+A key is revoked when the SHA-256 of its file appears in a revocation list
+the issuer signed: the bundle's `signed_revocations`, one envelope per list
+(format `ebpfsentinel.revocation-list/1`), carrying the same two signatures,
+Ed25519 and ML-DSA-65, under the same keys as the licences. A revocation
+withdraws a right a signature granted, so it counts on the same signature or
+not at all. The plain `revocations` list beside it prints the same entries for
+a person to read and nothing acts on it: an entry no signed list carries, and
+a list that does not verify or was signed by another key, withdraw nothing.
+Whoever can write the file or answer in the portal's place cannot stop a
+licence that way.
 
 The list reaches the file by one of two roads:
 
