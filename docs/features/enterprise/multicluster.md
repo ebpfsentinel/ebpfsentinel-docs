@@ -424,8 +424,8 @@ enterprise:
 |-------|------|---------|-------------|
 | `enabled` | bool | `true` | Enable federation |
 | `is_management` | bool | `false` | Whether this node is the management cluster |
-| `management_endpoint` | string | - | Management cluster URL. Required on an enabled member (`is_management: false`), which otherwise has nowhere to send its heartbeat. Must start with `http://` or `https://` |
-| `advertise_endpoint` | string | - | Base URL the management cluster reaches this member at (member only). Must start with `http://` or `https://`, name a host, carry no credentials; a loopback, `localhost` or unspecified host is refused. Absent, the bind address and the federation port are advertised when that address is routable, and nothing is registered otherwise |
+| `management_endpoint` | string | - | Management cluster URL. Required on an enabled member (`is_management: false`), which otherwise has nowhere to send its heartbeat. Must start with `https://`; `http://` is refused off loopback unless `insecure_plaintext: true` |
+| `advertise_endpoint` | string | - | Base URL the management cluster reaches this member at (member only). Must start with `https://` (`http://` only with `insecure_plaintext: true`), name a host, carry no credentials; a loopback, `localhost` or unspecified host is refused. Absent, the bind address and the federation port are advertised when that address is routable, and nothing is registered otherwise |
 | `insecure_plaintext` | bool | `false` | Dial and advertise an `http://` address that is not loopback. Refused otherwise, since every federation call carries an API key, a policy, an estate stop or an alert. Only for a link already carried inside a tunnel you terminate; the agent warns at every start while it is set |
 | `management_api_key_file` | string | - | File holding an API key the management cluster accepts, sent as `X-API-Key` on registration, heartbeats and forwarded alerts. Needed when the management cluster authenticates its API and the member presents no client certificate. Must not be empty when set; a file that cannot be read, or holds nothing, stops the agent at startup |
 | `member_api_key_file` | string | - | Management cluster only. File holding an API key every member accepts, sent as `X-API-Key` on health probes, policy pushes and estate stops. Needed when members authenticate their API and are not reached over `mtls`; without it every push and stop is refused with 401 and every probe fails, so a member is reported unreachable while its own heartbeats arrive. Must not be empty when set, refused on a member; a file that cannot be read, or holds nothing, stops the agent at startup |
@@ -434,7 +434,7 @@ enterprise:
 | `degraded_threshold_secs` | u64 | `90` | Seconds until degraded status, must be > 0 and strictly below `offline_threshold_secs` |
 | `offline_threshold_secs` | u64 | `180` | Seconds until offline status, must be > 0 |
 | `data_dir` | string | `/var/lib/ebpfsentinel/federation` | Persistent state directory, must not be empty |
-| `mtls` | object | - | Mutual-TLS enforcement (see below). Absent/disabled keeps the legacy plain-HTTP behaviour |
+| `mtls` | object | - | Mutual-TLS enforcement (see below). Absent or disabled, federation rides the enterprise API over `enterprise.api.tls` or a terminator in front |
 | `estate_response` | string | `shadow` | Mode the [estate response](#encryption-across-the-estate) starts in on the management cluster: `shadow` records each order and sends nothing, `enforce` sends it |
 
 The two thresholds are read against the age of the last heartbeat in the
@@ -447,8 +447,9 @@ never-degrading member.
 
 ## Mutual TLS (mTLS)
 
-By default federation routes are served on the plain enterprise API. Enabling
-`mtls` moves them to a **dedicated client-cert-required listener**: the TLS
+Federation always speaks TLS: without `mtls` its routes ride the enterprise
+API, over `enterprise.api.tls` or a terminator in front, and its clients follow
+no redirect. Enabling `mtls` moves them to a **dedicated client-cert-required listener**: the TLS
 handshake itself authenticates the peer (a cluster without a CA-signed client
 certificate cannot connect), and the management cluster **pins** each member's
 presented client-cert SHA-256 fingerprint against the value recorded at
@@ -501,10 +502,10 @@ A federation registry that cannot be opened under `data_dir` turns
 federation off with an error naming the path; no stand-in registry is opened
 elsewhere.
 
-### Migration (phased rollout)
+### Moving to mTLS
 
-`mtls` defaults **off**, so an existing unauthenticated federation keeps working
-after upgrade. Without it, each direction is authenticated by an API key: the
+`mtls` defaults **off**: federation then runs over TLS on the enterprise API.
+Without it, each direction is authenticated by an API key: the
 member presents `management_api_key_file` to the management cluster, and the
 management cluster presents `member_api_key_file` to every member, which must
 list that key in its `auth.api_keys`. To migrate without downtime:
@@ -514,9 +515,9 @@ list that key in its `auth.api_keys`. To migrate without downtime:
 2. Distribute the CA + per-node certs and add the `mtls` block (`enabled: false`
    initially) to every node.
 3. Flip `mtls.enabled: true` on all nodes and restart. Federation traffic moves
-   to the `listen_port` listener; the plain-HTTP federation routes are withdrawn.
+   to the `listen_port` listener; the federation routes on the enterprise API are withdrawn.
    Members re-register over mTLS, advertising their real client-cert fingerprint
-   (replacing the legacy `auto-registered` placeholder), which the management
+   (replacing the `auto-registered` placeholder), which the management
    pins on subsequent heartbeats.
 
 ## REST API
