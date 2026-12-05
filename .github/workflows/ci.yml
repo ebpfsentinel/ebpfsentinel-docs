@@ -18,10 +18,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Require the sibling read token
+        env:
+          SIBLING_READ_TOKEN: ${{ secrets.SIBLING_READ_TOKEN }}
+        run: |
+          if [ -z "$SIBLING_READ_TOKEN" ]; then
+            echo "::error::secret SIBLING_READ_TOKEN is not set: it is what reads ebpfsentinel/ebpfsentinel-enterprise, ebpfsentinel/ebpfsentinel-operator, ebpfsentinel/ebpfsentinel-website, ebpfsentinel/ebpfsentinel-dashboard and ebpfsentinel/ebpfsentinel-release"
+            exit 1
+          fi
+
       - name: Check out the documentation
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           path: ebpfsentinel-docs
+
+      # The release manifests say which releases are stable, and each stable
+      # release is documented by its own snapshot of these pages, served at
+      # the root while it is the newest. The release repository is private.
+      - name: Check out the release manifests
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: ebpfsentinel/ebpfsentinel-release
+          path: ebpfsentinel-release
+          token: ${{ secrets.SIBLING_READ_TOKEN }}
+          sparse-checkout: releases
 
       # The agent is the source of truth for every series this tree names, for
       # `openapi.json` generated from its route annotations, and for the proto
@@ -96,6 +116,12 @@ jobs:
         with:
           node-version: 22
 
+      # A stable release without its snapshot would leave the root serving
+      # the main branch, or an older release, to a reader who installed it.
+      - name: Check the documented releases against the manifests
+        working-directory: ebpfsentinel-docs
+        run: npm run check:doc-versions
+
       - name: Check metric names
         working-directory: ebpfsentinel-docs
         run: npm run check:metrics
@@ -153,6 +179,14 @@ jobs:
       - name: Check that every console screen has a page
         working-directory: ebpfsentinel-docs
         run: npm run check:dashboard-screens
+
+      # The grace a licence keeps past its expiry date is printed on the
+      # operator page and the licence page, and computed by the operator and
+      # the enterprise agent. Each page's number is held to its tree's
+      # EXPIRY_GRACE_DAYS.
+      - name: Check the licence grace windows
+        working-directory: ebpfsentinel-docs
+        run: npm run check:licence-grace
 
       # The API explorer renders a copy of the agent's document rather than
       # reading it, because the page is prerendered. A copy nobody compares
@@ -328,6 +362,11 @@ jobs:
       - name: Check for typographic dashes
         run: npm run check:no-typographic-dash
 
+      # A story, epic or requirement identifier belongs in the pull request;
+      # this reads the tracked tree and needs no dependency either.
+      - name: Check for planning references
+        run: npm run check:no-planning-reference
+
       # The agent blocks the author of an application attack in the kernel,
       # after the first request reached the application. A page calling it a
       # WAF promises what it cannot do; this reads every tracked page and needs
@@ -350,8 +389,124 @@ jobs:
       - name: Check that every third-party action is pinned to a commit
         run: npm run check:pinned-actions
 
+      # How the release manifests are read and the snapshots held to them.
+      - name: Test the release version scripts
+        run: npm run test:scripts
+
       - run: npm ci
 
       - run: npm run typecheck
 
       - run: npm run build
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: build
+          retention-days: 7
+
+  # Publishes main to docs.ebpfsentinel.io, once every check above passed: the
+  # newest stable release at the root, the main branch under /next/ (see
+  # check:doc-versions). The bucket and the Edge Services pipeline in front of
+  # it are created by ebpfsentinel-infra (tofu/01-infra), like the website's.
+  #
+  # No credential lives on the GitHub side. The job trades its OIDC token for a
+  # short OpenBao token on the `docs-deploy` role, bound to this repository at
+  # refs/heads/main, which reads one path holding the key pair, the bucket and
+  # the pipeline. The job declares no GitHub Environment on purpose: the role
+  # matches `repo:<owner>/ebpfsentinel-docs:ref:refs/heads/main`, and a job
+  # declaring one presents an environment `sub` instead.
+  #
+  # The website links these pages and checks, before it publishes, that each
+  # one answers here; so this job publishes first, and a run without the
+  # OpenBao address fails rather than passing green with nothing published.
+  deploy:
+    name: publish
+    needs: [references, lint, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # The one audience the prod OpenBao accepts from a GitHub token, as set
+      # in ebpfsentinel-infra tofu/03-secrets/prod.tfvars.
+      BAO_AUDIENCE: ebpfsentinel-openbao
+      BAO_ROLE: docs-deploy
+      BAO_PATH: platform/data/object-storage/docs-ci
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: site
+          path: site
+
+      # Straight against the API rather than through an action: four calls,
+      # and an action here would be one more party holding this token.
+      - name: Lease the deploy credential from OpenBao
+        env:
+          BAO_ADDR: ${{ vars.BAO_ADDR }}
+        run: |
+          set -euo pipefail
+          case "$BAO_ADDR" in
+            https://*) ;;
+            '') echo "::error::repository variable BAO_ADDR is not set: it is the https address of the OpenBao the deploy credential is leased from (ebpfsentinel-infra docs/PIPELINE.md)"; exit 1 ;;
+            *) echo "::error::repository variable BAO_ADDR must be the https address of OpenBao"; exit 1 ;;
+          esac
+
+          jwt="$(curl -fsSL \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${BAO_AUDIENCE}" | jq -r '.value')"
+          test -n "$jwt" -a "$jwt" != "null" || { echo "::error::no OIDC token"; exit 1; }
+
+          token="$(jq -n --arg role "$BAO_ROLE" --arg jwt "$jwt" '{role: $role, jwt: $jwt}' |
+            curl -fsSL -X POST --data @- "${BAO_ADDR}/v1/auth/github/login" | jq -r '.auth.client_token')"
+          test -n "$token" -a "$token" != "null" || { echo "::error::OpenBao refused the login"; exit 1; }
+          echo "::add-mask::$token"
+
+          data="$(curl -fsSL -H "X-Vault-Token: ${token}" "${BAO_ADDR}/v1/${BAO_PATH}" | jq -c '.data.data')"
+          # The last request the token needs: revoked here rather than left to expire.
+          curl -fsS -X POST -H "X-Vault-Token: ${token}" "${BAO_ADDR}/v1/auth/token/revoke-self" >/dev/null || true
+
+          for field in access_key secret_key endpoint bucket pipeline_id; do
+            value="$(jq -r --arg f "$field" '.[$f] // empty' <<<"$data")"
+            test -n "$value" || { echo "::error::${BAO_PATH} carries no ${field}"; exit 1; }
+            case "$field" in
+              access_key | secret_key) echo "::add-mask::$value" ;;
+            esac
+            echo "SCW_$(tr '[:lower:]' '[:upper:]' <<<"$field")=$value" >> "$GITHUB_ENV"
+          done
+
+          # https://s3.<region>.scw.cloud: the signature needs the region, and
+          # reading it off the endpoint keeps one value from becoming two.
+          endpoint="$(jq -r '.endpoint' <<<"$data")"
+          region="${endpoint#https://s3.}"
+          region="${region%%.*}"
+          test -n "$region" -a "$region" != "$endpoint" || { echo "::error::endpoint ${endpoint} is not https://s3.<region>.scw.cloud"; exit 1; }
+          echo "SCW_REGION=$region" >> "$GITHUB_ENV"
+
+      # Content-hashed assets first, pages after, deletions last: a reader
+      # mid-deploy gets either the old page with the old assets or the new page
+      # with the new ones, and never a page whose script was just deleted.
+      - name: Publish the pages
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.SCW_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ env.SCW_SECRET_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.SCW_REGION }}
+        run: |
+          set -euo pipefail
+          aws s3 sync site "s3://${SCW_BUCKET}" --endpoint-url "$SCW_ENDPOINT" --exclude '*.html' --exclude '*.xml' --exclude '*.txt'
+          aws s3 sync site "s3://${SCW_BUCKET}" --endpoint-url "$SCW_ENDPOINT"
+          aws s3 sync site "s3://${SCW_BUCKET}" --endpoint-url "$SCW_ENDPOINT" --delete
+
+      # Purged rather than waited out, so a fix is live when this job goes green.
+      - name: Purge the cache
+        run: |
+          set -euo pipefail
+          jq -n --arg p "$SCW_PIPELINE_ID" '{pipeline_id: $p, all: true}' |
+            curl -fsSL -X POST \
+              -H "X-Auth-Token: ${SCW_SECRET_KEY}" \
+              -H 'Content-Type: application/json' \
+              --data @- \
+              https://api.scaleway.com/edge-services/v1beta1/purge-requests >/dev/null

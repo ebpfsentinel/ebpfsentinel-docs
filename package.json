@@ -9,7 +9,9 @@
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
-    "version": "docusaurus docs:version",
+    "version:cut": "node scripts/cut-doc-version.mjs",
+    "check:doc-versions": "node scripts/check-doc-versions.mjs",
+    "test:scripts": "node --test scripts/lib/release-versions.test.mjs",
     "typecheck": "tsc",
     "check:cli-reference": "node scripts/check-cli-reference.mjs",
     "check:cli-invocations": "node scripts/check-cli-invocations.mjs",
@@ -29,6 +31,7 @@
     "generate:crd-reference": "node scripts/generate-crd-reference.mjs",
     "check:crd-reference": "node scripts/generate-crd-reference.mjs --check",
     "check:no-typographic-dash": "node scripts/check-no-typographic-dash.mjs",
+    "check:no-planning-reference": "node scripts/check-no-planning-reference.mjs",
     "check:no-waf-claim": "node scripts/check-no-waf-claim.mjs",
     "check:no-protection-claim": "node scripts/check-no-protection-claim.mjs",
     "check:kernel-matrices": "node scripts/check-kernel-matrices.mjs",
@@ -53,7 +56,8 @@
     "check:lockdown-programs": "node scripts/generate-lockdown-programs.mjs --check",
     "generate:enterprise-tiers": "node scripts/generate-enterprise-tiers.mjs",
     "check:enterprise-tiers": "node scripts/generate-enterprise-tiers.mjs --check",
-    "check:dashboard-screens": "node scripts/check-dashboard-screens.mjs"
+    "check:dashboard-screens": "node scripts/check-dashboard-screens.mjs",
+    "check:licence-grace": "node scripts/check-licence-grace.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
