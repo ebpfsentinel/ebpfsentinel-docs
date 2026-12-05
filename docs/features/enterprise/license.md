@@ -4,7 +4,7 @@
 
 ## Overview
 
-The enterprise license system gates feature activation at runtime using Ed25519 + ML-DSA-65 dual-signed license keys. A key bought from the customer portal is a fleet key: one file, installed unchanged on every node. Binding a key to one machine is the air-gapped activation path, for an estate that cannot reach the portal. The system also includes anti-tamper protections and cryptographic feature isolation.
+The enterprise licence system gates feature activation at runtime using Ed25519 + ML-DSA-65 dual-signed licence keys. A key bought from the customer portal is a fleet key: one file, installed unchanged on every node. Binding a key to one machine is the air-gapped activation path, for an estate that cannot reach the portal. The system also includes anti-tamper protections and cryptographic feature isolation.
 
 Two kinds of key exist, and they differ in one field:
 
@@ -33,7 +33,7 @@ Two kinds of key exist, and they differ in one field:
 }
 ```
 
-`max_cores_per_agent` is optional. A license issued without it is read as
+`max_cores_per_agent` is optional. A licence issued without it is read as
 unlimited. `machine_fingerprint` is optional too: a fleet key carries none, and
 a machine-bound key carries the SHA-256 fingerprint of the one machine it was
 activated for.
@@ -63,36 +63,43 @@ field each time a capability lands is the alternative, so instead a key keeps
 working and covers what its features cover in the release it runs, with no
 migration and no re-issue. The table says what each feature covers today and
 what it gained after it was first sold, so whether a key covers a capability
-is answered here rather than in a changelog.
+is answered here rather than in a changelog. The tier column is the lowest tier
+a key carrying the feature is issued on; tiers are cumulative, so each tier
+above it carries it too.
 
-| Feature Flag | What it covers | What it gained, and when |
-|-------------|----------------|--------------------------|
-| `advanced-dlp` | Hyperscan DLP, custom patterns, block mode, the [TLS inspection proxy](dlp.md#tls-deep-inspection) and the connection redirect that feeds it | - |
-| `ml-detection` | The anomaly engines: baseline, streaming, change point, ONNX model, heavy hitters, DGA and tunnelling, TLS fingerprint clustering and beaconing | The learned [mass encryption thresholds](ml-detection.md#mass-encryption-thresholds), per executable and per host, from the first release carrying the host capabilities |
-| `multi-tenancy` | Namespace-scoped policy isolation; in the dashboard, the queue across tenants and policy templates | - |
-| `siem-integration` | SIEM export connectors | - |
-| `compliance-reports` | Generated evidence for an audit, in JSON, CSV and PDF | The host controls: a mass encryption run stopped, watched files changed, the package inventory and the scanner reports joined with it, from the first release carrying the host capabilities |
-| `high-availability` | Active-passive and active-active clustering | - |
-| `multi-cluster` | Federated policy management, and the estate graph | - |
-| `advanced-rbac` | Per-domain/resource permissions | - |
-| `air-gap` | Offline operation mode | - |
-| `advanced-analytics` | Historical traffic analytics; in the dashboard, hunting and saved hunts | - |
-| `fleet-management` | Fleet agent management, SBOMs, host rules and their promotion | The host verdicts read across the fleet: file drift between nodes, the mass encryption and write refusal readings by workload and their promotion, and [reachable vulnerabilities](reachable-vulnerabilities.md), from the first release carrying the host capabilities |
-| `ai-llm-security` | AI/LLM traffic security | - |
-| `tls-intelligence` | TLS threat intelligence & PQC compliance, the TLS library probes beyond OpenSSL, and on them which processes a configured redirect covers | - |
-| `network-forensics` | Event ring buffer, context freezes, flow timeline and the investigation graph; in the dashboard, cases | The campaign: the beacon and the exfiltration an actor raised before a mass encryption, gathered with it, including an encryption written for a client on another host, from the first release carrying the host capabilities |
-| `automated-response` | Policy engine, approvals and SOAR webhooks; blocking, rate limiting, isolating a flow, killing a process | Stopping a mass encryption run, the process and every process it started, from the first release carrying the host capabilities. **Not** the write refusal: see below |
-| `kubernetes-operator` | The Kubernetes operator, which refuses to start without it | - |
-| `content-channel` | Signed detection content delivered on an interval: rules, patterns, fingerprints, provider definitions and models | - |
-| `threat-intel-platforms` | TAXII 2.1 collections and MISP instances, read on an interval | - |
-| `sigma-rules` | Sigma rules over network connections compiled into IDS rules | - |
-| `extended-l7-protocols` | MQTT, AMQP 0-9-1, NATS and Cassandra CQL named on a flow and [matched by rules](../l7-firewall.md#rules-on-the-extended-protocols) on their parsed fields; Kafka, MongoDB and LDAP named on a flow, with no rule reading them | - |
-| `regulatory-notification` | NIS2 and DORA notification drafts built from a case, in the console. See [Proof for regulated estates](regulated-estates.md) | - |
-| `control-assurance` | Stated controls traced through each node's loaded rules on an interval and kept on a hash chain, in the console | - |
-| `runtime-attestation` | The agent's executable and kernel objects measured and compared with the signed release measurements | - |
-| `tpm-attestation` | The console enrolling each node's TPM and judging its quotes: boot chain, program loads and executables against the enrolment and the signed release measurements | - |
-| `sealed-audit` | Hourly seals over the console's audit trail, case events and control chain, optionally timestamped by an RFC 3161 authority | - |
-| `tamper-protection` | The kernel refusing a signal, a trace or an unpin aimed at the agent unless a signed stop opened a window, where the BPF LSM is active at boot (`bpf` in `lsm=`); without it root stops the agent like any process. See [Tamper protection](tamper-protection.md) | - |
+| Feature Flag | Lowest tier | What it covers | What it gained, and when |
+|-------------|-------------|----------------|--------------------------|
+| `advanced-dlp` | Professional | Hyperscan DLP, custom patterns, block mode, the [TLS inspection proxy](dlp.md#tls-deep-inspection) and the connection redirect that feeds it | - |
+| `ml-detection` | Enterprise | The anomaly engines: baseline, streaming, change point, ONNX model, heavy hitters, DGA and tunnelling, TLS fingerprint clustering and beaconing | The learned [mass encryption thresholds](ml-detection.md#mass-encryption-thresholds), per executable and per host, from the first release carrying the host capabilities |
+| `multi-tenancy` | Critical | Namespace-scoped policy isolation; in the dashboard, the queue across tenants and policy templates | - |
+| `siem-integration` | Enterprise | SIEM export connectors | - |
+| `compliance-reports` | Professional | Generated evidence for an audit, in JSON, CSV and PDF | The host controls: a mass encryption run stopped, watched files changed, the package inventory and the scanner reports joined with it, from the first release carrying the host capabilities |
+| `high-availability` | Critical | Active-passive and active-active clustering | - |
+| `multi-cluster` | Enterprise | Federated policy management, and the estate graph | - |
+| `advanced-rbac` | Professional | Per-domain/resource permissions | - |
+| `air-gap` | Critical | Offline operation mode | - |
+| `advanced-analytics` | Enterprise | Historical traffic analytics; in the dashboard, hunting and saved hunts | - |
+| `fleet-management` | Professional | Fleet agent management, SBOMs, host rules and their promotion | The host verdicts read across the fleet: file drift between nodes, the mass encryption and write refusal readings by workload and their promotion, and [reachable vulnerabilities](reachable-vulnerabilities.md), from the first release carrying the host capabilities |
+| `ai-llm-security` | Enterprise | AI/LLM traffic security | - |
+| `tls-intelligence` | Enterprise | TLS threat intelligence & PQC compliance, the TLS library probes beyond OpenSSL, and on them which processes a configured redirect covers | - |
+| `network-forensics` | Enterprise | Event ring buffer, context freezes, flow timeline and the investigation graph; in the dashboard, cases | The campaign: the beacon and the exfiltration an actor raised before a mass encryption, gathered with it, including an encryption written for a client on another host, from the first release carrying the host capabilities |
+| `automated-response` | Enterprise | Policy engine, approvals and SOAR webhooks; blocking, rate limiting, isolating a flow, killing a process | Stopping a mass encryption run, the process and every process it started, from the first release carrying the host capabilities. **Not** the write refusal: see below |
+| `kubernetes-operator` | Professional | The Kubernetes operator, which refuses to start without it | - |
+| `content-channel` | Professional | Signed detection content delivered on an interval: rules, patterns, fingerprints, provider definitions, models, TLS build offsets, host rule and file watch profiles, and exploit mitigations; see [Content Channel](content-channel.md) | - |
+| `threat-intel-platforms` | Enterprise | TAXII 2.1 collections and MISP instances, read on an interval | - |
+| `sigma-rules` | Enterprise | Sigma rules over network connections compiled into IDS rules | - |
+| `extended-l7-protocols` | Enterprise | MQTT, AMQP 0-9-1, NATS and Cassandra CQL named on a flow and [matched by rules](../l7-firewall.md#rules-on-the-extended-protocols) on their parsed fields; Kafka, MongoDB and LDAP named on a flow, with no rule reading them | - |
+| `regulatory-notification` | Critical | NIS2 and DORA notification drafts built from a case, in the console. See [Proof for regulated estates](regulated-estates.md) | - |
+| `control-assurance` | Critical | Stated controls traced through each node's loaded rules on an interval and kept on a hash chain, in the console | - |
+| `runtime-attestation` | Critical | The agent's executable and kernel objects measured and compared with the signed release measurements; the dashboard's attestation screen reads it from each agent, which answers only under this feature | - |
+| `tpm-attestation` | Critical | The console enrolling each node's TPM and judging its quotes: boot chain, program loads and executables against the enrolment and the signed release measurements | - |
+| `sealed-audit` | Critical | Hourly seals over the console's audit trail, case events and control chain, optionally timestamped by an RFC 3161 authority | - |
+| `tamper-protection` | Enterprise | The kernel refusing a signal, a trace or an unpin aimed at the agent unless a signed stop opened a window, where the BPF LSM is active at boot (`bpf` in `lsm=`); without it root stops the agent like any process. See [Tamper protection](tamper-protection.md) | - |
+| `exploit-mitigations` | Professional | A host rule per flaw on the known exploited list, offered where the scanner found the flaw on the host, arriving in shadow and put in force by you. See [Exploit Mitigations](exploit-mitigations.md) | - |
+| `fips-module` | Critical | The FIPS build of the agent, whose TLS and signatures go through the AWS-LC FIPS module; it refuses to start under a key that never carried the feature. See [FIPS 140-3 module](critical-controls.md#fips-140-3-module) | - |
+| `four-eyes` | Critical | A second person approving every change to rules, response actions and configuration, and freeze windows. See [Change approval](critical-controls.md#change-approval) | - |
+| `signed-config` | Critical | The agent running only a configuration a key you hold signed. See [Signed configuration](critical-controls.md#signed-configuration) | - |
+| `customer-keys` | Critical | Signing and evidence keys kept in your own key service, the agent keeping a key name. See [Customer-held keys](critical-controls.md#customer-held-keys) | - |
 
 ### The write refusal is a configuration, not a licence
 
@@ -124,7 +131,10 @@ gives 30 days to add the agents in the portal once the fleet has grown. The agen
 reports the count at `GET /api/v1/license`, and the portal's **Usage** page
 counts the agents actually reporting against it and against the subscription,
 so an estate that has outgrown what it bought is visible there rather than on a
-node that refused to start. The node size is different, see
+node that refused to start. On Kubernetes the operator says the same on each
+agent resource, summing every agent resource it watches, and schedules the
+agents either way: see
+[Licensed agents](kubernetes-operator.md#licensed-agents). The node size is different, see
 [Host Size Band](#host-size-band): that ceiling is enforced on each host.
 
 To get one:
@@ -171,10 +181,10 @@ like any other key, the [expiry window](#expiry-and-grace) included. See
 
 ## Host Size Band
 
-A subscription is priced by the size of the node it covers, so a license can
+A subscription is priced by the size of the node it covers, so a licence can
 carry a per-node CPU ceiling in `max_cores_per_agent` (0 or absent = no
 ceiling). At load time the agent counts the CPUs the host is provisioned with
-and refuses a license whose ceiling the machine exceeds:
+and refuses a licence whose ceiling the machine exceeds:
 
 ```
 host has 48 CPUs, license covers nodes up to 32 - move the agent to a smaller
@@ -186,7 +196,7 @@ The count is read from `/sys/devices/system/cpu/present`, falling back to
 reports what the machine was provisioned with: CPUs taken offline at runtime
 through hotplug do not shrink the node the agent is licensed for.
 
-Refusal behaves like any other license failure - the agent keeps running and
+Refusal behaves like any other licence failure - the agent keeps running and
 keeps enforcing the open source datapath, with enterprise features disabled.
 The ceiling lives inside the signed payload, so raising it invalidates both
 signatures.
@@ -217,6 +227,13 @@ features, so `activate` refuses it. The file that crosses an air gap is the one
 
 A key carrying a fingerprint is refused on any other machine. A key carrying
 none, which is every key the portal issues, is accepted on any machine.
+
+The agent alone enforces the binding, when it loads the key. The dashboard and
+the operator do not compare fingerprints: no agent reports the machine it
+measured, only the value its key carries, so a comparison there would check a
+claim against itself. What the console verifies is that both signatures hold,
+that the key was issued to the organisation the tenant names, and that the key
+is in force.
 
 A host where one of the three readings is missing (no machine id, no CPU brand,
 no network interface with an address) has no fingerprint. There `fingerprint`
@@ -256,13 +273,13 @@ Each key flag is optional on its own, and a signature with no key given is repor
 
 ### Where the public keys come from
 
-The two `.pub` files are published, not served alongside the license. They are attached to every `measurements/v*` release and ship inside every enterprise release tarball, beside the `ebpfsentinel-license` binary itself.
+The two `.pub` files are published, not served alongside the licence. They are attached to every `measurements/v*` release and ship inside every enterprise release tarball, beside the `ebpfsentinel-license` binary itself.
 
-Obtain them once, out of band, and keep them. A license delivered over a web session and a key delivered down that same session prove nothing together: whoever could tamper with one could tamper with the other. That is the whole reason the key does not travel with the document.
+Obtain them once, out of band, and keep them. A licence delivered over a web session and a key delivered down that same session prove nothing together: whoever could tamper with one could tamper with the other. That is the whole reason the key does not travel with the document.
 
 ### Check an Offline Bundle
 
-An estate with no route to the vendor receives its licenses as a single offline bundle: every key currently in force with its signed document, plus every revocation that can still change what the fleet runs.
+An estate with no route to the vendor receives its licences as a single offline bundle: every key currently in force with its signed document, plus every revocation that can still change what the fleet runs.
 
 ```bash
 ebpfsentinel-license bundle offline-bundle.json \
@@ -320,7 +337,7 @@ are published the same way the licence ones are.
 keys, which are held by the vendor on a host with no inbound route, and a
 customer never runs them: a key signed with any other pair is refused by every
 agent, because the agent verifies against the published public keys. They are
-documented here so that what the portal signs, and what a test license built
+documented here so that what the portal signs, and what a test licence built
 for a lab contains, can be read.
 
 ### Generate Keypair
@@ -333,7 +350,7 @@ ebpfsentinel-license keygen \
   --pq-public-key license-signing-pq.pub
 ```
 
-This generates both an Ed25519 keypair and an ML-DSA-65 keypair. Both are required: licenses are post-quantum dual-signed and verified against both public keys. The command also prints the pair's key id (`Key id:`), which `generate` stamps into every key it signs and which names the directory the public halves are built in under.
+This generates both an Ed25519 keypair and an ML-DSA-65 keypair. Both are required: licences are post-quantum dual-signed and verified against both public keys. The command also prints the pair's key id (`Key id:`), which `generate` stamps into every key it signs and which names the directory the public halves are built in under.
 
 ### Generate License
 
@@ -351,7 +368,7 @@ ebpfsentinel-license generate \
   --output license.key
 ```
 
-Both `--signing-key` and `--pq-signing-key` are required - every license is post-quantum dual-signed.
+Both `--signing-key` and `--pq-signing-key` are required - every licence is post-quantum dual-signed.
 
 `--fingerprint` defaults to `*`, which produces a fleet key with no machine
 binding, the same shape the portal issues.
@@ -401,11 +418,11 @@ what refuses it, in [Air-Gap Mode](airgap.md#license-activation-across-the-gap).
 
 ## Post-Quantum License Signing
 
-ML-DSA-65 (FIPS 204) dual signing provides post-quantum resistance for license keys. Both an Ed25519 signature and an ML-DSA-65 signature are computed over the same JSON payload.
+ML-DSA-65 (FIPS 204) dual signing provides post-quantum resistance for licence keys. Both an Ed25519 signature and an ML-DSA-65 signature are computed over the same JSON payload.
 
 **Verification behavior:**
 
-- Both the Ed25519 and ML-DSA-65 signatures must be valid for the license to be accepted. Failure of either signature - or a missing ML-DSA-65 signature - rejects the license.
+- Both the Ed25519 and ML-DSA-65 signatures must be valid for the licence to be accepted. Failure of either signature - or a missing ML-DSA-65 signature - rejects the licence.
 - A two-line, Ed25519-only file is refused by the format itself: the reader expects three lines and stops there.
 
 **Key storage:**
@@ -441,15 +458,39 @@ release key (a local `cargo build`) skips the integrity manifest with a warning
 and refuses enterprise features whenever a signed measurements manifest is
 present, because it has nothing to check either against.
 
+### Instrumentation Check
+
+A release build looks at whether something reaches into the process: a
+debugger or tracer attached to it (`TracerPid` in `/proc/self/status`, which
+`strace -p`, `gdb` and `perf trace` all set) and a library preloaded through
+`LD_PRELOAD`. It asks at start and on every fifteen-minute periodic tick, and
+what it finds withholds the enterprise features; it never stops the agent:
+
+- **Found at start**: the agent logs an ERROR naming what it found and runs
+  in OSS mode. The datapath loads and enforces as it would on no licence.
+  Start it again without the tracer or the preloaded library to have the
+  enterprise features back.
+- **Found while running**: the enterprise API answers `403`
+  `LICENSE_FEATURE_UNAVAILABLE` on every licensed route, exactly as for an
+  expired key, and the datapath keeps inspecting and enforcing. The first
+  periodic tick that finds nothing attached puts the key back in force, so a
+  support session under `strace -p` costs at most a quarter of an hour of the
+  licensed routes. A licence file changed meanwhile is read once nothing is
+  attached.
+
+Nothing is judged on timing: a throttled container, a preempted thread or a
+stolen vCPU looks exactly like a single-stepped one, so no check here depends
+on how long the process took to run something. A debug build skips the check.
+
 ### Distributed License Checks
 
-License validation occurs at three independent points per feature:
+Licence validation occurs at three independent points per feature:
 
 1. **Startup** - the agent reads the key, verifies both signatures and decides
    which enterprise routers to mount. A feature the key does not carry is a
    router that was never registered, which is why an unlicensed path answers
    `404` rather than `403`.
-2. **Every request** - the API asks the license again before running a handler
+2. **Every request** - the API asks the licence again before running a handler
    on a route that a feature gates. Validity is computed from `expires_at` and
    the [grace window](#expiry-and-grace) at the moment it is asked, so the end
    of the grace window closes those routes on the day it happens rather than at
@@ -470,13 +511,13 @@ License validation occurs at three independent points per feature:
 ### License-as-Computation-Parameter
 
 One asset ships encrypted: the ONNX model file the ML detectors load. It is
-AES-256-GCM, with the key derived from the license signature via HKDF:
+AES-256-GCM, with the key derived from the licence signature via HKDF:
 
 ```
 license_signature → HKDF(SHA-256, salt="ebpfsentinel-enterprise", info=feature_name) → AES-256-GCM key
 ```
 
-Invalid license → decryption failure → the model does not load. Nothing else is
+Invalid licence → decryption failure → the model does not load. Nothing else is
 read through this path: pattern databases and configuration files are plain
 files on disk, gated by whether their feature's router was mounted at all.
 
@@ -522,6 +563,17 @@ agent keeps every feature the key carries and says so: `GET /api/v1/license`
 answers `in_grace: true` with the last day in `grace_until`, and the periodic
 check logs the expiry. Once `grace_until` has passed the key is out of force
 and the agent behaves as described under [Graceful Degradation](#graceful-degradation).
+
+The dashboard and the operator keep the same 14 days, so the agents, the
+operator and the console lose a key on the same day. Inside the window the
+console keeps the agent in its pool, opens every screen the key's features
+open, counts the key's `max_agents` in the tenant's ceiling, and says the key
+is in its grace: the licence screen states how many days of grace are left and
+the day the features stop, and the notification centre files a critical
+notice naming both dates. When `grace_until` passes, the console takes the
+agent out of its pool (the fleet roster says its licence expired and its grace
+window ended) and the features that key opened close with it, even between two
+probes of the agent.
 
 Expiry is judged against the latest time the agent has observed, not against
 the wall clock alone. The agent writes that instant to `license_clock_path`
@@ -606,7 +658,10 @@ The list reaches the file by one of two roads:
   naming this key.
 - **A revoked key at startup** is refused and the agent runs in OSS mode. **A
   revocation delivered while running** closes the enterprise API within a
-  minute, exactly as an expiry does. The datapath keeps running either way.
+  minute; an agent that started on that key then exits with status 3 so its
+  supervisor restarts it on the open source feature set, because the licensed
+  engines it started stop only with the process (see
+  [Exit statuses](#exit-statuses)).
 
 The bundle itself is not signed and does not need to be: a revocation can only
 take features away, so a forged list can deny a feature and never grant one.
@@ -615,21 +670,23 @@ take features away, so a forged list can deny a feature and never grant one.
 
 What happens at startup, when the agent decides what to run:
 
-- Missing license: runs in OSS mode, every enterprise feature disabled
-- Invalid signature: rejects the license and runs in OSS mode
-- Signed by a pair this build does not carry: rejects the license, naming the key id, and runs in OSS mode
-- Expired past its grace window: rejects the license and runs in OSS mode
-- Revoked: rejects the license and runs in OSS mode
-- Fingerprint mismatch, on a machine-bound key only: rejects the license with a clear error. A fleet key carries no fingerprint and is never refused for it
-- Host larger than the licensed size band: rejects the license and runs in OSS mode
+- Missing licence: runs in OSS mode, every enterprise feature disabled
+- Invalid signature: rejects the licence and runs in OSS mode
+- Signed by a pair this build does not carry: rejects the licence, naming the key id, and runs in OSS mode
+- Expired past its grace window: rejects the licence and runs in OSS mode
+- Revoked: rejects the licence and runs in OSS mode
+- Fingerprint mismatch, on a machine-bound key only: rejects the licence with a clear error. A fleet key carries no fingerprint and is never refused for it
+- Host larger than the licensed size band: rejects the licence and runs in OSS mode
+- Traced, or started with `LD_PRELOAD` set (release build): keeps the licence
+  on disk and runs in OSS mode, see [Instrumentation check](#instrumentation-check)
 
-What happens when a license's grace window ends, or a revocation arrives, while
+What happens when a licence's grace window ends, or a revocation arrives, while
 the agent is running:
 
 - **The datapath keeps running.** The eBPF programs stay loaded and traffic is
   inspected and enforced exactly as before. An expiry is a commercial event, not
   a reason to stop protecting a network.
-- **The enterprise API closes.** Every route a license feature gates answers
+- **The enterprise API closes.** Every route a licence feature gates answers
   `403` with the code `LICENSE_FEATURE_UNAVAILABLE`, naming the feature the key
   no longer covers.
 - **`GET /api/v1/license` keeps answering**, along with `/metrics`, the kernel
@@ -640,13 +697,46 @@ the agent is running:
   startup open again. A feature the agent did not mount at startup needs a
   restart, see [Renewal and reload](#renewal-and-reload).
 
+### Protections that outlive the key
+
+Three modes protect the customer's own posture rather than sell a service, and
+a key that lapses never switches them off: the FIPS build (`fips-module`),
+signed configuration through `--config-trust` (`signed-config`) and evidence
+sealed under the customer's key service through `enterprise.key_custody`
+(`customer-keys`). Each is decided at start from the signed key as it reads,
+in force or past its grace window: a key that carried the feature keeps the
+mode running, with a warning that the key is no longer in force, and the rest
+of the enterprise features follow the rules above.
+
+Each refuses to start, with exit status 2 and the reason in the log, when the
+mode is asked for and the key never carried the feature, when there is no key,
+or when the key is revoked: running the FIPS build without the licence that
+covers it, reading an unsigned configuration in signed mode or writing evidence
+in clear would each switch off, without saying so, a protection somebody
+configured on purpose. This is the one licence reason that can stop an agent,
+and section 3 of `EULA.md`, shipped in every enterprise tarball and image,
+names it in the same words.
+
+## Exit statuses
+
+The statuses the agent exits with for a licence, integrity or start-up refusal,
+so a unit's history tells them apart from a crash:
+
+| Status | When | What to do |
+|---|---|---|
+| `2` | The agent refuses to start: a kernel below the floor, a release binary whose integrity check fails, a FIPS build whose module does not run approved or whose key never carried `fips-module`, `--config-trust` with a key that never carried `signed-config` or a configuration no listed key signed, `enterprise.key_custody` with a key that never carried `customer-keys` or a key service it cannot use, and the configuration errors the log names | Read the ERROR line, which names the cause |
+| `3` | A key the agent started on was revoked while it ran | Nothing: the supervisor (systemd, the container runtime, the `DaemonSet`) restarts it on the open source feature set, and traffic is uninspected for the seconds the restart takes |
+
+No other licence reason ends the process: an expiry, a refused key, a modified
+binary and an instrumented process each keep the datapath running in OSS mode.
+
 ## REST API
 
 | Method | Path | Command | Role | License feature | Description |
 |--------|------|---------|------|-----------------|-------------|
 | `GET` | `/api/v1/license` | `license status` | viewer | none | Enterprise license status (200, or 402 when the license is absent or invalid). |
 
-Returns license status (200 OK or 402 Payment Required):
+Returns licence status (200 OK or 402 Payment Required):
 
 ```json
 {
