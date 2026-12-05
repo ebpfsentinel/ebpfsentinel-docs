@@ -914,7 +914,7 @@ and for the request and response bodies.
 
 | Method | Path | Role | Grant | License feature | Description |
 |--------|------|------|-------|-----------------|-------------|
-| `POST` | `/api/v1/siem/retro-ioc-scan` | operator | `config:write` | siem-integration | Retroactive IOC matching against buffered events. |
+| `POST` | `/api/v1/siem/retro-ioc-scan` | operator | `config:write` | siem-integration | Match the IOCs in the request against the events still buffered, not yet exported. |
 | `GET` | `/api/v1/siem/status` | viewer | `config:read` | siem-integration | Export pipeline status (connectors started, connectors that failed to start with the reason, buffer size, pending events, exported/dropped/error counts). |
 
 ## Tamper protection

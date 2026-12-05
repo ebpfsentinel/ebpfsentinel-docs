@@ -307,7 +307,7 @@ dlp:
 enterprise:
   advanced_dlp:
     enabled: true
-    mode: block              # a match on any pattern blocks the flow
+    mode: block              # a match closes a connection through the TLS inspection proxy; probe-captured traffic is alerted only
 ```
 
 ### Professional and above: Mixed mode with per-pattern override

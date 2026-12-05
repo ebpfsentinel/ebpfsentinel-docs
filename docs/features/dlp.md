@@ -60,7 +60,7 @@ Professional upwards and which the enterprise binary enforces:
 | Built-in patterns (PCI, PII, credentials) | Yes | Yes |
 | Custom regex patterns | No | Yes |
 | Alert mode (detect & report) | Yes | Yes |
-| Block mode (detect & drop) | No | Yes |
+| Block mode (detect & close the connection, on traffic through the TLS inspection proxy) | No | Yes |
 | Per-pattern mode override | No | Yes |
 | Hot-reload of custom patterns | No | Yes |
 | Enable/disable toggle | Yes | Yes |
@@ -107,7 +107,7 @@ These patterns are always loaded at startup and cannot be removed. They operate 
 With the `advanced-dlp` licence feature, organizations can:
 
 - Define **custom regex patterns** with arbitrary IDs
-- Use **block mode** to actively drop connections leaking sensitive data
+- Use **block mode** to close a connection leaking sensitive data, on traffic through the [TLS inspection proxy](enterprise/dlp.md#block-mode); what the probes capture is alerted only, because the application has already handed it to its TLS library
 - Override the global mode on a **per-pattern basis** (e.g., alert for emails, block for credit cards)
 - **Hot-reload** pattern changes without restarting the agent
 

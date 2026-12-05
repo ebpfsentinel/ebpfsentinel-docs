@@ -8,7 +8,7 @@ Enterprise DLP extends the OSS DLP module with a high-performance Vectorscan sca
 
 ## Vectorscan Engine
 
-Enterprise replaces the OSS regex-based scanner with [Vectorscan](https://github.com/VectorCamp/vectorscan) (Hyperscan-compatible), providing 10+ Gbps multi-pattern matching throughput.
+Enterprise replaces the OSS regex-based scanner with [Vectorscan](https://github.com/VectorCamp/vectorscan) (Hyperscan-compatible), which matches every loaded pattern in one pass over the scanned bytes. No throughput figure is published for it.
 
 Key capabilities:
 
@@ -104,13 +104,30 @@ OSS is limited to the 17 built-in patterns (`dlp-pci-*`, `dlp-pii-*`, `dlp-cred-
 
 ## Block Mode
 
-Block mode actively drops connections when sensitive data is detected:
+Block mode closes the connection when sensitive data is detected, on the
+traffic that goes through the [TLS inspection proxy](#tls-deep-inspection):
 
 ```yaml
 enterprise:
   advanced_dlp:
     mode: block  # global: block all matches
 ```
+
+What a block-mode match does depends on where the bytes were read:
+
+| Where the bytes were read | What a block-mode match does |
+|---------------------------|------------------------------|
+| TLS inspection proxy | The chunk holding the match is not forwarded, both sides of the connection are closed, and the alert carries `action: block` |
+| TLS library probes (uprobes, kernel TLS probes) | An alert, and nothing else: the probe reads the plaintext as the application hands it to the TLS library, so the bytes are already on their way and there is no connection the agent holds to close |
+
+A pattern that must stop the transfer is only kept from leaving through a
+connection the proxy terminates: [redirect](#redirecting-chosen-workloads-to-the-proxy)
+the workloads that matter to it.
+
+Every match the proxy finds raises an alert in the same pipeline as the
+probes' alerts, in alert mode as in block mode, with component `dlp`. The
+proxy holds no process, so its alerts carry the workload's address and port
+as the proxy accepted them, the server's where it is known, and no pid.
 
 OSS is limited to `alert` mode (detect and report only).
 
@@ -757,9 +774,11 @@ is mounted whenever `redirect` is configured. Configuration is managed via the e
   carries, and a host whose `tls` module was never loaded exports neither
   symbol and reports the attach as failed rather than as coverage
 
-Every hook feeds the same DLP alert/block/per-pattern engine - the
-extended TLS layer widens the visible surface without changing the
-pattern configuration or the alert schema.
+Every hook feeds the same DLP engine and per-pattern configuration, and
+raises the same alert schema - the extended TLS layer widens the visible
+surface without changing either. A hook reads what the application already
+handed to its TLS library, so a block-mode match there is alerted and never
+stops the transfer; only the TLS inspection proxy closes a connection.
 
 ## Hot-Reload
 
