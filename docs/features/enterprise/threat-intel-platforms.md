@@ -1,6 +1,6 @@
 # Threat Intelligence Platforms
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 

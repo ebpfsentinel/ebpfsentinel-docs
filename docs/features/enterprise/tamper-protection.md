@@ -1,6 +1,6 @@
 # Tamper Protection
 
-> **Edition: Enterprise** | licence feature `tamper-protection`
+> **Edition: Enterprise and above** | licence feature `tamper-protection`
 
 ## Overview
 

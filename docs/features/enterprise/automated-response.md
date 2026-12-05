@@ -1,6 +1,6 @@
 # Automated Response Orchestration
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 
@@ -384,6 +384,8 @@ learnt its URL. Two headers carry it:
 | `X-EBPFSentinel-Timestamp` | Seconds since the Unix epoch at signing |
 | `X-EBPFSentinel-Signature` | `v1=` followed by the lowercase hexadecimal HMAC-SHA256 |
 
+The agent sends the names written as above. Header names are case-insensitive in HTTP, and many frameworks hand them over lowercased (`x-ebpfsentinel-timestamp`), so look them up without regard to case.
+
 To verify:
 
 1. read `X-EBPFSentinel-Timestamp` and refuse it when it is further from your
@@ -412,11 +414,12 @@ A vector to test a receiver against:
 import hashlib, hmac, time
 
 def verify(secret: bytes, headers, body: bytes, tolerance=300) -> bool:
-    ts = headers["X-EBPFSentinel-Timestamp"]
+    headers = {name.lower(): value for name, value in headers.items()}
+    ts = headers["x-ebpfsentinel-timestamp"]
     if abs(time.time() - int(ts)) > tolerance:
         return False
     expected = hmac.new(secret, ts.encode() + b"." + body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest("v1=" + expected, headers["X-EBPFSentinel-Signature"])
+    return hmac.compare_digest("v1=" + expected, headers["x-ebpfsentinel-signature"])
 ```
 
 A secret shorter than 32 bytes is refused when the endpoint is created: that is

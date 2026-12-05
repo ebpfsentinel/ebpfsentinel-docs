@@ -1,6 +1,6 @@
 # Cases
 
-> **Edition: Enterprise** - a screen of the [dashboard](dashboard.md), kept in its
+> **Edition: Enterprise and above** - a screen of the [dashboard](dashboard.md), kept in its
 > ClickHouse history store. Served for a tenant one of whose agents carries the
 > `network-forensics` licence feature: without it every case route answers `403`
 > with `{"reason": "not_licensed", "feature": "network-forensics"}` and the

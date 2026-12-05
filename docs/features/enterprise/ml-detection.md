@@ -1,6 +1,6 @@
 # ML Anomaly Detection
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 

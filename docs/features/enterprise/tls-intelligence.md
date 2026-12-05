@@ -1,6 +1,6 @@
 # TLS Intelligence & PQC Compliance
 
-> **Edition: Enterprise** | **License Feature: `tls-intelligence`**
+> **Edition: Enterprise and above** | **License Feature: `tls-intelligence`**
 
 ## Overview
 

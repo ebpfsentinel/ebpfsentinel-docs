@@ -1,6 +1,6 @@
 # Advanced Analytics
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 

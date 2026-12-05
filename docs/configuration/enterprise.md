@@ -307,6 +307,9 @@ enterprise:
     offline_threshold_secs: 180
     data_dir: /var/lib/ebpfsentinel/federation
     estate_response: shadow             # shadow (record orders) or enforce (send them)
+    insecure_plaintext: false           # an http:// address off loopback is refused unless
+                                        # true: only for a link inside a tunnel you terminate;
+                                        # the agent warns at every start while it is set
     # Mutual-TLS for inter-cluster auth (optional; default off = plain HTTP).
     # When enabled, federation routes move to a dedicated client-cert-required
     # listener and the presented client-cert fingerprint is pinned per cluster.

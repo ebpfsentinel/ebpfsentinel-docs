@@ -5,11 +5,11 @@
 ## Overview
 
 A subscription does not only unlock code: it delivers content. Detection rules,
-data patterns, client fingerprints, provider definitions, trained models and
-the offsets of stripped TLS builds all change faster than a release does, and an estate that upgrades once a quarter
+data patterns, client fingerprints, provider definitions, trained models,
+the offsets of stripped TLS builds and exploit mitigations all change faster than a release does, and an estate that upgrades once a quarter
 should still be detecting what appeared last week.
 
-The channel carries eight typed content sets in one versioned bundle, each set
+The channel carries nine typed content sets in one versioned bundle, each set
 carrying its own version, its own provenance and the oldest agent version that
 can read it. Every bundle is signed, and the agent verifies the signature before
 a single file is applied, because content that arrives over the wire and changes
@@ -25,12 +25,13 @@ the channel measures is what was fetched and when.
 |-----|-----------|-----------------|---------|
 | IDS rules | `ids-rules` | Signature patterns the intrusion detection engine matches, with severity and classification | `ids`: the IDS engine, the delivered rules added to every configuration reload and a moved set triggering one |
 | DLP patterns | `dlp-patterns` | Regular expressions and validators for structured secrets and personal data | `dlp`: Enterprise DLP, recompiled once under one write and handed to the capture path |
-| JA4 fingerprints | `ja4-fingerprints` | Known client and server TLS fingerprints, with the software each one belongs to | `tls-intelligence`: the TLS intelligence threat database, the delivered entries replaced in one write |
+| JA4 fingerprints | `ja4-fingerprints` | Known client TLS fingerprints (JA4), with the software each one belongs to; JA3 and JA3S are matched through IDS keywords rather than delivered here | `tls-intelligence`: the TLS intelligence threat database, the delivered entries replaced in one write |
 | AI providers | `ai-providers` | Hostnames, API shapes and model names of AI services, for the AI security module | `ai-security`: the AI security provider list, the delivered entries replaced in one write |
 | ML models | `ml-models` | The base anomaly model as an ONNX graph, with the model card that states what it was measured to detect. Explained in [ML Anomaly Detection](ml-detection.md#the-delivered-base-model) | `ml-detection`: adopted as the base model when its set moves |
 | TLS offsets | `tls-offsets` | The send and receive offsets of stripped TLS builds, keyed by build id, each one proven on the exact image it names. Explained in [Enterprise DLP](dlp.md#the-offset-catalogue) | `extended-tls-probes`: the offset catalogue, reread on every scan pass |
 | Host rule profiles | `host-rules` | The host rule library: rules grouped under the profile names an operator picks, `web-server`, `database` and `kubernetes-node`, each rule in shadow. Explained in [Host rules](../../configuration/host-rules.md#profiles) | `host-rules`: the named profiles, composed with the written rules when the set moves |
 | File watch profiles | `file-profiles` | Paths the file watch follows, grouped under `debian`, `rhel`, `alpine`, `talos` and `kubernetes-node`. Explained in [File watch](../../configuration/file-watch.md#profiles) | `file-watch`: the file watch and write refusal, composed with the declared paths when the set moves |
+| Exploit mitigations | `mitigations` | Host rules that refuse the one act a public exploit of a flaw on the known exploited list depends on, each offered only on the nodes where a scanner found the flaw. Explained in [Exploit Mitigations](exploit-mitigations.md) | `exploit-mitigations`: held in shadow on the nodes carrying the flaw until you put one in force |
 
 Every kind has exactly one reader, named in the last column as the status
 reports it. A set is written to disk first and read by its engine afterwards, and
@@ -41,11 +42,11 @@ kind, rather than reporting a version nothing matches on.
 
 ### What Is Published Today
 
-Nothing yet. The agent reads all eight kinds, verifies and applies a bundle, and
+Nothing yet. The agent reads all nine kinds, verifies and applies a bundle, and
 rolls a set back, but no signed bundle has been published, so an agent today runs
-on what ships in its image and on what you load yourself. Four kinds have a
+on what ships in its image and on what you load yourself. Five kinds have a
 source the first bundles will be cut from: `ids-rules`, `dlp-patterns`,
-`ai-providers` and `ml-models`. The other four have no publisher yet:
+`ai-providers`, `ml-models` and `mitigations`. The other four have no publisher yet:
 `ja4-fingerprints` has no source whose licence allows redistributing it,
 `tls-offsets` waits on each image being probed, and `host-rules` and
 `file-profiles` ship in the image rather than as content. The outputs further
@@ -132,7 +133,7 @@ documented:
 | `schema` | `ebpfsentinel.content/v1`. A build that does not know the schema refuses the bundle rather than guessing which fields it recognises. |
 | `bundle_version` | Monotonic counter for the bundle as a whole. An agent holding a higher one refuses a lower one. |
 | `published_at` | When the bundle was cut, RFC 3339 in UTC. Shown to an operator, never used as a freshness gate on its own. |
-| `sets[].kind` | One of the eight identifiers above. A kind this build does not know is ignored, so adding a ninth set does not break an older agent. A kind appearing twice refuses the bundle. |
+| `sets[].kind` | One of the nine identifiers above. A kind this build does not know is ignored, so adding a tenth set does not break an older agent. A kind appearing twice refuses the bundle. |
 | `sets[].version` | Monotonic counter for that set alone. Sets move at their own pace, which is the point of versioning them separately. |
 | `sets[].minimum_agent_version` | The oldest agent that can read this set, `major.minor.patch`. An older agent skips the set and keeps the version it has. |
 | `sets[].entries` | How many rules, patterns, fingerprints, providers or models the set holds. An operator's number, not a checksum. |
@@ -478,7 +479,7 @@ from somewhere nobody signed.
 | `POST` | `/api/v1/content/unpin` | `content unpin` | operator | Release a pinned set. Takes `{ "set": "ml-models" }`. `400` if the set is not pinned. |
 
 A refused bundle answers `400` and changes nothing on the machine. A verified one
-answers `200` and says what became of each set, because a bundle is eight
+answers `200` and says what became of each set, because a bundle is nine
 decisions rather than one: sets that were applied, and sets left alone because
 this build is too old to read them or because what is in force is already as new.
 

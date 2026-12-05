@@ -1,10 +1,10 @@
 # SIEM Integration
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 
-Native connectors for 10 enterprise SIEM and data lake platforms with durable buffering (redb-backed), Elastic Common Schema (ECS) mapping, fan-out to multiple destinations, circuit breaker protection, OTLP at-least-once delivery with retry/backoff, and retroactive IOC matching against the event buffer.
+Native connectors for 10 enterprise SIEM and data lake platforms with durable buffering (redb-backed), Elastic Common Schema (ECS) mapping, fan-out to multiple destinations, circuit breaker protection, OTLP at-least-once delivery with retry/backoff, and an on-demand IOC scan of the events still in the buffer, not yet exported.
 
 ## Supported Platforms
 
@@ -426,12 +426,17 @@ Both data lake connectors plug into the existing fan-out pipeline and can run al
 
 ## Retroactive IOC Matching
 
-When new threat intelligence IOCs are loaded, the retroactive IOC scanner checks the **entire SIEM event buffer** for historical matches. This catches connections to C2 infrastructure or malware IPs that occurred _before_ the IOC was known.
+The retroactive IOC scan matches a set of IOC addresses you submit against the events **still in the SIEM buffer**: those no connector has exported yet. It catches a connection to C2 infrastructure or a malware address made _before_ the IOC was known, as long as that event is still waiting for export.
+
+What it does not do:
+
+- It does not run on its own when a feed loads new indicators. It runs when `POST /api/v1/siem/retro-ioc-scan` (or `siem retro-scan`) is called, with the indicators in the request.
+- It does not reach the events already exported. An event leaves the buffer once a connector has acknowledged it, so on a healthy pipeline the buffer holds seconds of traffic, and hours only while a destination is down. The history is in your SIEM: search it there for an indicator older than what the buffer holds.
 
 ### How It Works
 
 1. Submit a set of IOC IPs via `POST /api/v1/siem/retro-ioc-scan`
-2. The engine calls `SiemBuffer::scan_all()` to read all buffered events without removing them
+2. The engine calls `SiemBuffer::scan_all()` to read the events still buffered without removing them
 3. `RetroIocEngine::scan_events()` matches each event's `src_addr` and `dst_addr` against the IOC set
 4. Returns a `RetroIocScanResult` with match count, scan duration, and detailed per-match alerts
 
@@ -487,7 +492,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://agent:8444/ap
 }
 ```
 
-The scan operates on the durable buffer's current contents - its depth depends on `buffer_size_bytes` and event throughput.
+The scan operates on the durable buffer's current contents: the events not yet exported, bounded by `buffer_size_bytes`. `events_scanned` says how many that was.
 
 ## Metrics
 
@@ -600,7 +605,7 @@ Automated response, forensics and analytics do not depend on this block. Every a
 | Method | Path | Command | Role | License feature | Description |
 |--------|------|---------|------|-----------------|-------------|
 | `GET` | `/api/v1/siem/status` | `siem status` | viewer | siem-integration | Export pipeline status (connectors started, connectors that failed to start with the reason, buffer size, pending events, exported/dropped/error counts). |
-| `POST` | `/api/v1/siem/retro-ioc-scan` | `siem retro-scan` | operator | siem-integration | Retroactive IOC matching against buffered events. |
+| `POST` | `/api/v1/siem/retro-ioc-scan` | `siem retro-scan` | operator | siem-integration | Match the IOCs in the request against the events still buffered, not yet exported. |
 
 ## Feature Gating
 

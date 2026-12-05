@@ -1,6 +1,6 @@
 # AI/LLM Security
 
-> **Edition: Enterprise** | **License Feature: `ai-llm-security`**
+> **Edition: Enterprise and above** | **License Feature: `ai-llm-security`**
 
 ## Overview
 

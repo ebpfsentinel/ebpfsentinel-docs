@@ -1,6 +1,6 @@
 # Network Forensics
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 

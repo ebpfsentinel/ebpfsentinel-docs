@@ -1,6 +1,6 @@
 # The Base Anomaly Model
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 

@@ -1,6 +1,6 @@
 # Dashboard UI
 
-> **Edition: Enterprise**
+> **Edition: Professional and above** - every paid tier, no licence feature of its own
 
 ## Overview
 
@@ -17,7 +17,8 @@ configuration file and its own release:
 | Helm chart | `oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel-dashboard`, published and signed with the image |
 
 It runs on your own infrastructure, never ours: there is no hosted console. It
-reads Enterprise agents only, admitting none without a signed licence token,
+reads licensed agents only (`ebpfsentinel-enterprise-agent`), admitting none
+without a signed licence token,
 and sends us nothing. The only data that ever leaves your network is the
 anonymised counters your agents send to the customer portal when you opt in,
 and the portal shows you what they were.
@@ -38,13 +39,16 @@ The console has a screen for the agent's own surface and one for each enterprise
 feature that has something to show. [Dashboard screens](../../dashboard/index.md) lists every screen of
 the sidebar, its path, what it needs and what it does; by area:
 
-| Area | Screens |
+| Sidebar group | Screens |
 |------|---------|
-| Overview and triage | Overview, alerts list and alert detail, [cases, response times and suppressions](cases.md), search, [hunting](hunting.md), MITRE view, topology, [service map](../l7-firewall.md#across-the-fleet), flow analytics, custom dashboards |
-| Fleet | Fleet overview, containers and [file drift](fleet-management.md#file-drift-across-the-fleet) |
-| Rules | Firewall, IDS, IPS, DLP, L7 firewall, staged rules, rate limits, NAT, connection tracking, zones, aliases, interface groups, VLANs, routing, load balancer, QoS, DDoS, GeoIP, DNS intelligence, threat intelligence |
-| Enterprise features | Analytics, SIEM export, compliance, forensics and [investigation of one workload](network-forensics.md#from-the-console), automated response and its SOAR endpoints, ML detection, TLS intelligence, JA4, post-quantum TLS, L7 inspection, L7 policies, L7 enrichment, packet capture, alerting |
-| Administration | Profile, auditor tokens, audit and licence |
+| Home | Overview, executive summary, posture, dashboards, inbox |
+| Investigate and respond | Alerts, provider queue, [cases, response times and suppressions](cases.md), [hunting](hunting.md), IOC search, [workload investigation](network-forensics.md#from-the-console), network forensics, packet capture, packet trace, automated response, SOAR, alerting |
+| Detections | IDS / IPS (rules, IPS tuning, staged rules, process detections), Sigma rules, ransomware (mass encryption), host rules and write refusal, anomalies and ML engines, beaconing, ATT&CK observed and gaps, threat intelligence (feeds, indicators), GeoIP, DNS, TLS intelligence, JA4 fingerprints, DLP rules and coverage, AI and LLM security, agent traffic |
+| Network policy | Firewall rules, aliases, interface groups, zones, VLAN / QinQ, Applications (application firewall, protocol policies, application attacks, alert enrichment), post-quantum TLS, segments, policy learning, network policy replay, workload identity, rate limiting, DDoS protection, QoS shaping, NAT, policy routing, load balancer |
+| Hosts and workloads | Exposure, listeners, hidden findings, processes and packages, vulnerabilities (this estate, across tenants, mitigations), package reachability, integrity ([file drift](fleet-management.md#file-drift-across-the-fleet)), containers and pod coverage |
+| Network | Topology, [service map](../l7-firewall.md#across-the-fleet), flow analytics, TCP latency, conntrack, eBPF programs, kernel features, kernel drop reasons, observers |
+| Fleet and governance | Hosts, rollouts, agent versions, policy templates, TPM attestation, clusters, estate graph, tenants, compliance (standing, reports, issued summaries, controls, attestation), change control, audit trail (console actions, agent audit trail, sealed record), analytics, SIEM export, high availability, air-gapped feeds, detection content, tamper protection, licence |
+| Access, agent settings and account | Sessions, auditor tokens, configuration, agent management, usage telemetry, agent authentication, portal reporting, agent roles, profile |
 
 Configuration screens lock themselves on an agent reporting
 `management.operator_managed: true`, so an agent driven by the
@@ -113,7 +117,7 @@ Grafana dashboards from the Prometheus metrics.
 
 ## REST API
 
-The dashboard mounts no endpoint on the agent. There is no `dashboard` license
+The dashboard mounts no endpoint on the agent. There is no `dashboard` licence
 feature and no route belongs to it: the console is a separate service that reads
 the endpoints listed in
 [Enterprise REST API](../../api-reference/rest-api-enterprise.md) and serves its

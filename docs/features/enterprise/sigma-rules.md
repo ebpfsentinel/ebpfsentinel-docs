@@ -1,6 +1,6 @@
 # Sigma Rules
 
-> **Edition: Enterprise** · licence feature `sigma-rules`
+> **Edition: Enterprise and above** · licence feature `sigma-rules`
 
 ## Overview
 

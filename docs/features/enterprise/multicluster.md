@@ -1,6 +1,6 @@
 # Multi-Cluster Federation
 
-> **Edition: Enterprise**
+> **Edition: Enterprise and above**
 
 ## Overview
 
@@ -426,6 +426,7 @@ enterprise:
 | `is_management` | bool | `false` | Whether this node is the management cluster |
 | `management_endpoint` | string | - | Management cluster URL. Required on an enabled member (`is_management: false`), which otherwise has nowhere to send its heartbeat. Must start with `http://` or `https://` |
 | `advertise_endpoint` | string | - | Base URL the management cluster reaches this member at (member only). Must start with `http://` or `https://`, name a host, carry no credentials; a loopback, `localhost` or unspecified host is refused. Absent, the bind address and the federation port are advertised when that address is routable, and nothing is registered otherwise |
+| `insecure_plaintext` | bool | `false` | Dial and advertise an `http://` address that is not loopback. Refused otherwise, since every federation call carries an API key, a policy, an estate stop or an alert. Only for a link already carried inside a tunnel you terminate; the agent warns at every start while it is set |
 | `management_api_key_file` | string | - | File holding an API key the management cluster accepts, sent as `X-API-Key` on registration, heartbeats and forwarded alerts. Needed when the management cluster authenticates its API and the member presents no client certificate. Must not be empty when set; a file that cannot be read, or holds nothing, stops the agent at startup |
 | `member_api_key_file` | string | - | Management cluster only. File holding an API key every member accepts, sent as `X-API-Key` on health probes, policy pushes and estate stops. Needed when members authenticate their API and are not reached over `mtls`; without it every push and stop is refused with 401 and every probe fails, so a member is reported unreachable while its own heartbeats arrive. Must not be empty when set, refused on a member; a file that cannot be read, or holds nothing, stops the agent at startup |
 | `ca_cert` | string | - | CA certificate for mTLS between clusters. Must not be empty when set |

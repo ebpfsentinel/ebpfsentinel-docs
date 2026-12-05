@@ -8,7 +8,7 @@ eBPFsentinel Enterprise extends the open-source agent with advanced security cap
 
 The OSS agent is fully functional for production use - all security domains, APIs, CLI, authentication, TLS, and observability are included in the open-source release. Enterprise adds deeper detection, enforcement, and operational capabilities.
 
-Enterprise features are implemented in a **separate repository** (`ebpfsentinel-enterprise/`) that depends on the OSS core agent crates. Features are activated at runtime by a **license key system**: fleet keys installed unchanged on every node, with machine binding for air-gapped activation, and anti-tamper protections.
+Enterprise features are implemented in a **separate repository** (`ebpfsentinel-enterprise/`) that depends on the OSS core agent crates. Features are activated at runtime by a **licence key system**: fleet keys installed unchanged on every node, with machine binding for air-gapped activation, and anti-tamper protections.
 
 ## Enterprise Features
 
@@ -34,16 +34,16 @@ Enterprise features are implemented in a **separate repository** (`ebpfsentinel-
 | [Sigma Rules](sigma-rules.md) | Enterprise | Sigma rules over network connections compiled into the agent's own rules, every rule outside the declared subset refused by the field that stopped it, the supported list generated from the compiler, and `sigma check` to read the refusals before deploying |
 | [Network Forensics](network-forensics.md) | Enterprise | Event ring buffer, event-triggered context freezes, flow timeline reconstruction |
 | [Automated Response](automated-response.md) | Enterprise | Policy engine, SOAR webhook integration, cooldown tracking, audit trail |
-| [Extended TLS Library Hooking](dlp.md#extended-tls-library-coverage) | Enterprise | Discovery + symbol resolution + `TlsProbeManager` for Go `crypto/tls`, Java JSSE, statically linked OpenSSL and BoringSSL, kTLS, GnuTLS, wolfSSL, mbedTLS, s2n-tls and NSS; `/proc` scanner, background scan loop, 6 Prometheus metrics, and `/api/v1/enterprise/tls-probes/*` admin API. A static build is recognised from its own content rather than from the process name, so a proxy called anything at all is detected and a build that is neither project is labelled unknown rather than mislabelled. Go `crypto/tls`, GnuTLS, wolfSSL, mbedTLS, s2n-tls and static OpenSSL or BoringSSL are probed at the resolved offsets, kTLS through kprobes on the kernel's own software send and receive path; Java JSSE and NSS are discovery only. [Coverage](dlp.md#what-this-host-actually-reads) is published per workload - read and by which means, or not read with the reason and the build id to send |
+| [Extended TLS Library Hooking](dlp.md#extended-tls-library-coverage) | Enterprise | Probed: Go `crypto/tls`, statically linked OpenSSL and BoringSSL, kTLS, GnuTLS, wolfSSL, mbedTLS and s2n-tls, through discovery, symbol resolution and `TlsProbeManager`. Discovered, not probed: Java JSSE and NSS. A `/proc` scanner, background scan loop, 6 Prometheus metrics, and `/api/v1/enterprise/tls-probes/*` admin API. A static build is recognised from its own content rather than from the process name, so a proxy called anything at all is detected and a build that is neither project is labelled unknown rather than mislabelled. The user-space libraries are probed at the resolved offsets, kTLS through kprobes on the kernel's own software send and receive path. [Coverage](dlp.md#what-this-host-actually-reads) is published per workload - read and by which means, or not read with the reason and the build id to send |
 | [Extended L7 Protocol Parsers](../l7-firewall.md#supported-protocols---enterprise-extension-port) | Enterprise | MQTT, AMQP 0-9-1, NATS, Cassandra CQL detection via the `L7ExtendedParser` port, and rules on their parsed fields (MQTT packet type, client id and topic; AMQP version; NATS verb and subject; CQL opcode and keyspace) under the licence feature `extended-l7-protocols` |
 | [Application Attack Detection](l7-deep-inspection.md) | Professional | 40+ SQLi / XSS / path traversal / command injection / data exfil signatures matched after decoding, on submitted payloads and on received HTTPS plaintext; the attacker blocked in the kernel for a bounded time once the first request has been seen, and the blocks exported as an IP list and STIX |
 | [Per-Protocol Security Policies](l7-per-protocol-policies.md) | Professional | Redis / MongoDB / Kafka / SQL / LDAP / SSH policy engines with dangerous-command blocking, namespace/ACL enforcement, weak-crypto rejection. HTTP admin API and L7 dispatcher wiring |
 | [L7 Alert Enrichment](l7-alert-enrichment.md) | Professional | `L7Enricher` mapping Vectorscan + policy signals to OWASP Top 10, MITRE ATT&CK (T1190/T1059/T1048/T1069/T1078/T1040/T1555) and PCI-DSS 6.5. SIEM export + compliance-report wiring |
-| [Dashboard UI](dashboard.md) | Enterprise | Angular console over a fleet: OIDC login, tenant scope enforced server-side, a screen per feature |
+| [Dashboard UI](dashboard.md) | Professional | Angular console over a fleet: OIDC login, tenant scope enforced server-side, a screen per feature |
 | [Cases](cases.md) | Enterprise | Alerts grouped into cases with an owner, a status and one timeline, time to acknowledge and time to resolve, false-positive suppressions that expire, and an incident evidence pack |
 | [Kubernetes Operator](kubernetes-operator.md) | Professional | One agent resource and 36 policy resources reconciled into an agent DaemonSet |
 | [Bare-Metal Load Balancer](bare-metal-load-balancer.md) | Professional | Services of type LoadBalancer given an address from your pools, served by XDP, announced over ARP or BGP |
-| [Content Channel](content-channel.md) | Professional | Signed, versioned content sets (rules, data patterns, fingerprints, provider definitions, models, TLS build offsets) delivered between releases, verified before a file is applied, rolled back or pinned per set |
+| [Content Channel](content-channel.md) | Professional | Signed, versioned content sets (rules, data patterns, client fingerprints, provider definitions, models, TLS build offsets, host rule and file watch profiles, exploit mitigations) delivered between releases, verified before a file is applied, rolled back or pinned per set |
 | [Base Anomaly Model](base-model.md) | Enterprise | The model that scores while ML detection learns its own baseline: built by us, delivered through the content channel, measured again on each machine before it runs |
 | [Reachable Vulnerabilities](reachable-vulnerabilities.md) | Professional | Trivy or Grype run from the console against databases it keeps, or your own scanner's report, each finding joined with the packages this host runs, maps, listens with and lets the outside reach; flaws exploited in the wild first |
 | [Exploit Mitigations](exploit-mitigations.md) | Professional | A host rule per flaw exploited in the wild, offered only where the scanner found that flaw on the host, arriving in shadow and put in force by you; refused in the kernel where `bpf` is in `lsm=`, elsewhere the process is stopped after the act; the finding stays open until the package is updated |
@@ -55,13 +55,13 @@ Enterprise features are implemented in a **separate repository** (`ebpfsentinel-
 ## API Surface
 
 The enterprise agent serves its whole HTTP surface on the enterprise API port
-(default `8444`), documented endpoint by endpoint with the role and the license
+(default `8444`), documented endpoint by endpoint with the role and the licence
 feature each one requires in
 [Enterprise REST API](../../api-reference/rest-api-enterprise.md). A feature the
-license does not carry is never mounted, so a call to one of its paths answers
+licence does not carry is never mounted, so a call to one of its paths answers
 `404 Not Found` rather than `403 Forbidden`.
 
-Twelve of this edition's own routes are mounted whatever the license carries:
+Twelve of this edition's own routes are mounted whatever the licence carries:
 
 | Method | Path | Command | Role | License feature | Description |
 |--------|------|---------|------|-----------------|-------------|
@@ -78,8 +78,8 @@ Twelve of this edition's own routes are mounted whatever the license carries:
 | `GET` | `/healthz` | `health` | none | none | Liveness. Answers 200 while the process is running. |
 | `GET` | `/readyz` | `health` | none | none | Readiness. 200 once this node is doing what its role asks of it, 503 otherwise. |
 
-The two probes carry no authentication and no license check on purpose: an
-orchestrator has no credential, and a license that cannot be read is exactly
+The two probes carry no authentication and no licence check on purpose: an
+orchestrator has no credential, and a licence that cannot be read is exactly
 when an operator needs the pod to keep answering why. They are served on the
 enterprise API port like everything else, because this binary opens one HTTP
 listener and never starts the open-source agent's.
@@ -94,7 +94,7 @@ seconds for the counters and every thirty for what the kernel granted the
 datapath, because an eBPF per-CPU array notifies nobody when the kernel writes
 to it.
 
-The four alert routes are free of the license and not free of the
+The four alert routes are free of the licence and not free of the
 configuration: they are mounted only where the OSS datapath was activated and
 its alert store opened, so an enterprise agent running no OSS datapath answers
 `404 Not Found` there too. Where the datapath runs and `alerts.redb` alone could
@@ -121,7 +121,7 @@ probes are the one open-source surface it does not serve: it answers
 started by hand and written under `/var/lib/ebpfsentinel/captures`; the
 captures this edition records on its own, around a trigger and kept under
 custody, are [network forensics](network-forensics.md). They are mounted
-whatever the license carries, once the open-source datapath services are built
+whatever the licence carries, once the open-source datapath services are built
 from the configuration, and `POST /api/v1/config/reload` runs the same reload
 as a changed configuration file, datapath included. Each is described in
 [REST API](../../api-reference/rest-api.md) and listed with its grant in
