@@ -38,6 +38,21 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | Feature | Edition | Enforcement Point | Description |
 |---------|---------|-------------------|-------------|
 | [Firewall](firewall.md) | OSS | XDP | L3/L4 stateful filtering, LPM trie CIDR, TCP flags, ICMP type/code, MAC, DSCP, aliases, conntrack, NAT, zones, scheduling, scrub, policy routing |
+| [Workload Firewall](workload-firewall.md) | OSS | cgroup socket hooks; BPF LSM for the executables list | Rules naming an executable (path or digest), a systemd unit, a cgroup or a container, decided at `connect()`, `sendmsg()` and `bind()`; only listed executables open internet sockets where `bpf` is in `lsm=` at boot (`ebpfsentinel-agent ebpf host-check` answers per host) |
+| [Kubernetes NetworkPolicy](network-policy.md) | OSS | cgroup socket hooks | Standard `NetworkPolicy` enforced on the node's pods where the CNI leaves it unenforced, no CRD |
+| [Cluster Address Resolution](cluster-ip.md) | OSS | cgroup socket hooks | An opted-in pod's connection to a Service address sent straight to a ready backend at `connect()` |
+| [Host Rules](host-rules.md) | OSS | BPF LSM, sys_enter fallback | Rules written as intentions, refused in the kernel before the act where `bpf` is in `lsm=`, else the process stopped after it |
+| [Process Table](process-table.md) | OSS | Raw tracepoint | Every fork, exec and exit with its container, digest and chain of ancestors, so a pid becomes a name |
+| [Container Awareness](container-awareness.md) | OSS | Userspace + cgroup | Every event named with its container and pod: Docker, Podman, containerd, CRI-O, LXC, Kubernetes |
+| [Self-Protection](foreign-programs.md#the-agents-own-objects) | OSS | BPF LSM | No other task detaches the agent's links or writes its maps, where `bpf` is in `lsm=` at boot |
+| [Foreign Programs](foreign-programs.md) | OSS | Userspace | eBPF programs of other tools on the network path, and one put ahead of the agent's |
+| [Packet Sockets](raw-sockets.md) | OSS | Userspace | Processes reading a copy of the node's frames through `AF_PACKET`, before the firewall |
+| [Listening Sockets](listening-sockets.md) | OSS | Userspace | What listens on the node, bound by which process, user and container |
+| [Hidden Ports](hidden-ports.md) | OSS | Userspace | A bound port that `/proc/net` leaves out |
+| [Hidden Processes](hidden-processes.md) | OSS | Userspace | A running task that `/proc` leaves out |
+| [Installed Packages](installed-packages.md) | OSS | Userspace | dpkg, rpm and Alpine databases on the host and in every container, exported per root as CycloneDX or SPDX |
+| [Network Cryptography](network-cryptography.md) | OSS | Userspace | Which flows negotiate a post-quantum hybrid, a classical curve or less than TLS 1.2, without decrypting |
+| [Segments](segments.md) | OSS | Userspace | Workloads grouped by what they reached during learning windows across a fleet |
 | [Learning Mode](learning-mode.md) | OSS | Userspace | A declared window reads what each workload dialled, rendered back as workload firewall rules in observe mode, with prefix collapsing stated in the output |
 | [Process Detections](process-detections.md) | OSS | Userspace | A reverse shell, a binary with no file on disk and a server's unexpected descendant, each read off the process tree where it holds a connection |
 | [Mass Encryption](mass-encryption.md) | OSS | File watch + Userspace | One run encrypting many files recognised by signals that agree, and with the stop on the whole run killed and its files counted; detected and stopped, not prevented and not undone, the files written before the verdict are lost |
@@ -85,11 +100,16 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | gRPC Streaming | OSS | Real-time alert subscriptions via tonic |
 | Prometheus Metrics | OSS | Per-domain counters, histograms, gauges |
 | [Post-Quantum TLS](pq-tls.md) | OSS | X25519MLKEM768 hybrid key exchange (inbound + outbound) |
-| Hot Reload | OSS | SIGHUP, file watcher, or REST API trigger |
+| [Hot Reload](../operations/hot-reload.md) | OSS | SIGHUP, file watcher, or REST API trigger |
+| [Configuration Check](config-check.md) | OSS | A section checked the way a write would, writing nothing, each refusal with its key, line and column; the JSON Schema of every section |
+| [Packet Trace](packet-trace.md) | OSS | One crafted packet run through the loaded programs, each saying what it decided and which rule decided it |
+| [Requests per Service](red-metrics.md) | OSS | Request rate, errors and duration per service for HTTP, Redis, PostgreSQL, MySQL and DNS |
+| [Service Map](service-map.md) | OSS | Who called whom on the node, one edge per client, server, port and protocol |
+| [Flow Export](../configuration/flow-export.md) | OSS | The connection table as IPFIX, OTLP logs, syslog, CEF or JSON lines |
 | [OTLP Export](operational-essentials.md#otlp-export) | OSS | Fire-and-forget OTLP Logs via gRPC or HTTP |
-| [Manual Response Actions](operational-essentials.md#manual-response-actions) | OSS | Time-bounded block/throttle with TTL auto-expiry |
+| [Manual Response Actions](response.md) | OSS | Time-bounded block/throttle with TTL auto-expiry |
 | [Auto-Response](operational-essentials.md#auto-response) | OSS | Severity-based auto block/throttle on alerts (max 3 policies, multi-component filter) |
-| [Manual Packet Capture](operational-essentials.md#manual-packet-capture) | OSS | libpcap-based pcap capture with BPF filter |
+| [Manual Packet Capture](capture.md) | OSS | libpcap-based pcap capture with BPF filter |
 | [Auto-Capture](operational-essentials.md#auto-capture) | OSS | Event-triggered PCAP on high-severity alerts (1 capture, max 60s, auto BPF filter) |
 <!-- feature-count: cli-subcommands -->
 | CLI (48 subcommands) | OSS | `watch` (live alerts), `score` (risk score), `investigate` (an address, or a process with its lineage), `top` (top talkers), `flows`, `alerts stats` |

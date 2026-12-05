@@ -82,6 +82,7 @@ const sidebars: SidebarsConfig = {
           label: 'Host',
           items: [
             'features/host-rules',
+            'features/process-table',
             'features/file-integrity',
             'features/hidden-ports',
             'features/hidden-processes',
@@ -93,6 +94,7 @@ const sidebars: SidebarsConfig = {
             'features/tpm-evidence',
           ],
         },
+        'features/workload-firewall',
         'features/packet-trace',
         'features/red-metrics',
         'features/service-map',
@@ -108,6 +110,7 @@ const sidebars: SidebarsConfig = {
         'features/ja4-fingerprinting',
         'features/pq-tls',
         'features/network-cryptography',
+        'features/config-check',
         'features/capture',
         'features/response',
         'features/operational-essentials',

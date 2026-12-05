@@ -294,3 +294,12 @@ suites = ["oss/83-a-write-is-refused", "oss/84-a-write-is-refused-without-the-bp
 
 [pages."features/zones"]
 suites = ["oss/31-ebpf-zone-scenarios"]
+
+[pages."features/config-check"]
+suites = ["oss/16-rest-api-extended", "oss/148-cli-every-leaf#config check answers valid and writes nothing"]
+
+[pages."features/process-table"]
+suites = ["oss/151-command-line-at-exec", "oss/154-executable-digest-at-exec", "oss/70-workload-lineage"]
+
+[pages."features/workload-firewall"]
+suites = ["oss/92-workload-matchers", "oss/91-network-executables", "oss/70-workload-lineage", "oss/100-ordinary-work-under-enforcement", "oss/107-identity-across-hosts", "oss/99-workload-hooks-refused"]
