@@ -24,6 +24,10 @@ named. Adding one is a change to the agent, never a configuration key.
 | `process.sends_tls` | process | `exe`, `uid`, `remote_address`, `remote_port`, `server_name`, `ja4` |
 | `process.chroots` | process | `exe`, `uid`, `path`, `root_name` |
 | `crypto_socket.binds` | process | `exe`, `uid`, `algorithm_type`, `algorithm` |
+| `process.gains_root` | process | `exe`, `uid`, `via` |
+| `kernel_module.loads` | process | `exe`, `uid`, `module_file`, `module_name`, `loaded_from` |
+| `process.traces` | process | `exe`, `uid`, `target_exe`, `target_pid` |
+| `process.mounts` | process | `exe`, `uid`, `kind`, `fs_type`, `source` |
 | `file.changes` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
 | `file.appears` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
 | `file.disappears` | file | `path`, `extension`, `exe`, `uid`, `host_path`, `device`, `inode` |
@@ -54,7 +58,7 @@ version:
 | `socket_attribution` - the cgroup socket hooks | `process.connects`, `process.listens`, and with the two below `process.resolves` and `process.sends_tls` |
 | `dns_capture` - the `tc-dns` program | `process.resolves` |
 | `tls_capture` - the `tc-ids` program, which reads the client hello | `process.sends_tls` |
-| `host_refusal` - the `lsm-host-refuse` program, or the `sys_enter` tracepoint where the BPF LSM is off | `process.chroots`, `crypto_socket.binds`, and the refusal of `process.starts`, `process.connects` and `process.listens` |
+| `host_refusal` - the `lsm-host-refuse` program, or the `sys_enter` tracepoint where the BPF LSM is off | `process.chroots`, `crypto_socket.binds`, and the refusal of `process.starts`, `process.connects` and `process.listens`; through the BPF LSM only, `process.gains_root`, `kernel_module.loads`, `process.traces` and `process.mounts` |
 | `network_program_inventory` | `bpf.foreign_program` |
 | `raw_socket_inventory` | `packet_socket.appears` |
 | `file_watch` - the [file watch](../configuration/file-watch.md), present while at least one filesystem is watched | the six file intentions |
@@ -78,7 +82,9 @@ A source being present is half of it: something in the agent must also hand
 the source's events to the rules. In this build that is the process table,
 for `process.starts` and `process.ends`, the file watch, for the six file
 intentions, the two hidden sweeps, for `port.hidden` and `process.hidden`,
-and the refusal program, for `process.chroots` and `crypto_socket.binds`;
+and the refusal program, for `process.chroots`, `crypto_socket.binds`,
+`process.gains_root`, `kernel_module.loads`, `process.traces` and
+`process.mounts`;
 `refuse` on `process.starts`, `process.connects` and `process.listens` is
 decided in the kernel (see [Refused in the kernel](#refused-in-the-kernel)),
 and every other intention is reported `not_applicable` with the
@@ -152,8 +158,12 @@ host_rules:
 
 `refuse` in `then` has the kernel refuse the act itself with `EPERM`, before
 it happens: an exec (`process.starts`), a connect (`process.connects`), a bind
-(`process.listens`), a chroot (`process.chroots`) or the bind of an `AF_ALG`
-crypto socket (`crypto_socket.binds`). A refusal always raises the alert, so
+(`process.listens`), a chroot (`process.chroots`), the bind of an `AF_ALG`
+crypto socket (`crypto_socket.binds`), a process becoming root through
+`setuid` and its kin or a set-user-id file (`process.gains_root`), a module
+load (`kernel_module.loads`), an attach to another process's memory through
+`ptrace` or `/proc/<pid>/mem` (`process.traces`), or a mount, bind, move or
+remount (`process.mounts`). A refusal always raises the alert, so
 `[refuse]` loads as `[alert, refuse]`. It is refused at load beside
 `kill_process`, since no process is left doing the act for it to stop, beside
 `followed_by`, since the kernel decides on one event and holds no sequence,
@@ -179,9 +189,33 @@ directory already resolved and carries `root_name`, its last component,
 never `path`. A rule meant to hold with and without the BPF LSM tests both
 fields.
 
+`process.gains_root`, `kernel_module.loads`, `process.traces` and
+`process.mounts` have no fallback: the hooks that see them
+(`task_fix_setuid`, `bprm_creds_from_file`, `kernel_read_file`,
+`kernel_load_data`, `ptrace_access_check`, `sb_mount`, `move_mount`) are BPF
+LSM hooks and nothing else. Where the BPF LSM is off, or where the running
+kernel declares one of those hooks with another signature than the agent was
+built against, the four are reported `not_applicable` with the reason, the
+other five still refusing; `ebpfsentinel-agent ebpf host-check` names the
+capability `host_refuse_host_hooks`. What the kernel tests for each:
+`process.gains_root` `exe` and `uid` (the user before), `kernel_module.loads`
+also `module_file`, `process.traces` also `target_exe`, `process.mounts` also
+`fs_type`, which a new mount and an attached one carry and a bind or a move
+does not (it carries `source`). A load from memory (`init_module`) names no
+file, so a rule refusing every load names no `module_file`. An executable a
+rule lets through with `exe_not_in` is decided in the kernel too:
+its own key ends the lookup before any broader one refuses it.
+
 ```yaml
 host_rules:
   rules:
+    - id: no-module-but-the-package-manager
+      severity: high
+      when:
+        kernel_module.loads:
+          exe_not_in: [/usr/bin/modprobe, /usr/sbin/modprobe]
+      then: [refuse]
+      mode: enforce
     - id: no-authencesn
       severity: high
       when:

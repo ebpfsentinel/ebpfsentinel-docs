@@ -381,7 +381,9 @@ stops that process.
   configuration never reads as a containment that does not happen.
 - `refuse` beside `kill_process`, beside `followed_by`, and on an intention
   other than `process.starts`, `process.connects`, `process.listens`,
-  `process.chroots` and `crypto_socket.binds`: the kernel decides on one event,
+  `process.chroots`, `crypto_socket.binds`, `process.gains_root`,
+  `kernel_module.loads`, `process.traces` and `process.mounts`: the kernel
+  decides on one event,
   at the hook the intention maps to.
 - Any rule while `process_table.enabled` is `false`: the rules are evaluated on
   the process table's events.
@@ -415,8 +417,10 @@ generated from the same rows the refusals are built from.
 [process table](process-table.md): an exec is evaluated once the table holds
 the new program, an exit before the entry is purged. The six file intentions
 come from the [file watch](file-watch.md#host-rules), `port.hidden` and
-`process.hidden` from the hidden sweeps, and `process.chroots` and
-`crypto_socket.binds` from the refusal program, which also decides `refuse`
+`process.hidden` from the hidden sweeps, and `process.chroots`,
+`crypto_socket.binds` and, through the BPF LSM only, `process.gains_root`,
+`kernel_module.loads`, `process.traces` and `process.mounts` from the refusal
+program, which also decides `refuse`
 on `process.starts`, `process.connects` and `process.listens` in the kernel.
 A rule naming any other intention loads and is reported `not_applicable` by
 `GET /api/v1/host-rules`, with the sentence saying no source delivers it.
