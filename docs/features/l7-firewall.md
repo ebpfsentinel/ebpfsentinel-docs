@@ -8,7 +8,7 @@ The L7 firewall provides application-layer filtering with protocol-aware rules. 
 
 ## How It Works
 
-A rule is judged in one of two places, and `ebpfsentinel-agent l7 rules`
+A rule is judged in one of two places, and `ebpfsentinel-agent l7 list`
 says which for each rule in its `enforced_at` column (`GET /api/v1/firewall/l7-rules`
 carries the same field):
 
