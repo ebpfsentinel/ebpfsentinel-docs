@@ -215,7 +215,7 @@ suites = ["oss/41-ja4-fingerprint-diversity"]
 suites = ["oss/90-network-readings"]
 
 [pages."features/l7-firewall"]
-suites = ["oss/29-ebpf-l7-scenarios", "oss/56-l7-smtp-ftp-smb-edge", "oss/38-mhddos-l7-attacks", "enterprise/46-enterprise-extended-l7-protocols"]
+suites = ["oss/29-ebpf-l7-scenarios", "oss/172-l7-refused-before-the-server", "oss/56-l7-smtp-ftp-smb-edge", "oss/38-mhddos-l7-attacks", "enterprise/46-enterprise-extended-l7-protocols"]
 
 [pages."features/learning-mode"]
 suites = ["oss/87-restart-state-and-posture", "oss/138-docker-bridge-dns-and-segmentation"]

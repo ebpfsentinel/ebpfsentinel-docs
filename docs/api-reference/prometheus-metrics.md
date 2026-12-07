@@ -289,6 +289,9 @@ a request and a failure for each protocol, and how a service is named, is in
 | `ebpfsentinel_l7_port_promise_total` | Counter | `port`, `verdict` | Connections on a port that promises a protocol, judged `match`, `mismatch` or `unclassified` |
 | `ebpfsentinel_l7_port_promise_uncounted_total` | Counter | - | Connections left unjudged because the table of judged connections was full |
 | `ebpfsentinel_l7_flow_refusals_total` | Counter | `outcome` | L7 `deny` and `reject` verdicts: `refused` when the connection was written into the classifier's table of refused connections, `not_enforced` when it could not be (no classifier loaded, a UDP flow, the table write failed); the audit entry then reads `Alert` instead of `Drop` |
+| `ebpfsentinel_l7_edge_verdicts_total` | Counter | `verdict` | What `tc-ids` decided on the first segment of a connection, before the server: `refused`, `allowed`, `logged`, `unmatched` (no compiled rule matched) or `unread` |
+| `ebpfsentinel_l7_edge_unread_total` | Counter | `reason` | First segments `tc-ids` could not judge and let through to the agent: `segmented`, `too_long`, `non_ascii`, `not_http1_tls` |
+| `ebpfsentinel_l7_edge_rst_rate_limited_total` | Counter | - | Requests refused before the server whose reset pair the per-source budget, shared with the firewall's `reject`, withheld |
 | `ebpfsentinel_l7_http2_unread_total` | Counter | `reason` | Cleartext HTTP/2 connections whose header blocks stopped being decoded: `lost_bytes` (bytes of a frame header or header block were not captured), `hpack`, `too_large` (a header block over 16 KiB), `bad_frame`, `evicted` (more than 1024 connections read at once). Later requests on such a connection are not judged by L7 rules |
 
 `port` takes only the twenty ports with a promise, so the label stays bounded.

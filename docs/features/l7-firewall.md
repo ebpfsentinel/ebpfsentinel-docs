@@ -1,6 +1,6 @@
 # L7 Firewall
 
-> **Edition: OSS (13 built-in protocols) + Enterprise (4 extended protocols with rules, 3 more named, licence feature `extended-l7-protocols`)** | **Enforcement: userspace verdict, connection dropped in the datapath (`tc-ids`)**
+> **Edition: OSS (13 built-in protocols) + Enterprise (4 extended protocols with rules, 3 more named, licence feature `extended-l7-protocols`)** | **Enforcement: first segment refused before the server in the datapath (`tc-ids`) where the rule compiles, otherwise userspace verdict and connection dropped after the request**
 
 ## Overview
 
@@ -8,22 +8,91 @@ The L7 firewall provides application-layer filtering with protocol-aware rules. 
 
 ## How It Works
 
-The `tc-ids` classifier copies the payload of every TCP segment on a port
-listed in `l7.ports` to the agent, which decides in userspace:
+A rule is judged in one of two places, and `ebpfsentinel-agent l7 rules`
+says which for each rule in its `enforced_at` column (`GET /api/v1/firewall/l7-rules`
+carries the same field):
 
-1. **Protocol detection** - identify the application protocol from the payload
-2. **Field extraction** - parse protocol-specific fields (HTTP path, TLS SNI, gRPC service and method, etc.)
-3. **Rule evaluation** - match extracted fields against configured rules in priority order
-4. **Action** - `allow` and `log` record the decision; `deny` and `reject` refuse the connection
+- **`before_server`**: the `tc-ids` classifier reads the first segment of
+  the connection itself and refuses a matching request before the server
+  receives a byte of it.
+- **`after_request`**: the classifier copies the payload of every TCP
+  segment on a port listed in `l7.ports` to the agent, which decides in
+  userspace (protocol detection, field extraction, rule evaluation in
+  priority order) and refuses the rest of the connection.
 
-### What a `deny` blocks
+A rule marked `before_server` is still judged by the agent on every
+connection the classifier let through: the field says where a refusal
+**can** happen first, the counters below say where each one did.
 
-A `deny` (or `reject`, which behaves the same) writes both directions of the
-connection into the classifier's table of refused connections. From then on
-`tc-ids` drops every packet of that connection, on ingress and on egress, and
-marks its conntrack entry dying; each dropped packet counts on
+### What is refused before the server
+
+On every reload the agent compiles the rules, in priority order, into an
+ordered list the classifier walks on the first segment carrying data of a
+connection whose opening SYN it saw. The kernel's first match is the agent's
+first match: allow and log rules are compiled too, so an allow above a deny
+holds in the kernel as it does in the agent. Compilation stops at the first
+rule the kernel cannot judge exactly as the agent would; that rule and every
+rule below it are `after_request`.
+
+| A rule compiles when it names | And stops the list when it names |
+|---|---|
+| `http` with a `method`, a `path_pattern` (matched as a prefix of the path, up to 128 bytes), a `host_pattern` | a `content_type` |
+| `tls` with an `sni_pattern` | a host or SNI given as a regex (`~...`) |
+| `src_ip`, `dst_ip` (v4 or v6 CIDR), `dst_port` | an alias or a country code |
+
+An `allow` or `log` rule compiles only when the kernel's match is exactly
+the agent's: no `path_pattern`, and a host that is exact or `*.example.com`.
+A rule on another protocol never matches a segment the classifier judged,
+so it neither compiles nor stops the list. At most 64 rules are compiled.
+Rules of `enterprise.extended_l7` are always `after_request`.
+
+On a match, the classifier:
+
+1. writes both directions of the connection into its table of refused
+   connections, so a retransmission is dropped as well;
+2. sends a TCP reset to the client and another to the server, built from
+   the refused segment itself, so the client sees the connection refused at
+   once and the server drops its half without reading the request;
+3. reports the verdict, and the agent raises the alert and writes the audit
+   entry (`Drop`) with the outcome `refused_before_server`, which the alert
+   carries as its `mitigation_status`.
+
+The resets share one per-source budget with the firewall's `reject` action
+(a burst of 20, then one every 50 ms). Past it the segment is dropped without
+a reset and `ebpfsentinel_l7_edge_rst_rate_limited_total` counts it: the
+request is still refused, only the answer is withheld.
+
+The classifier never guesses. When it cannot read what a remaining rule
+needs, it lets the segment through (fail-open) and the agent judges the
+connection after the request, as below. Each reason has its own counter,
+`ebpfsentinel_l7_edge_unread_total{reason=...}`:
+
+| Reason | The segment |
+|---|---|
+| `segmented` | ends before the request line, the `Host` line or the SNI extension does |
+| `too_long` | carries a `Host` or SNI longer than 128 bytes |
+| `non_ascii` | carries a `Host` or SNI byte outside ASCII |
+| `not_http1_tls` | is neither an HTTP/1.x request nor a TLS ClientHello: HTTP/2 and gRPC, the other protocols |
+
+A request without `Host`, or a ClientHello without SNI, is not unread: the
+host is absent for the agent too, so a host rule does not match it.
+Only the first segment carrying data is judged, once: a later request on
+the same connection, a connection whose SYN the classifier did not see,
+and a SYN carrying data (TCP Fast Open) go to the agent.
+`ebpfsentinel_l7_edge_verdicts_total{verdict=...}` counts what the
+classifier decided: `refused`, `allowed`, `logged`, `unmatched` (no rule
+matched) and `unread`.
+
+### What is refused after the request
+
+For a rule marked `after_request`, and for every connection the classifier
+did not judge, a `deny` (or `reject`, which behaves the same) writes both
+directions of the connection into the classifier's table of refused
+connections. From then on `tc-ids` drops every packet of that connection,
+on ingress and on egress, and marks its conntrack entry dying; each dropped
+packet counts on
 `ebpfsentinel_packets_total{interface="IDS_METRICS",action="l7_flow_dropped"}`.
-The audit entry reads `Drop`, the alert is raised as before, and
+The audit entry reads `Drop`, the alert carries `refused_after_request`, and
 `ebpfsentinel_l7_flow_refusals_total{outcome="refused"}` counts the verdict.
 
 What it does not block, by construction:
@@ -33,9 +102,8 @@ What it does not block, by construction:
   is blocked is everything on that connection once the agent has written the
   verdict: an answer the server sends before that moment can still reach the
   client, anything later is dropped, and the client sees the connection
-  stall, then time out. The refusal is a consequence of the decision, not a
-  gate in front of the server: a request that must never reach the server
-  belongs to the L3/L4 firewall or the IPS.
+  stall, then time out. A request that must never reach the server needs a
+  rule the list above compiles, or belongs to the L3/L4 firewall or the IPS.
 - **Another connection.** The refusal is per connection. A client that opens
   a new one is judged again on its first request; an opening SYN on the same
   addresses and ports clears the old entry. A refusal lasts ten minutes from
@@ -44,17 +112,23 @@ What it does not block, by construction:
 - **UDP.** Only TCP connections are refused.
 
 When the classifier is not loaded (its load failed, or it was detached at
-runtime), a `deny` cannot be enforced: the audit entry reads `Alert` with
+runtime), nothing is refused before the server and a `deny` cannot be
+enforced after the request either: the audit entry reads `Alert` with
 `not enforced` and the reason, and `ebpfsentinel_l7_flow_refusals_total{outcome="not_enforced"}`
 counts it, so a refusal is never reported that did not happen. With
 `l7.enabled`, the classifier is attached on egress as well as ingress, since
 the answer of a refused connection leaves through egress.
 
-The refusal is asserted end to end by integration suite 29
-(`29-ebpf-l7-scenarios.bats`): after a denied HTTP request or gRPC call, a
-server that answers a moment later reaches no one, the connection carries
-nothing more, the `l7_flow_dropped` slot grows, and an allowed request on a
-new connection is answered.
+Both places are asserted end to end. Integration suite 172
+(`172-l7-refused-before-the-server.bats`) sends a denied HTTP request and a
+denied ClientHello and checks the server never reads them, the client gets a
+reset, and the counters move; that an allowed request is answered; that a
+denied request split over two segments reaches the server and is refused
+after the request; and that a cleartext HTTP/2 preface is counted unread. Suite 29
+(`29-ebpf-l7-scenarios.bats`) checks that after a denied gRPC call, which is
+judged after the request, a server that answers a moment later reaches no
+one, the connection carries nothing more, the `l7_flow_dropped` slot grows,
+and an allowed request on a new connection is answered.
 
 ### HTTP/2 and gRPC
 
@@ -166,7 +240,7 @@ enterprise:
         src_ip: 10.0.0.0/8
 ```
 
-A match is handled the way any L7 rule match is: logged, audited, and for `deny` and `reject` the connection is [refused in the datapath](#what-a-deny-blocks) and an alert is raised. A built-in L7 rule that matched the same payload decides first; the extended rules are consulted when none did.
+A match is handled the way any L7 rule match is: logged, audited, and for `deny` and `reject` the connection is [refused in the datapath](#what-is-refused-after-the-request) and an alert is raised. A built-in L7 rule that matched the same payload decides first; the extended rules are consulted when none did.
 
 The section is refused at startup, and the agent does not start, when:
 
