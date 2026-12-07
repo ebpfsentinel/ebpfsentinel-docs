@@ -156,10 +156,14 @@ What holds across the import:
 - **A sid is one rule across every ruleset.** A sid compiled from an earlier
   file is refused in a later one rather than loaded twice.
 - **A commented-out rule is counted as disabled** and is not read.
-- **Imported rules take no kernel slot.** They are decided on the payload in
-  userspace, like any content rule, and the ports they name join the payload
-  capture set. That set is still bound by the 256-port limit, and imported
-  rules count against the 50,000 detection rules a configuration may hold.
+- **Imported rules take no kernel slot and no content-pattern port.** They are
+  decided in userspace on the whole packet and the reassembled stream, not on
+  the segment a native `pattern` reads, so neither the 256-port payload set nor
+  its 2048-bytes-per-segment limit applies to them. The protocols and ports
+  they name are handed up whole: a rule listing more than 64 ports is captured
+  on every port of its protocol, and past 4096 protocol and port pairs the
+  protocols involved are captured whole. Imported rules count against the
+  50,000 detection rules a configuration may hold.
 - **A failed import keeps the running configuration.** A file that cannot be
   read, or a ruleset refusing more than `max_refused_share`, rejects the whole
   configuration; on a reload the one already running stays in place.

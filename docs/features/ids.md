@@ -4,9 +4,24 @@
 
 ## Overview
 
-The IDS inspects packet payloads against regex-based signature rules. The kernel-side TC classifier performs initial filtering - sampling and backpressure - while the userspace engine runs protocol classification, full regex evaluation and alert generation.
+The IDS has two engines. They share one configuration block, one alert
+pipeline and the same IPS response, and they decide on different bytes, so a
+limit stated for one never applies to the other:
 
-## How It Works
+| | Native rules (`ids.rules`) | Imported Suricata rules (`ids.suricata`) |
+|---|---|---|
+| Written in | The agent's YAML schema: a protocol, a port, an optional `pattern` regex, thresholds | Suricata's rule language, compiled at load; a keyword the engine cannot evaluate refuses the rule and is named |
+| Decided on | The port, in the kernel (`tc-ids`); a `pattern`, on the TCP payload in userspace | The whole packet in userspace, and the TCP stream rebuilt from the packets |
+| Protocols | TCP and UDP on a port; a `pattern` on TCP only | TCP, UDP and ICMP, and the application protocols listed under [Compared with Suricata](#compared-with-suricata) |
+| Bytes read | Up to 2048 bytes of each TCP segment, from the start of its payload. Segments are not joined, so a pattern spanning two of them does not match, unless the [L7 reassembler](#content-patterns) is on | Up to 2048 bytes of each packet, from its IP header, and up to 1 MiB of each side of a TCP connection whose SYN was seen, reassembled by sequence number |
+| Read on | [Native rules](#native-rules), [Content patterns](../configuration/ids.md#content-patterns) | [Imported Suricata rules](#imported-suricata-rules), [Suricata rulesets](../configuration/ids.md#suricata-rulesets) |
+
+## Native Rules
+
+The kernel-side TC classifier performs initial filtering - sampling and
+backpressure - and raises a detection on the port; a rule carrying a
+`pattern` is decided on the payload by the userspace engine, which also runs
+protocol classification and alert generation.
 
 ### Kernel Side (tc-ids)
 
@@ -29,6 +44,25 @@ The IDS engine:
 4. Matches a rule that carries a `domain_pattern` against the name the DNS engine resolved for the peer, rather than against the payload
 5. Applies **threshold detection** (per-rule limit, threshold, and combined modes)
 6. Generates alerts with severity, matched rule ID, and packet context
+
+### Content Patterns
+
+A `pattern` is matched against the bytes the classifier copies out of one TCP
+segment:
+
+- **TCP only.** The agent refuses to start on a content rule declared `udp`
+  or `icmp`.
+- **Up to 2048 bytes per segment**, from the start of the TCP payload. A
+  pattern landing past that offset, or spanning a segment boundary, does not
+  match: segments are read one at a time, never joined into a stream.
+- **The L7 reassembler, when enabled, joins them and delays the match.** With
+  `l7.reassembly.enabled` the patterns see a flow's bytes once the reassembler
+  calls the message complete (an HTTP body by its `Content-Length`, a TLS
+  record by its length) or after five idle seconds, concatenated in arrival
+  order rather than by sequence number. It is off by default.
+
+The imported Suricata rules do not share these limits: they read whole
+packets and the reassembled stream (below).
 
 ### Interface Groups
 
@@ -87,10 +121,11 @@ rules:
         track_by: src_ip
 ```
 
-### Imported Suricata Rules
+## Imported Suricata Rules
 
 Suricata rulesets listed under `ids.suricata` are compiled at load into
-ordinary detection rules, decided on the payload in userspace. A rule using a
+detection rules decided in userspace on the whole packet and on the TCP stream
+rebuilt from the packets, not on the segment a native `pattern` reads. A rule using a
 keyword the engine cannot evaluate - a field of a protocol it does not decode,
 such as a SIP method or an SMB share - is refused rather than loaded with that part
 ignored, and each refusal names its keyword. A ruleset refusing more than the
@@ -213,11 +248,6 @@ How a captured payload differs from what Suricata inspects:
 - **Fail-open under load.** When the ring buffer to userspace is more than
   three quarters full, the kernel skips the event rather than slow the
   traffic: under a burst a segment can go uninspected.
-- **The L7 reassembler, when enabled, delays the match.** With
-  `l7.reassembly.enabled` the rules see a flow's bytes once the reassembler
-  calls the message complete (an HTTP body by its `Content-Length`, a TLS
-  record by its length) or after five idle seconds, concatenated in arrival
-  order rather than by sequence number. It is off by default.
 
 Where the refused rules matter, keep Suricata beside the agent.
 
