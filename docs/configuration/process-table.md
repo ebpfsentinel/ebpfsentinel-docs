@@ -94,7 +94,7 @@ process_table:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `detections.enabled` | bool | `true` | Sample the connection and process tables and run the detections. Needs `process_table.enabled` |
-| `detections.interval_secs` | u64 | `10` | Seconds between two samples. Accepted between `1` and `3600` |
+| `detections.interval_secs` | u64 | `10` | Seconds between two samples. An exec a detection could fire on brings one forward to a quarter of a second after it, at most one a second. Accepted between `1` and `3600` |
 | `detections.kinds.reverse_shell` | bool | `true` | A shell or interpreter whose standard input or output is an internet socket, or that connects out from under a server |
 | `detections.kinds.fileless` | bool | `true` | A process holding a connection whose binary was deleted after it started, or never had a file (`memfd`) |
 | `detections.kinds.server_descendant` | bool | `true` | A process a server started that connects out and is not in `expected` |

@@ -18,7 +18,7 @@ Every alert carries the component `process`, the full workload block with its an
 
 ## How a process is found
 
-There is no kernel event that says "a process opened a connection" and names the process. The detector therefore samples on an interval, every `interval_secs`:
+There is no kernel event that says "a process opened a connection" and names the process. The detector therefore samples, every `interval_secs` and also a quarter of a second after the exec of a process one of the detections could fire on: a shell or interpreter from `interpreters`, a binary with no file, or anything started under a listed server. Such an exec brings at most one sample forward per second, so a host starting shells in a loop costs one read of the tables a second. A sample does this:
 
 1. It reads the connection table and resolves each connection this node opened to the process behind it, through the same socket attribution the workload firewall uses.
 2. It walks the process table for shells and interpreters no connection named. A shell handed a socket by `nc -e` or `socat` holds the connection without having opened it, so only its standard streams give it away.
@@ -28,7 +28,7 @@ Each process is reported once per detection for as long as it lives. A pid the k
 
 ## What it cannot see
 
-- **A connection that opens and closes between two samples is never tested.** Lower `interval_secs` narrows the gap and costs a read of both tables per sample.
+- **A connection that opens and closes between two samples is never tested.** The sample an exec brings forward catches a process that dials out within a quarter of a second of starting and still holds the connection then; a process that connects later, or for less than the gap, is tested only on the interval. Lower `interval_secs` narrows that gap and costs a read of both tables per sample.
 - **A rootless agent reads no fact about a process outside its own user namespace.** The `/proc` links are refused, so the fileless detection and the stream test answer nothing there, and only the server descendant and an interpreter dialling out from under a server still fire. Run the agent with the host `/proc` and the privileges the [deployment matrix](./deployment-matrix.md) lists for full coverage.
 - **A name is not proof.** An interpreter is recognised by its executable's file name or path, and a binary copied under another name is not one. The fileless detection does not depend on a name.
 - **A server whose children legitimately connect out** needs those children listed in `expected`, or every call it makes is a server-descendant alert. A PHP application calling `curl` is the usual case.
