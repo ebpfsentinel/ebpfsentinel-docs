@@ -1019,6 +1019,26 @@ is usually a typo. "Never resolved" means never on the agents that answered,
 which is why both counts are on the row. The status is written only when it
 changed, and dropped once the policy no longer names a destination by name.
 
+### Where a layer-7 rule is enforced
+
+An agent refuses some layer-7 denies on the connection's first segment, in
+the kernel, before the request reaches the server, and judges every other
+rule once it has read the request
+([Layer-7 firewall](../l7-firewall.md)). Which rules are which depends on the
+whole list the agent holds and on whether its kernel classifier is attached,
+so every 30 seconds the leader asks each agent an `L7FirewallPolicy` selects
+and writes the answer to the policy's `status.l7Rules`: per enabled rule,
+`enforcedAt` (`before_server` when every agent that listed the rule enforces
+it there, `after_request` as soon as one does not), how many agents enforce
+it before the server, and how many were asked and answered. `enforcedAt` is
+absent while no agent has listed the rule, typically before the document
+reaches them. The status is written only when it changed, and dropped once
+the policy is disabled or holds no enabled rule.
+
+```bash
+kubectl get l7firewallpolicy edge-l7 -o jsonpath='{.status.l7Rules}'
+```
+
 ### Workload rules by pod, namespace and service account
 
 A `workload` block may also name pods by label with `podSelector`, their
