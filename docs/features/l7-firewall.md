@@ -46,6 +46,12 @@ A rule on another protocol never matches a segment the classifier judged,
 so it neither compiles nor stops the list. At most 64 rules are compiled.
 Rules of `enterprise.extended_l7` are always `after_request`.
 
+Both places match the bytes as the client sent them: neither the classifier
+nor the agent percent-decodes or normalises a path, so a rule on `/admin`
+matches neither `/%61dmin` nor `//admin`, before the server or after the
+request. A path rule refuses the spelling it names; the server's own
+decoding is what decides which resource that spelling reaches.
+
 On a match, the classifier:
 
 1. writes both directions of the connection into its table of refused
