@@ -83,6 +83,12 @@ and a SYN carrying data (TCP Fast Open) go to the agent.
 classifier decided: `refused`, `allowed`, `logged`, `unmatched` (no rule
 matched) and `unread`.
 
+Reading the first segment adds about 0.6 to 1.1 microseconds of kernel time
+to that one segment with 64 rules none of which matches, the costliest walk;
+later segments of the flow skip it. The figures and how they were taken are
+in the agent repository's
+[benchmark results](https://github.com/ebpfsentinel/ebpfsentinel/blob/main/tests/perf/BENCHMARK-RESULTS.md#what-reading-the-first-segment-costs).
+
 ### What is refused after the request
 
 For a rule marked `after_request`, and for every connection the classifier
