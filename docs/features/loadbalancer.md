@@ -60,7 +60,7 @@ Optional per-service health probes monitor backend availability:
 - **Target**: the check carries no target of its own. Every enabled backend of the service is probed on the `addr` and `port` it serves on, which is why a TCP probe needs no port setting.
 - **Configurable intervals**: probe frequency, timeout, failure/recovery thresholds
 - **State transitions**: backends transition between `healthy` and `unhealthy` based on consecutive probe results
-- **Scope**: services defined in YAML. The probe set is built at startup, and a service created through the REST API carries no health check, so it is not probed.
+- **Scope**: every enabled service carrying a health check, whether it came from YAML or from `POST /api/v1/lb/services` (`health_check` object, see [configuration](../configuration/loadbalancer.md)). The service list is read again every second, so a service added or removed at run time is probed or dropped without a restart.
 
 ```mermaid
 stateDiagram-v2
@@ -186,8 +186,9 @@ is none. Each backend carries `id`, `addr`, `port`, `weight`, `enabled`,
 only where the service is enabled, carries a health check and the backend
 itself is enabled; everywhere else the backend keeps the `healthy` it was
 created with and nothing ever revisits it. A service created through
-`POST /api/v1/lb/services` carries no health check, so every one of its
-backends answers `probed: false` and reads `healthy` for as long as it exists.
+`POST /api/v1/lb/services` without a `health_check` object is in that case:
+every one of its backends answers `probed: false` and reads `healthy` for as
+long as it exists.
 
 ## Code Architecture
 

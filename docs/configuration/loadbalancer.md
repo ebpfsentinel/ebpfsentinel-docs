@@ -95,9 +95,24 @@ after `healthy_threshold` successes in a row. Omit the whole `health_check`
 block and the service's backends are never probed; they stay in the
 balancing set until an operator disables them.
 
-The probe set is built at startup from the YAML services. A service created
-through `POST /api/v1/lb/services` carries no health check, so it is not
-probed.
+The probe loop reads the services afresh every second, so a service added or
+removed at run time is picked up or dropped without a restart. A service
+created through `POST /api/v1/lb/services` takes the same probe in a
+`health_check` object, with the API's names for the thresholds:
+
+```json
+"health_check": {
+  "protocol": "tcp",
+  "interval_secs": 10,
+  "timeout_secs": 5,
+  "failure_threshold": 3,
+  "recovery_threshold": 3
+}
+```
+
+Every field has the default shown, so `"health_check": {}` probes over TCP
+every 10 seconds. The API refuses what the file refuses: a protocol other than
+`tcp` or `icmp`, a zero value, a timeout longer than the interval.
 
 ## Limits
 
