@@ -50,6 +50,7 @@ pnpm run check:feature-counts   # any single check
 | `check:licence-grace` | the licence grace window printed on the operator and licence pages equals the code's |
 | `check:media-copy` | the clips in `static/media/` match the website's render manifest |
 | `check:no-waf-claim`, `check:no-protection-claim`, `check:no-typographic-dash`, `check:no-planning-reference` | wording rules |
+| `check:feature-editions` | every page under `docs/features/` opens with `> **Edition: ...**` under its title, OSS first outside `features/enterprise/` |
 | `check:doc-versions` | every stable release in `ebpfsentinel-release/releases/` has its snapshot, newest first |
 | `check:pinned-actions` | every third-party action a workflow names is pinned to a commit |
 

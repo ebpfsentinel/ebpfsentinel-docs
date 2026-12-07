@@ -1,5 +1,7 @@
 # NAT (Network Address Translation)
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 eBPFsentinel provides kernel-speed NAT via two TC classifier programs (`tc-nat-ingress` and `tc-nat-egress`) with userspace rule management. Six NAT types cover standard deployment patterns from simple port forwarding to full bidirectional 1:1 NAT.
 
 ## NAT Types

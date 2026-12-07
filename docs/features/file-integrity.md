@@ -1,6 +1,6 @@
 # File Integrity
 
-**Edition:** the watch, its baselines and the watched paths are open source; profiles (licence feature `content-channel`) and the comparison across a fleet (licence feature `fleet-management`) come with every paid tier, from Professional up.
+> **Edition: OSS** - the watch, its baselines and the watched paths are open source; profiles (licence feature `content-channel`) and the comparison across a fleet (licence feature `fleet-management`) come with every paid tier, from Professional up.
 
 ## What it answers
 

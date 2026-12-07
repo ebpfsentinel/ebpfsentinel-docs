@@ -1,5 +1,7 @@
 # Hidden Processes
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 A rootkit that hides a process does it by editing what the kernel lists, not by
 stopping the process: the task keeps running, keeps its pid and still answers a
 signal, while `/proc`, `ps` and `top` leave it out. Delivering a signal goes

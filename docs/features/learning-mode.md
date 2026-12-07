@@ -1,8 +1,10 @@
 # Learning Mode
 
+> **Edition: OSS** - every tier
+
 Most hosts have no inventory of what they talk to. Learning mode is how one gets written: the agent watches a node for a window an operator declares, keeps what it saw as a set of destinations rather than a log of flows, and renders that set as firewall rules in the product's own schema. The output is a draft somebody reads, edits and decides on; it is never a policy the node starts enforcing on its own.
 
-Open source, in every tier, and part of the firewall rather than a tool beside it: the document a window produces loads through the same parser, the same validation and the same reload path as a rule written by hand.
+Part of the firewall rather than a tool beside it: the document a window produces loads through the same parser, the same validation and the same reload path as a rule written by hand.
 
 ## What it is for
 

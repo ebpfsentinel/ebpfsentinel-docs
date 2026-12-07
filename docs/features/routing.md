@@ -1,5 +1,7 @@
 # Policy Routing
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 eBPFsentinel supports multi-WAN failover: each gateway is probed independently, and the agent installs the best usable gateway as the host default route. Selection is health first, then priority, so a link going down moves traffic to the next path without operator action.
 
 ## Gateways

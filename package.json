@@ -33,6 +33,7 @@
     "check:no-typographic-dash": "node scripts/check-no-typographic-dash.mjs",
     "check:no-planning-reference": "node scripts/check-no-planning-reference.mjs",
     "check:no-waf-claim": "node scripts/check-no-waf-claim.mjs",
+    "check:feature-editions": "node scripts/check-feature-editions.mjs",
     "check:no-protection-claim": "node scripts/check-no-protection-claim.mjs",
     "check:kernel-matrices": "node scripts/check-kernel-matrices.mjs",
     "check:pinned-actions": "node scripts/check-pinned-actions.mjs",

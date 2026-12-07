@@ -1,5 +1,7 @@
 # TCP Health Per Edge
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Retransmissions, resets and connections that fail are the first sign that a
 path between two services is going wrong, and a node-wide counter cannot say
 which path. The agent counts them per edge: the service holding the local

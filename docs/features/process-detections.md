@@ -1,8 +1,10 @@
 # Process Detections
 
+> **Edition: OSS** - every tier
+
 Three detections read the process tree where it touches the network. Each asks one question about a process that holds a connection, and each answers from what the agent already keeps: the [process table](../configuration/process-table.md) for the chain of ancestors, the connection table for the flow, and two facts read from `/proc` at the moment of the test.
 
-Open source, in every tier, on by default, alerting and stopping nothing until the configuration says otherwise.
+On by default, alerting and stopping nothing until the configuration says otherwise.
 
 ## The three detections
 

@@ -1,5 +1,7 @@
 # Hidden Ports
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 A rootkit that hides a backdoor's listening port does it by editing what the
 kernel reports, not by giving the port up: the socket stays bound, and
 `/proc/net/tcp`, `ss` and `netstat` leave it out. The bind table cannot be

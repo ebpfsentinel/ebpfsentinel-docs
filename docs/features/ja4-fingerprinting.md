@@ -1,5 +1,7 @@
 # JA4, JA3 and JA3S TLS Fingerprinting
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 eBPFsentinel computes the JA4 fingerprint of TLS ClientHello messages, enabling identification of clients by their TLS behavior without decrypting traffic. Imported Suricata rules also match JA3 and JA3S, the client and server fingerprints most published rulesets are written with.
 
 The fingerprint follows the [JA4 method by FoxIO](https://github.com/FoxIO-LLC/ja4), which is licensed BSD 3-Clause. Only the client fingerprint is computed: the other methods FoxIO publishes beside it (for servers, HTTP, certificates, SSH, latency and TCP) are under a different licence and are not implemented.

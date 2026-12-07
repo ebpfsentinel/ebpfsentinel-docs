@@ -1,5 +1,7 @@
 # Network Cryptography
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Moving an estate to post-quantum cryptography starts with knowing what it runs
 today: which flows already negotiate a hybrid key exchange, which still settle
 on a classical curve, and which are below TLS 1.2. The agent reads that off the

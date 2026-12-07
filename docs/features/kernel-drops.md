@@ -1,5 +1,7 @@
 # Kernel Drop Reasons
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 When the kernel throws a packet away it says why. Every `kfree_skb` carries an
 `skb_drop_reason`, and the agent counts those drops by reason and by the
 interface the packet was on, so "the packet never arrived" becomes "the kernel

@@ -1,5 +1,7 @@
 # IP/Port Aliases
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Aliases are named, reusable sets of addresses, ports, or other identifiers that can be referenced in firewall rules, NAT rules, and other domains. Instead of duplicating CIDR lists across rules, define an alias once and reference it by name.
 
 ## Alias Types

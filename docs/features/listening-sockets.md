@@ -1,5 +1,7 @@
 # Listening Sockets
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 A port scan from outside says that something answers on a port. It does not
 say what bound it, as which user, in which container, or whether that was meant:
 a debug server left on `0.0.0.0`, a database a chart exposed on every address

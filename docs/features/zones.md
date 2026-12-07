@@ -1,5 +1,7 @@
 # Zone Segmentation
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Zone segmentation groups network interfaces into logical security zones (WAN, LAN, DMZ, etc.) and enforces inter-zone traffic policies. This is the classic DMZ-firewall pattern - define zones by interface membership, then declare which zone pairs allow or deny traffic.
 
 ## Concepts

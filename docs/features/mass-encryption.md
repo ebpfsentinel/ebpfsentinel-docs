@@ -1,5 +1,7 @@
 # Mass Encryption
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 The agent recognises one run encrypting many files by signals that agree, never
 by one of them alone. A backup rewrites many files, an archiver writes content
 with no structure, a build renames in bulk: each signal has an innocent cause,

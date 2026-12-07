@@ -1,5 +1,7 @@
 # Packet Sockets
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 An agent that filters the node's traffic in XDP and tc is not the only thing
 that can read it. Any process holding `CAP_NET_RAW` can open an `AF_PACKET`
 socket and receive a copy of every frame on an interface, before the firewall

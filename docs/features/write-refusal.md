@@ -1,6 +1,6 @@
 # Write Refusal
 
-**Edition:** the refusal is open source; putting a refusal held in `shadow` in force without a restart comes with every paid tier, from Professional up (licence feature `fleet-management`).
+> **Edition: OSS** - the refusal is open source; putting a refusal held in `shadow` in force without a restart comes with every paid tier, from Professional up (licence feature `fleet-management`).
 
 ## What it answers
 

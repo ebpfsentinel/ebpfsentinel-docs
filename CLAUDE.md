@@ -43,6 +43,7 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:enterprise-tiers` | the tier in each `features/enterprise/` edition header and the overview's `Lowest tier` column, from the website's `licence.generated.ts`; the console's tier on `features/enterprise/dashboard.md` and every `dashboard/` page from the website's `Web console` matrix row; headers read `<Tier> and above` (`Critical` alone); every licensed page has an overview row and every licence feature a row of `license.md` with its `Lowest tier` |
 | `check:dashboard-screens` | every screen path the console's navigation model (`web/src/app/layout/nav-model.ts`) lists is named by a page under `docs/dashboard/`, and every console path those pages name sits at or under a listed one |
 | `check:licence-grace` | the window printed in bold under "Expiry and grace" on the operator page and the licence page equals `EXPIRY_GRACE_DAYS` in the operator's `crates/operator/src/license.rs` and the enterprise's `crates/enterprise-domain/src/license/entity.rs` |
+| `check:feature-editions` | every page under `docs/features/` opens with `> **Edition: ...**` under its title, OSS first outside `features/enterprise/` |
 | `check:no-waf-claim`, `check:no-protection-claim` | the agent is never called a WAF, mass encryption is never sold as protection |
 | `check:no-typographic-dash` | none of the four typographic dashes in any tracked file |
 | `check:no-planning-reference` | no story, epic or wave number, requirement id or acceptance criterion in any tracked file |

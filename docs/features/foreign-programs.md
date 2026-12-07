@@ -1,5 +1,7 @@
 # Foreign eBPF Programs
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 The agent's XDP and tc programs are not the only ones that can sit on the
 network path. A CNI attaches its own, so does a load balancer or a capture
 tool, and so can any process holding `CAP_BPF` and `CAP_NET_ADMIN`. A program

@@ -1,5 +1,7 @@
 # Feature Overview
 
+> **Edition: OSS and Enterprise** - this page lists both; each feature page names its own
+
 <!--
 Six counts on this page are read out of the agent tree rather than remembered.
 Each carries a `feature-count:` marker on the line above it, and

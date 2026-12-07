@@ -374,6 +374,12 @@ jobs:
       - name: Check that no page calls the agent a WAF
         run: npm run check:no-waf-claim
 
+      # A reader arriving on a feature page from a search has not read the
+      # overview: the line under the title says whether the open-source agent
+      # does it or a licence is needed. Reads tracked pages, no dependency.
+      - name: Check that every feature page states its edition
+        run: npm run check:feature-editions
+
       # Mass encryption is detected and stopped, and the files written before
       # the verdict are lost. A page selling it as protection promises the
       # files back; this reads every tracked page and needs no dependency.

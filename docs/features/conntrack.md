@@ -1,5 +1,7 @@
 # Connection Tracking
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Connection tracking (conntrack) provides stateful packet inspection by querying **kernel netfilter** directly via BPF kfuncs. The `tc-conntrack` eBPF program probes kernel CT entries for every packet, while the `xdp-firewall` uses the same kfuncs for fast-path bypass of established connections.
 
 ## How It Works

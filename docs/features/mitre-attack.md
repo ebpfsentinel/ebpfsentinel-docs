@@ -1,5 +1,7 @@
 # MITRE ATT&CK Mapping
 
+> **Edition: OSS and Enterprise** - the table marks which edition each mapping comes from
+
 eBPFsentinel maps all security alerts to the [MITRE ATT&CK](https://attack.mitre.org/) framework (v18), providing standardized threat classification for SOC workflows.
 
 ## How It Works

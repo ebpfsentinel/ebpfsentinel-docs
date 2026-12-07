@@ -1,5 +1,7 @@
 # Host Rules
 
+> **Edition: OSS** - every tier, the `refuse` action included; the shipped [profiles](enterprise/content-channel.md) come with Professional and above
+
 A host rule names what a workload does in the product's own words -
 `process.connects`, `file.changes`, `bpf.foreign_program` - and never the
 kernel mechanism that observes it. Which hook serves an intention, on which

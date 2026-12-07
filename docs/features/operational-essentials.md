@@ -1,5 +1,7 @@
 # Operational Essentials
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 Core operational features for incident response, observability, and network investigation.
 
 ## OTLP Export

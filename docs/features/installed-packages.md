@@ -1,5 +1,7 @@
 # Installed Packages
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 The agent reads what the package managers say is installed, in the host's
 own filesystem root and in the root of every container on the node, and what
 every running Go program says it was built from, and answers both on one

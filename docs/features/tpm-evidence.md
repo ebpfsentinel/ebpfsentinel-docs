@@ -1,5 +1,7 @@
 # TPM Evidence
 
+> **Edition: OSS** - every tier, the enterprise agent serves it too
+
 A node can say which eBPF programs it loaded, and a verifier that is not the
 node can check the answer. With `attestation.tpm` on, the warden measures
 every program the agent loads into a PCR of the node's TPM, and the agent

@@ -1,5 +1,7 @@
 # Post-Quantum Cryptography
 
+> **Edition: OSS** - every tier, no licence gates it; it is in every component, open source or not
+
 A recording of today's traffic can be decrypted later by whoever holds a
 quantum computer able to break the classical key exchange it was protected
 with. eBPFsentinel answers that on every link it opens or accepts: the hybrid
