@@ -163,7 +163,7 @@ agent (`BindsTo=`) and goes down with it.
 
 The next start reads how the last run ended and says so in its log: a
 recorded stop, a host shutdown, a failure, a signal, or nothing recorded at
-all. The last three are raised as alerts, with the time the run started and
+all. The last two are raised as alerts, with the time the run started and
 whether the host rebooted since. While it runs the agent watches its own unit
 files and their drop-ins, and raises a masked unit, a new drop-in or an edited
 unit within 30 seconds.

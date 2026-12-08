@@ -209,6 +209,7 @@ function anchorsOf(page) {
 const SELLING_PAGES = [
   'configuration/flow-export',
   'configuration/workload-firewall',
+  'operations/deployment/binary',
   'operations/enforcement-after-exit',
   'security/agent-and-warden',
 ];

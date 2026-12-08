@@ -19,6 +19,9 @@ suites = ["oss/141-flow-export-sinks"]
 [pages."configuration/workload-firewall"]
 suites = ["oss/92-workload-matchers", "oss/91-network-executables", "oss/70-workload-lineage", "oss/100-ordinary-work-under-enforcement", "oss/107-identity-across-hosts", "oss/99-workload-hooks-refused"]
 
+[pages."operations/deployment/binary"]
+suites = ["oss/167-agent-stop#under a systemd unit the stop ends the agent with status 79 and the next start reads it as commanded", "oss/167-agent-stop#the run record names the stop a command, by local, with its reason", "agent/crates/agent/src/watchdog#a_stalled_datapath_withholds_the_ping"]
+
 [pages."operations/enforcement-after-exit"]
 suites = ["oss/140-enforcement-survives-the-agent"]
 
