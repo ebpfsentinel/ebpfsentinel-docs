@@ -16,7 +16,10 @@ const releases: string[] = existsSync(versionsFile)
 
 const config: Config = {
   title: 'eBPFsentinel',
-  tagline: 'Kernel-native network & security platform for Linux',
+  // The product definition, the same sentence the website holds in core/positioning and the
+  // agent's README opens with (the website's check:definition compares them).
+  tagline:
+    'eBPFsentinel is an open source Linux agent: firewall, NAT, load balancing, DDoS mitigation, IDS/IPS and DLP, built on eBPF programs in the kernel.',
   favicon: 'img/ebpfsentinel-mark-violet.svg',
 
   // Published by the `deploy` job of `.github/workflows/ci.yml`.
