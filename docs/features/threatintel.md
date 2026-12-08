@@ -285,7 +285,7 @@ See [Configuration: Threat Intelligence](../configuration/threatintel.md) for th
 
 ## CrowdSec
 
-The agent can stand in for a CrowdSec bouncer: with `threatintel.crowdsec.enabled`, the bans a CrowdSec local API holds are read every minute and loaded as indicators of the `crowdsec` feed, so a source banned by any CrowdSec machine on the network is dropped in the kernel on this host as well. Only bans on a single address are loaded; the rest is counted and logged.
+The agent can stand in for a CrowdSec bouncer: with `threatintel.crowdsec.enabled`, the bans a CrowdSec local API holds are read every minute and loaded as indicators of the `crowdsec` feed, so a source banned by any CrowdSec machine on the network is dropped in the kernel on this host as well. A ban on one address is held as that address and a ban on a range as its prefix, matched like any other range of the feed (`a_banned_range_is_a_range_indicator` in `crates/domain/src/threatintel/crowdsec.rs`); a captcha, a throttle, a country or an AS is left out, counted by reason and logged.
 
 It can also write back, off unless `report.enabled` is set too: once per interval the agent tells the local API which public sources it blocked, by component, how often and when, and nothing more. With `decision_duration` set, those reports become bans that every other bouncer of that local API enforces. Matches on indicators are never reported, so a ban read from CrowdSec does not come back to it as a fresh signal. Every field and the full list of what is and is not sent are in [Threat Intelligence Configuration](../configuration/threatintel.md#crowdsec).
 
