@@ -1,5 +1,20 @@
 # Contributing
 
+## Licence of your contribution
+
+The agent is published under the AGPL-3.0, and the same crates are the base of
+eBPFsentinel Enterprise, the proprietary product built on them as libraries. A
+contribution merged into the agent is therefore also shipped in Enterprise,
+under a commercial licence rather than the AGPL.
+
+Every pull request accepts the
+[Contributor Licence Agreement](https://github.com/ebpfsentinel/ebpfsentinel/blob/main/CLA.md)
+through the box that names it in the pull request template. You keep the
+copyright on what you write; you grant the publisher a licence to distribute it
+under the AGPL and under other terms, proprietary ones included, and the
+publisher commits that what is merged stays available under the AGPL in the
+agent's repository. A pull request whose box is not ticked is refused by CI.
+
 ## Pull Request Process
 
 1. Create a feature branch from `main`
@@ -14,8 +29,8 @@
    ```
 
 4. Write or update tests for your changes
-5. Open a PR targeting `main`
-6. CI must pass (format, lint, test, audit)
+5. Open a PR targeting `main` and tick the box accepting the Contributor Licence Agreement
+6. CI must pass (format, lint, test, audit, CLA)
 
 ## Code Style
 
