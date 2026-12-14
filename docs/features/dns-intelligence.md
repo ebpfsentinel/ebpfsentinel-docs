@@ -136,7 +136,7 @@ ebpfsentinel-agent domains unblock example.com
 | POST | `/api/v1/domains/blocklist` | Add domain to runtime blocklist |
 | DELETE | `/api/v1/domains/blocklist/{domain}` | Remove domain from blocklist |
 
-A domain added to or removed from the blocklist through these routes is kept by a configuration reload, which rereads only whether DNS blocking is on, and a restart starts from the configuration file (`ebpfsentinel-lifetime: until-restart`, [Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)).
+Domains added to or removed from the blocklist through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 ## Code Architecture
 

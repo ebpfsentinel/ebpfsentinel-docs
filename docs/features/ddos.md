@@ -188,7 +188,7 @@ ebpfsentinel-agent --output json ddos attacks
 | POST | `/api/v1/ddos/policies` | Create a DDoS policy (requires `admin` role) |
 | DELETE | `/api/v1/ddos/policies/{id}` | Delete a DDoS policy (requires `admin` role) |
 
-DDoS policies created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+DDoS policies created or deleted through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 All six answer `404 SERVICE_NOT_AVAILABLE` on an agent started with no `ddos`
 section: the service is absent rather than idle, so there is nothing to report

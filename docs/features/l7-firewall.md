@@ -448,7 +448,7 @@ ebpfsentinel-agent l7 delete deny-uploads
 | POST | `/api/v1/firewall/l7-rules` | Create an L7 rule |
 | DELETE | `/api/v1/firewall/l7-rules/{id}` | Delete an L7 rule |
 
-L7 rules created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+L7 rules created or deleted through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 Each item of `GET /api/v1/firewall/l7-rules` carries the rule's `id`,
 `priority`, `action`, `enabled` and `matcher`, plus what the rule is narrowed

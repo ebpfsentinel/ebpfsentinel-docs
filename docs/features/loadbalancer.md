@@ -169,7 +169,7 @@ ebpfsentinel-agent --output json lb services
 | GET | `/api/v1/lb/vips` | VIP announcer status - role, speaker, bindings, per-VIP counters |
 | POST | `/api/v1/lb/vips` | Apply a VIP announce configuration (requires `admin` role) |
 
-Services created or deleted and VIPs announced through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file. A grant through `POST /api/v1/lb/vips/grant` is kept by a reload unless the reload changes the elected role, ends when its seconds run out, and does not outlive a restart (`until-restart`).
+Services created or deleted and VIPs announced through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing. A grant through `POST /api/v1/lb/vips/grant` is kept by a reload unless the reload changes the elected role, ends when its seconds run out, and does not outlive a restart (`until-restart`).
 
 Each item of `GET /api/v1/lb/services` carries `id`, `name`, `protocol`,
 `listen_port`, `algorithm`, `mode`, `backend_count`, `enabled` and

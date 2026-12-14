@@ -36,7 +36,7 @@ These are read once at startup and apply at the next start:
 - API keys and every `auth` setting but the two above (`auth.api_keys`)
 - DNS blocklists, cache and reputation settings (`dns.enabled` is reloaded)
 - Alerting routes and audit settings
-- `agent.interfaces` and every `agent` setting but `agent.config_writes` (see [Limitations](#limitations))
+- `agent.interfaces` and every `agent` setting but `agent.config_writes` and `agent.api_writes` (see [Limitations](#limitations))
 - Turning QoS on or off (`qos.enabled`), the DLP scope (`dlp.scope`) and record size (`dlp.record_bytes`), CrowdSec (`threatintel.crowdsec`) and the threat intelligence table size (`threatintel.max_entries`)
 - The size of every kernel table sized at start: a reload rewrites its entries, never how many it holds
 
@@ -48,6 +48,14 @@ editor reads that answer: a write the agent runs at once says so, a write
 with anything in `pending_restart` says "written, applied at the next
 restart" and names those settings, and a write answered `pending` (the reload
 had not finished) says the agent may not run it yet.
+
+### What the API wrote
+
+A rule, policy, service, gateway, zone or domain on the DNS blocklist written through
+the REST API is kept in the [configuration overlay](config-overlay.md) and
+laid over the file before every reload is checked, so a reload neither drops
+it nor reverts a removal the API made. The overlay applies only to the
+sections it lists; everything else a reload reads comes from the file alone.
 
 ### Shared eBPF maps (re-synced)
 
