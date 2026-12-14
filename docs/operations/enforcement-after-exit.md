@@ -20,8 +20,17 @@ maps that program reads, whatever happens to the process that made it.
 
 A stopped, crashed or killed agent (SIGKILL included) leaves the surviving
 hooks enforcing the last rules it wrote. What needs the process stops with it:
-alerts, ring-buffer readers, rule updates, feed refreshes, expiry of timed
-blocks. The datapath keeps refusing what it refused; nothing new is learned.
+alerts, ring-buffer readers, rule updates, feed refreshes. The datapath keeps
+refusing what it refused; nothing new is learned.
+
+A timed block still ends at its time. An IPS blacklist entry, a manual
+`block_ip` response and an automatic response's block each carry their
+deadline into the firewall's prefix tries (boot-time nanoseconds); the XDP
+program ignores an entry past its deadline and deletes it on the next packet
+it sees from that address, so a ten-minute block lasts ten minutes whether or
+not the agent is running. A `throttle_ip` bucket is not timed in the kernel
+and stays as the agent left it until the agent starts again or the hooks are
+taken off.
 
 ## Where the pins live
 
@@ -73,12 +82,22 @@ ebpfsentinel-agent uninstall              # or ebpfsentinel-enterprise-agent uni
 Removes every link pin, through the warden when `EBPFSENTINEL_WARDEN_SOCK` (or
 `--warden-sock`) names one, directly otherwise, and the map pins with them. A
 running agent keeps its own descriptors and its hooks until it stops; once it
-has, nothing is left attached. This is the one command that removes the pins.
+has, nothing is left attached. This is the one command that removes the pins,
+and every way of removing the product runs it:
 
-In Kubernetes, run it in the agent's pod before deleting the DaemonSet:
+| Route | What runs it |
+|-------|--------------|
+| `apt remove`, `dnf remove` (and `purge`) | The package's `prerm` stops the service and runs `ebpfsentinel-agent uninstall`; `postrm` sweeps the pin directories in case the binary was already gone. An upgrade keeps the links, and the new agent adopts them |
+| `dist/uninstall.sh` (manual install) | Stops the service, runs the command, then sweeps the same directories |
+| `helm uninstall` | A `pre-delete` hook runs it on every node, see [Kubernetes](deployment/kubernetes.md#upgrade-rollback-uninstall) |
+| Deleting an `EbpfSentinelAgent` (operator, Professional and above) | The operator deletes the DaemonSet, then runs the command on every node before it lets the resource go, see [the operator](../features/enterprise/kubernetes-operator.md) |
+
+In Kubernetes without the hook (`helm uninstall --no-hooks`, or
+`uninstall.hook.enabled=false`), run it in the agent's pod on each node before
+deleting the DaemonSet:
 
 ```bash
-kubectl -n ebpfsentinel exec ds/ebpfsentinel -c agent -- ebpfsentinel-agent uninstall
+kubectl -n ebpfsentinel exec <pod> -c agent -- ebpfsentinel-agent uninstall
 ```
 
 With Docker, from the agent container before `docker compose down`:

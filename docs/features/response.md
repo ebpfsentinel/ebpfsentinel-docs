@@ -31,7 +31,7 @@ stateDiagram-v2
 
 1. **Create** - An action is registered with a target host address, action type, and TTL, and the blacklist entry or token bucket is installed
 2. **Active** - The blacklist entry or rate-limit bucket is in effect
-3. **Expired** - The TTL elapsed; the entry is lifted from the data plane and the action is cleaned up
+3. **Expired** - The TTL elapsed; the entry is lifted from the data plane and the action is cleaned up. A `block_ip` entry carries its deadline into the kernel, so it ends at its time even while the agent is stopped (see [Enforcement after the agent exits](../operations/enforcement-after-exit.md)); a `throttle_ip` bucket is lifted by the agent
 4. **Revoked** - An operator manually revoked the action before TTL expiry; the entry is lifted immediately
 
 An action is considered inactive when `revoked == true` OR the current time has reached `expires_at_ns`. The engine periodically drains expired actions to free memory.

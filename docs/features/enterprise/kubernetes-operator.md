@@ -214,7 +214,8 @@ carried before the pass, so a restart or a new leader does not repeat them.
 | `Degraded` | Warning | the resource was running everywhere and no longer is; the note carries the `Ready` reason and message |
 | `Unselected` | Warning | no agent in the namespace selects the resource |
 | `Refused` | Warning | a value the resource sets was dropped for another resource's; the note names both and which one runs |
-| `Released` | Normal | an agent resource being deleted had its DaemonSet removed, a `TenantPolicy` being deleted had its tenant resumed, or a resource of a kind the licence no longer carries had the operator's finalizers taken off, and is free to go |
+| `Released` | Normal | an agent resource being deleted had its DaemonSet removed and, with `config.bpfToken.pinLinksOnNode`, its hooks taken off every node, a `TenantPolicy` being deleted had its tenant resumed, or a resource of a kind the licence no longer carries had the operator's finalizers taken off, and is free to go |
+| `HooksLeft` | Warning | an agent resource being deleted ran out of its 240 seconds before every node took the agent's hooks off; the resource is released anyway, and the note says to run `ebpfsentinel-agent uninstall` as root on a node whose cleanup pod did not finish |
 | `PoliciesSkipped` | Warning | an agent resource left policies out because their engine is set to `false` under `spec.features`, or because it names no `spec.enterprisePort` and so runs the OSS edition, which reads no enterprise kind, or the list of them changed; each such policy's `Ready` reason is `EngineDisabled` or `EditionMismatch` |
 | `FieldsIgnored` | Warning | the resource sets a field the agent no longer reads; the note names them and the `FieldsIgnored` condition stays `True` while they are set |
 | `ReconcileFailed` | Warning | a pass failed and will be retried, after 5 seconds and then twice as long each time up to 5 minutes; repeats fold into one event series |
@@ -418,7 +419,9 @@ for the BPF LSM. The chart prints both after an install. See
 An `EbpfSentinelAgent` becomes a DaemonSet on every node it tolerates. The
 agent binds its API to loopback unless told otherwise, where neither the
 kubelet's probes nor the operator reach it, so `config.bindAddress` is
-`0.0.0.0`. A non-loopback address is refused at admission unless the API key
+`0.0.0.0`. On a loopback bind in plain HTTP the kubelet probes through the
+agent's own command in the container (`ebpfsentinel-agent health --probe live`
+or `ready`), since its HTTP probes cannot reach the pod's loopback. A non-loopback address is refused at admission unless the API key
 is required (`config.auth`) and the reader says either that the API carries
 TLS (`config.serverTls`) or that it does not (`allowPlaintextApi: true`). The
 kubelet probes `/healthz` and `/readyz` in TLS when `config.serverTls` is on
@@ -1903,6 +1906,14 @@ overlay setting it to anything but `refused` fails the render: the agents
 keep the document they run, and the event on the agent resource names
 `spec.config.raw` and `agent.config_writes`.
 
+The same holds for the rules written over the agent's API: the operator
+renders `agent.api_writes: refuse`, so a rule, policy or service created
+through the agent's REST API or CLI answers `409 Conflict` instead of being
+kept in the agent's [configuration overlay](../../operations/config-overlay.md),
+where it would make the agent run what the resource does not say. An overlay
+setting `agent.api_writes` to anything but `refuse` fails the render the same
+way. Change the resource instead.
+
 ### Inside selected pods
 
 Where the node agent's coverage verdict names a pod it misses for a reason only
@@ -2132,6 +2143,17 @@ should go too:
 ```bash
 kubectl delete ebpfsentinelagents --all --all-namespaces --wait
 ```
+
+An agent pins its links on the node's bpffs (`config.bpfToken.pinLinksOnNode`)
+so its hooks outlive a crash, which also means deleting its DaemonSet alone
+would leave every node enforcing with no agent. Deleting an agent resource
+therefore runs a cleanup: the operator deletes the agent's DaemonSet, then
+applies a short-lived DaemonSet named `<agent>-uninstall`, scheduled like the
+agent, whose pod on each node runs `ebpfsentinel-agent uninstall` against the
+node's bpffs. Once every node has finished, the operator deletes it, files
+`Released` and takes the finalizer off. A node that has not finished within 240
+seconds gets a `HooksLeft` warning naming the command to run there, and the
+resource goes anyway, so a broken node never holds a deletion forever.
 
 With tamper protection on, both steps are refused to everyone but the named
 service accounts, so run them as one:

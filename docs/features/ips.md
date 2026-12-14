@@ -22,7 +22,7 @@ The listing says so too, so a conflict does not have to be caught in the boot lo
 ### Blacklist Management
 
 - **Auto-blacklist** - IPs are added automatically when block-mode rules match often enough
-- **TTL** - blacklist entries expire after `max_blacklist_duration_secs`, which is also the window over which detections are counted
+- **TTL** - blacklist entries expire after `max_blacklist_duration_secs`, which is also the window over which detections are counted. The firewall entry carries the deadline itself, so a block ends at its time in the kernel even while the agent is stopped
 - **Dry run** - `ips.mode: alert` still records what would have been blocked, but installs nothing in the kernel
 - **Capacity** - once `max_blacklist_size` is reached, further blacklisting is refused until entries expire, nothing is evicted
 - **Whitelist** - IPs that should never be blocked (management networks, known-good services)

@@ -246,9 +246,11 @@ sudo /usr/local/share/ebpfsentinel/uninstall.sh            # stop, detach, unpin
 sudo /usr/local/share/ebpfsentinel/uninstall.sh --purge    # and remove /etc/ebpfsentinel and /var/lib/ebpfsentinel
 ```
 
-It stops and disables both units, removes what `install.sh` wrote under
-`/usr/local`, unmounts and removes the bpffs pins under `/sys/fs/bpf/ebpfsentinel*`
-so the programs are detached from every interface, and ends by listing what it
+It stops and disables both units, runs `ebpfsentinel-agent uninstall` to take
+off the link pins the agent leaves so its hooks outlive a crash, removes what
+`install.sh` wrote under `/usr/local`, unmounts and removes the bpffs pins under
+`/sys/fs/bpf/ebpfsentinel*` (the link directory `ebpfsentinel-links` included,
+for a binary already gone) so the programs are detached from every interface, and ends by listing what it
 left behind and why. On a host where the package manager owns these files it
 says so and prints the `apt-get` or `dnf` command instead of deleting anything.
 

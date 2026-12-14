@@ -175,9 +175,16 @@ sudo apt-get purge  ebpfsentinel        # and removes both
 sudo dnf remove ebpfsentinel            # keeps both; rpm has no purge
 ```
 
-Either way the units are stopped and disabled first, and the bpffs pins under
-`/sys/fs/bpf/ebpfsentinel*` are unmounted and removed, so the programs are
-detached from every interface and nothing of the datapath outlives the package.
+Either way the units are stopped and disabled first, then the package runs
+`ebpfsentinel-agent uninstall` while the binary is still there, which removes
+the link pins the agent leaves on purpose so its hooks outlive a crash
+(`/sys/fs/bpf/ebpfsentinel-links`, see
+[Enforcement after the agent exits](../enforcement-after-exit.md)). The bpffs
+pins under `/sys/fs/bpf/ebpfsentinel*`, the link directory included, are then
+unmounted and removed as a fallback, so the programs are detached from every
+interface and nothing of the datapath outlives the package. An upgrade does
+none of this: the links stay, and the new agent adopts them without a moment
+unfiltered.
 What survives a plain removal is the configuration and the state directory, on
 purpose: the state holds the alerts, the flows, the captures and the API key.
 

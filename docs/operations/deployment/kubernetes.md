@@ -60,12 +60,13 @@ own subcommands through `kubectl exec`.
 |--------|------|
 | `ServiceAccount` | `serviceAccount.create` (default `true`) |
 | `ConfigMap` holding `config.yaml` | always |
-| `Service`, headless `ClusterIP`, ports `http` 8080, `grpc` 50051, `metrics` 9090 | always |
+| `Service`, headless `ClusterIP`, ports `http` 8080, `grpc` 50051, `metrics` 9090 | `agent.bindAddress` other than loopback (the API is exposed, see [The API stays on the node](#the-api-stays-on-the-node)) |
 | `DaemonSet` | always |
 | `ClusterRole` + `ClusterRoleBinding` (`pods`: `get`, `list`, `watch`; `namespaces`: `list`, `watch`) | `container.kubernetes.enabled` |
 | The same `ClusterRole` widened with `list`, `watch` on `services`, `networkpolicies` and `endpointslices` | `container.kubernetes.networkPolicy.mode` other than `off` |
 | The same `ClusterRole` widened with `list`, `watch` on `services` and `endpointslices` | `container.kubernetes.clusterIp.enabled` |
-| `ServiceMonitor` | `metrics.serviceMonitor.enabled` |
+| `ServiceMonitor` | `metrics.serviceMonitor.enabled`, which needs an exposed bind and `agent.tls.enabled` |
+| A `DaemonSet` named `<release>-uninstall`, its `ServiceAccount`, a `Role` and a `Job` waiting on it, as `pre-delete` hooks | `uninstall.hook.enabled` and `daemonset.bpfToken.pinLinksOnNode` (both default `true`) |
 | `PrometheusRule` | `metrics.prometheusRule.enabled` |
 | `PodDisruptionBudget` | `podDisruptionBudget.enabled` |
 | `NetworkPolicy` | `networkPolicy.enabled` |
@@ -118,7 +119,7 @@ one rather than as a blanket requirement:
 | `seccompProfile: Unconfined` and `appArmorProfile: Unconfined` on both containers | the agent unshares a user namespace and loads eBPF through its token without `CAP_SYS_ADMIN`; the warden issues `fsconfig`, netlink and `bpf` | `baseline` |
 | `allowPrivilegeEscalation: true` on the agent | it gains inside its own user namespace the capabilities it holds none of on the host | `restricted` |
 | hostPath volumes (`/sys/fs/bpf`, `/sys/kernel/debug`, `/sys/kernel/security`, `/sys/fs/cgroup`, `/proc`, the state directory, `/etc/machine-id`) | the programs, the pinned maps and the node's procfs live on the node, not in the pod | `baseline` |
-| Host ports 8080, 50051 and 9090 | `hostNetwork` makes every declared port a host port | `baseline` |
+| Host ports 8080, 50051 and 9090, on an exposed bind only (none on the default loopback bind) | `hostNetwork` makes every declared port a host port | `baseline` |
 
 Cross-container DLP is not on that list, and `hostPID` is in neither the
 chart's list nor an API server's verdict. The rest of the list stands: a node
@@ -222,8 +223,12 @@ bpffs belongs to root, so its uid could not create a mountpoint there. Set
 minikube, whose node has no bpffs; the links then go with the pod. On a real
 node leave it `true`.
 
-Probes: liveness on `/healthz`, readiness on `/readyz`, both on the `http` port.
-`/readyz` fails while the eBPF programs are not loaded, while a kernel helper
+Probes: on the default loopback bind, liveness and readiness run the agent's
+own command in the container (`ebpfsentinel-agent health --probe live` and
+`--probe ready`, against `127.0.0.1`), since the kubelet cannot reach a
+listener bound to the pod's loopback. On an exposed bind they are HTTP probes
+on `/healthz` and `/readyz` on the `http` port, over HTTPS when `agent.tls` is
+on. `/readyz` fails while the eBPF programs are not loaded, while a kernel helper
 one of them needs is missing, while an attach is blocked by a program already on
 the interface, and while the datapath has gone 60s without a ring-buffer pass -
 a wedged reader task, reported as `datapath_stalled_secs`. A reader passes every
@@ -297,9 +302,9 @@ attached, reports `ebpfsentinel_bpf_token_used 0` and answers `503` on
 | Key | Default | Description |
 |-----|---------|-------------|
 | `agent.interfaces` | `[]` | Node interfaces to attach to. No name fits every node, so the chart sets none and refuses to render until this is set (or `configOverride` carries the whole file) |
-| `agent.bindAddress` | `0.0.0.0` | Listen address for HTTP, gRPC and metrics |
+| `agent.bindAddress` | `127.0.0.1` | Listen address for HTTP, gRPC and metrics. Loopback keeps the API on the node: no port, no Service, exec probes. Any other address exposes it on every address of the node, and needs `agent.tls` (see [The API stays on the node](#the-api-stays-on-the-node)) |
 | `agent.allowUnauthenticatedApi` | `false` | Lets the agent boot on a non-loopback bind with `auth.enabled: false`. Off, because authentication is on by default; turning it on leaves the firewall, IPS and config-reload routes open to anything that can reach the pod |
-| `agent.allowPlaintextApi` | `true` | Lets the agent serve a non-loopback bind without TLS. On, because the pod binds `0.0.0.0` and the chart ships no certificate, so the key and the configuration cross the cluster network in the clear. Mount a certificate under `agent.tls` and set this `false`, or carry mTLS in a service mesh |
+| `agent.allowPlaintextApi` | `false` | Lets the agent serve a non-loopback bind without TLS. Off: the chart refuses to render an exposed bind without `agent.tls`, because the key and the configuration would cross the cluster network in the clear. Set it only where a service mesh carries mTLS |
 | `auth.enabled` | `true` | Establish a principal before the control API answers. `/healthz` and `/readyz` stay public whatever it says |
 | `auth.existingSecret` / `auth.secretKey` | `""` / `api-key` | A Secret holding the API key. When empty, the agent draws one at first start and writes it to `/var/lib/ebpfsentinel/auth/api-key` in the pod (the state volume, `/var/lib/ebpfsentinel/k8s/<ns>/<release>/auth/api-key` on the node); the log names the path, never the key |
 | `metrics.authRequired` | `false` | Require the key on `/metrics` too. Needs `auth.existingSecret`, since Prometheus cannot read a key the agent drew for itself |
@@ -329,7 +334,7 @@ attached, reports `ebpfsentinel_bpf_token_used 0` and answers `503` on
 | `daemonset.tailoredSeccomp.kubeletRootDir` | `/var/lib/kubelet` | The kubelet's root directory on the nodes |
 | `daemonset.resources` | 256Mi/100m requests, 512Mi/1 CPU limits | Agent resources; the limit covers the startup peak, see [Resource Limits](../performance-tuning.md#resource-limits) |
 | `daemonset.updateStrategy` | `RollingUpdate`, `maxUnavailable: 1` | |
-| `daemonset.tolerations` | `[{operator: Exists}]` | Schedules on every node, control plane included |
+| `daemonset.tolerations` | `[{operator: Exists}]` | Schedules on every node, control plane included: a security agent covers the nodes that run the cluster too. To leave the control plane out, list only the taints you accept, or set `affinity` with a `DoesNotExist` match on `node-role.kubernetes.io/control-plane`. The uninstall hook uses the same scheduling |
 | `daemonset.nodeSelector`, `affinity`, `priorityClassName` | empty | Scheduling |
 | `daemonset.podLabels`, `podAnnotations` | `{}` | |
 | `daemonset.extraEnv`, `extraVolumes`, `extraVolumeMounts`, `extraContainers`, `initContainers` | `[]` | Extension points |
@@ -362,6 +367,9 @@ other domain setting go through `configOverride`.
 | `metrics.prometheusRule` | `enabled: false`, `labels: {}`, `rules: []` | Empty `rules` uses the built-in set |
 | `podDisruptionBudget` | `enabled: false`, `maxUnavailable: 1` | |
 | `networkPolicy` | `enabled: false`, `extraIngress: []`, `extraEgress: []` | Ingress on the three ports, egress unrestricted |
+| `uninstall.hook.enabled` | `true` | Run `ebpfsentinel-agent uninstall` on every node at `helm uninstall`, see [Upgrade, rollback, uninstall](#upgrade-rollback-uninstall) |
+| `uninstall.hook.timeoutSeconds` | `240` | How long `helm uninstall` waits for every node before it reports the hook failed |
+| `uninstall.hook.kubectlImage`, `pauseImage` | `registry.k8s.io/kubectl`, `registry.k8s.io/pause` | Images of the waiting Job and of the container that holds each node's finished cleanup pod; mirror them in an air-gapped registry |
 | `serviceAccount` | `create: true`, `name: ""`, `annotations: {}` | |
 | `configOverride` | `""` | A whole `config.yaml`; when set, every `agent.*` value and domain toggle is ignored |
 
@@ -387,15 +395,17 @@ helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentin
 ### Full configuration
 
 `configOverride` replaces the rendered file with your own. Keep `agent.interfaces`,
-the ports and `bpf_token.bpffs_path` consistent with the pod: the probes read the
-`http` port and the bpffs path must match `daemonset.bpfToken.bpffsPath`.
+the bind address, the ports and `bpf_token.bpffs_path` consistent with the pod:
+the probes follow `agent.bindAddress` and `agent.httpPort` from the values, not
+from your file, and the bpffs path must match `daemonset.bpfToken.bpffsPath`. On
+the loopback bind the exec probes speak plain HTTP to `127.0.0.1`, so leave
+`agent.tls` out of the file there.
 
 ```yaml
 configOverride: |
   agent:
     interfaces: [eth0]
-    bind_address: 0.0.0.0
-    allow_plaintext_api: true
+    bind_address: 127.0.0.1
     http_port: 8080
     grpc_port: 50051
     metrics_port: 9090
@@ -601,6 +611,39 @@ no key is ever written into the ConfigMap. `metrics.authRequired` is `false`
 out of the box so a ServiceMonitor scrapes the counters without the key; set it
 `true` with a Secret named and the ServiceMonitor presents that Secret.
 
+## The API stays on the node
+
+The control API writes firewall rules, arms the IPS and reloads the
+configuration. The chart binds it to `127.0.0.1` by default: the pod runs on
+the host network, so any other address opens it on every address of the node,
+and a NetworkPolicy does not reach a host-network pod under most CNIs. On the
+loopback bind the chart declares no container port, renders no Service and no
+ServiceMonitor, and probes through the agent's own command.
+
+Reach it from the node's pod:
+
+```bash
+kubectl -n ebpfsentinel exec ds/ebpfsentinel -c agent -- ebpfsentinel-agent status
+kubectl -n ebpfsentinel port-forward pod/<pod> 8080:8080
+```
+
+To reach it from the cluster (a dashboard, the operator, a scraper), expose it
+with a certificate:
+
+```bash
+helm upgrade --install ebpfsentinel oci://ghcr.io/ebpfsentinel/charts/ebpfsentinel \
+  -n ebpfsentinel --set agent.interfaces='{eth0}' \
+  --set agent.bindAddress=0.0.0.0 \
+  --set agent.tls.enabled=true \
+  --set agent.tls.certPath=/etc/ebpfsentinel/tls/tls.crt \
+  --set agent.tls.keyPath=/etc/ebpfsentinel/tls/tls.key \
+  -f tls-volume-values.yaml   # daemonset.extraVolumes + extraVolumeMounts for the Secret
+```
+
+The render is refused for an exposed bind without `agent.tls` unless
+`agent.allowPlaintextApi` is set, which is only for a service mesh that
+carries mTLS on the node's traffic.
+
 ## NetworkPolicy
 
 `networkPolicy.enabled` admits ingress on the HTTP, gRPC and metrics ports and
@@ -622,8 +665,33 @@ helm rollback ebpfsentinel -n ebpfsentinel
 helm uninstall ebpfsentinel -n ebpfsentinel
 ```
 
-Uninstalling detaches every program: the eBPF links belong to the agent
-process and go with it.
+The agent's links are pinned on each node's bpffs and keep enforcing after
+the pod is gone (see [Enforcement after the agent exits](../enforcement-after-exit.md)),
+so deleting the DaemonSet alone would leave every node filtering with nothing
+to drive it. `helm uninstall` therefore runs a `pre-delete` hook first: a
+short-lived DaemonSet, `<release>-uninstall`, whose pod on each node runs
+`ebpfsentinel-agent uninstall` with the node's bpffs mounted, and a Job that
+waits until every node has finished, within `uninstall.hook.timeoutSeconds`
+(240 by default). The hook's objects are deleted once it succeeds; then the
+release goes, the agent stops, and with the pins gone nothing is left
+attached. The hook schedules like the agent (same tolerations, node selector
+and affinity), so it reaches every node the agent ran on.
+
+The hook is rendered only with `daemonset.bpfToken.pinLinksOnNode=true` (the
+default): without it the links go with the pod. When it fails, the release is
+left in place; read the logs of the `<release>-uninstall` pods, then run
+`helm uninstall --no-hooks` to remove the release anyway.
+
+With `uninstall.hook.enabled=false` or `helm uninstall --no-hooks`, nothing
+takes the hooks off. Run the command on each node before deleting, or the
+links stay until the node reboots:
+
+```bash
+for pod in $(kubectl -n ebpfsentinel get pods -l app.kubernetes.io/name=ebpfsentinel -o name); do
+  kubectl -n ebpfsentinel exec "$pod" -c agent -- ebpfsentinel-agent uninstall
+done
+helm uninstall ebpfsentinel -n ebpfsentinel --no-hooks
+```
 
 ## Enterprise
 
