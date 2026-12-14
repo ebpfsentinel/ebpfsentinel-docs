@@ -372,6 +372,11 @@ the trial gives four weeks of Enterprise in all. Once the grace has passed, the 
 traffic. Buying a subscription and issuing a key from it is what carries your agents
 on.
 
+The trial also opens the analytics screens, on a sample, and stores up to 100 MB
+for each agent whose deployment has telemetry turned on; **Storage during the
+trial** under the trial key shows how much is used. See
+[During a trial](analytics.md#during-a-trial).
+
 ### Design partner key
 
 An organisation we have agreed to take on as a design partner is owed a year

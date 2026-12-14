@@ -75,8 +75,10 @@ The same list, **What telemetry sends**, is public at
 version, so it can be read before anybody has an account.
 
 - **Turn telemetry on** needs a plan carrying the hosted analytics add-on, see
-  [Hosted analytics](billing-and-licence-keys.md#hosted-analytics); without it
-  the screen says so and points at **Billing**. It agrees to that list as it
+  [Hosted analytics](billing-and-licence-keys.md#hosted-analytics), or a trial
+  key still in force, which stores a few megabytes per agent, see
+  [During a trial](analytics.md#during-a-trial); without either the screen says
+  so and points at **Billing**. It agrees to that list as it
   stands that day. If the list
   changes later, nothing new is sent until somebody turns telemetry off and on
   again to agree to the new one.

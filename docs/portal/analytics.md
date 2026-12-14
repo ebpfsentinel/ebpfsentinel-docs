@@ -19,13 +19,40 @@ addresses, process names and file paths stay on the machine that saw them. The
 one thing derived from an address that leaves is the country an alert's source
 resolved to, as two letters, resolved on your machine.
 Nothing arrives until the plan carries the hosted analytics add-on, see
-[Hosted analytics](billing-and-licence-keys.md#hosted-analytics), telemetry is
+[Hosted analytics](billing-and-licence-keys.md#hosted-analytics), or the
+organisation holds a trial key still in force, see
+[During a trial](#during-a-trial), telemetry is
 turned on for a deployment and its agents hold an ingest token, see
 [Deployments and Agents](deployments-and-agents.md#telemetry).
 
 While no deployment has telemetry switched on, the screen says so first, with
 **Turn it on for a deployment**, and the views that would only show zeros are
 folded under **Show the empty panels**.
+
+## During a trial
+
+While the organisation holds a trial key and no plan carrying the hosted
+analytics add-on, the screens show a sample rather than what your agents sent:
+**These figures are a sample** heads the screen, every chart is marked
+**Sample**, and **Add analytics to a subscription** leads to the subscribe
+screen. The sample is drawn by the portal and named after your own deployments
+and machines, so the screens read the way they will once the add-on is held;
+none of its figures is what a machine sent. The fleet screens, deployments and
+agents, always show your own machines.
+
+Telemetry can still be turned on for a deployment during the trial, and what
+its agents send is stored up to a quota: 100 MB for each agent in service over
+the whole trial, pooled across the estate, so one busy agent may use what a
+quiet one leaves. **Storage during the trial**, on **Licence keys** under the
+trial key, shows what was used per agent on average and by the estate against
+the quota. Once the quota is reached, the agents keep running and stay
+enrolled, and the portal stores no more readings until the trial ends or the
+add-on is bought.
+
+Each reading sent under a trial is kept as long as the trial lasts: fourteen
+days after it arrives, or 365 days on a design partner key. Once the key has
+ended, nothing more is stored, and nothing sent under it is shown. The real
+figures start the day the add-on is bought; the sample does not come back.
 
 ## The window at a glance
 
