@@ -97,7 +97,7 @@ Enterprise kind, reconciled only when the licence carries `ai-llm-security`, whi
 
 `ebpfsentinel.io/v1`, plural `alertpolicies`, namespaced.
 
-`AlertPolicy` configures where the agent's alerts go, and how many of the same alert it will send before it starts collapsing them. A route naming a destination whose block is missing is a route that silently sends nowhere, so the block a destination reads has to be there. The rule covers `otlp` because that route has no per-route field to fall back on: a webhook route carries its own URL and an email route carries its own recipient, while an OTLP route reads the one collector configured on the policy.
+`AlertPolicy` configures where the agent's alerts go, and how many of the same alert it will send before it starts collapsing them. A route naming a destination whose block is missing is a route that silently sends nowhere, so the block a destination reads has to be there. The rule covers `otlp` because that route has no per-route field to fall back on: a webhook route carries its own URL and an email route carries its own recipient, while an OTLP route reads the one collector configured on the policy. Every agent sends to its log and to OTLP; a collector receiving the OTLP stream routes it to any SIEM, pager or chat. The `email` and `webhook` routes, and the `smtp` relay they read, are sent only by the enterprise edition under a licence carrying `alert-notifications` (Professional and up). Without that feature, or on an agent of the OSS edition, they are left out of the agent's document, and the resource's status says so: the `Licensed` condition names the feature, the `Ready` condition the agents of the OSS edition.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -105,7 +105,7 @@ Enterprise kind, reconciled only when the licence carries `ai-llm-security`, whi
 | `enabled` | boolean | `true` | Turn alerting on or off. |
 | `otlp` | object |  | OTLP endpoint alerts are exported to as log records. |
 | `routes` | array of object | `[]` | Where alerts go. |
-| `smtp` | object |  | Mail relay used by the routes whose destination is `email`. |
+| `smtp` | object |  | Mail relay used by the routes whose destination is `email`. Read only by the enterprise edition under a licence carrying `alert-notifications`; left out of the document otherwise. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 | `throttleMax` | integer | `100` | Alerts allowed through per throttle window. Past it the agent keeps counting and stops sending. |
 | `throttleWindowSecs` | integer | `300` | Length of the window the throttle counts over, in seconds. |
@@ -563,9 +563,11 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `cgroupShaping` | array of object |  | Rates the traffic a workload sends is held to, by its cgroup. The first rule whose workload matches a cgroup is the one it is held to, so a narrow rule goes above a wide one. Needs the `fq` qdisc on the interfaces the traffic leaves by, which is what holds a packet until its departure time. At most 256 items. |
 | `classifiers` | array of object | `[]` | Classifiers mapping packets onto queues. |
 | `enabled` | boolean | `true` | Turn traffic shaping on or off. |
+| `installFq` | boolean | `false` | Put the `fq` qdisc at the root of an attached interface that lacks it, once a shaped pipe or a workload rate is to be paced there. Off by default, because it replaces the root qdisc that was there; without it such an interface is reported and its pipes police instead. |
 | `pipes` | array of object | `[]` | Shaping pipes. |
 | `queues` | array of object | `[]` | Queues, each attached to a pipe. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
+| `untrustedDscpInterfaces` | array of string |  | Interface names, not interface groups, whose arriving DSCP is not trusted: a packet arriving on one has its code point reset to best effort before it is classified, so a sender beyond the boundary cannot pick its own class. A classifier's `setDscp` still marks it afterwards. Empty trusts every interface. Read when the agent starts. At most 256 items. |
 
 ## RateLimitPolicy
 
@@ -620,6 +622,7 @@ Enterprise kind, reconciled only when the licence carries `advanced-rbac`, which
 |-------|------|---------|-------------|
 | `enabled` | boolean | `true` | Turn multi-WAN routing on or off. |
 | `gateways` | array of object | `[]` | Upstream gateways. |
+| `policies` | array of object |  | Routing policies: traffic selected by source, zone, mark or DSCP leaves through a named gateway, while its health check holds, or is looked up in a named table, instead of following the elected default route. Written as kernel routing rules, IPv4 only, by an agent holding `CAP_NET_ADMIN` in the host network namespace. At most 256 items. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 
 ## SIEMExport

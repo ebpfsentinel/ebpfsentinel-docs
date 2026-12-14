@@ -35,6 +35,7 @@ NAT rules can be scoped to specific interface groups using the `interfaces` fiel
 ## Limits
 
 - Maximum 256 SNAT/DNAT rules per direction (IPv4), 128 per direction (IPv6)
+- Rules are tried one by one in list order, and the first that matches applies. That scan runs on every packet travelling in the rule's direction, not once per connection: only the replies of a translated flow are found by a table lookup (`NAT_DNAT_REVERSE`, `NAT_SNAT_REVERSE`). The cost of a rule therefore grows with its place in the list, so put the rules carrying the most traffic first. There is no hash or prefix index over the rules
 - Port ranges must have `start <= end`
 - A rule belongs to one address family: its addresses and its match CIDRs must all be IPv4 or all be IPv6
 
@@ -60,7 +61,7 @@ Both programs support IPv4 and IPv6 with full checksum recalculation. Rule scann
 | GET | `/api/v1/nat/status` | Enabled status and rule count |
 | GET | `/api/v1/nat/rules` | List all NAT rules (SNAT + DNAT with direction field) |
 
-NPTv6 rules created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+NPTv6 rules created or deleted through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 Each item of `GET /api/v1/nat/rules` carries:
 

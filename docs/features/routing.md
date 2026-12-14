@@ -56,7 +56,47 @@ Electing a gateway is only half the job: the agent then rewrites the host defaul
 
 The route is written only when the election changes, and a write that fails (missing capability, unreachable warden, unknown interface) is logged and retried on the next probe. When every gateway is down the last programmed route is left in place - there is no better path to switch to - and a `WAN_ALL_DOWN` alert is raised.
 
-Selection is health and priority only. Per-destination or per-country gateway choice is not part of the OSS routing engine.
+The election is health and priority only; choosing a gateway for part of the traffic is what policies are for.
+
+## Routing Policies
+
+A policy sends the traffic it selects through a named gateway, or looks it up in a named routing table, instead of the elected default route. It selects by source prefix, by the zone the traffic arrives from, by firewall mark, by DSCP, or by several of these at once. Typical uses: a branch network on its own uplink, a guest zone kept off the main link, voice on the link with the lowest latency.
+
+```yaml
+routing:
+  policies:
+    - id: branch
+      priority: 10
+      match:
+        source: "10.20.0.0/16"
+      gateway: 2
+    - id: guests
+      priority: 20
+      match:
+        zone: guest
+      gateway: 2
+```
+
+How it is written:
+
+| What | Where |
+|------|-------|
+| One kernel rule per policy, one per interface for a zone | `ip rule` at preference `20000 + priority` |
+| A gateway's default route | table `2000 + gateway id` |
+| The main table's specific routes, kept first | `ip rule` at preference `19999`, `suppress_prefixlength 0` |
+
+The rule at `19999` means a policy moves only the traffic that would have left by the default route: a connected subnet or a more specific route of the main table still wins, so a selected source keeps reaching its own neighbours.
+
+Policies follow the gateways' health. When a gateway is down or disabled, the policies through it are withdrawn and their traffic follows the elected default route; they are written back when the gateway recovers. The agent rewrites its rules only when what they compile into changes.
+
+The kernel's routing rules are the mechanism, not an eBPF program: the rules are evaluated by the kernel's own FIB lookup for both the agent's traffic and the traffic it forwards, and the capability report names the entry `routing_policies` with the fallback in force where it is inactive (every packet on the elected default route). Limits, each stated rather than worked around:
+
+- IPv4 only.
+- No selector by process or workload: a workload's traffic is selected by the mark a firewall rule gives it.
+- A rootless agent refuses policies: the warden brokers the main table's default route and no routing rule, so policy routing needs `CAP_NET_ADMIN` on the agent.
+- Policies come from the configuration file and a reload; the API lists them and does not write them.
+
+Integration suite `179-routing-policy-split.bats` splits traffic by source and by zone between two real uplinks on the 3-VM lane and withdraws the policies while their gateway fails its health check.
 
 ## REST API
 
@@ -65,9 +105,10 @@ Selection is health and priority only. Per-destination or per-country gateway ch
 | GET | `/api/v1/routing/status` | Enabled status and gateway count |
 | GET | `/api/v1/routing/gateways` | List gateways with current health status |
 | GET | `/api/v1/routing/routes` | Default route currently in effect (empty when no gateway is usable) |
+| GET | `/api/v1/routing/policies` | Routing policies, each `in_force`, `withdrawn` or `disabled`, and whether the kernel holds them |
 | POST | `/api/v1/routing/gateways` | Add a gateway |
 | DELETE | `/api/v1/routing/gateways/{id}` | Remove a gateway |
 
-Gateways created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+Gateways created or deleted through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 See [REST API Reference](../api-reference/rest-api.md) for details.

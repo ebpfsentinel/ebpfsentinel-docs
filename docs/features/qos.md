@@ -38,16 +38,41 @@ Each pipe defines a traffic shaping profile:
 | `delay` | Latency added to every packet of the flow, in milliseconds |
 | `loss` | Random packet drop probability (0.0-100.0), for link degradation simulation |
 | `direction` | Hook the pipe shapes: `egress`, `ingress`, or `both` |
+| `mode` | `shape` (the default) makes traffic above the rate wait; `police` drops it |
+| `horizon_ms` | Longest a shaped packet may wait before it is dropped instead (default 2000) |
 
 **One cap per pipe.** The token bucket belongs to the pipe, not to the flow: a pipe declaring 100 Mbps caps everything classified into it at 100 Mbps in total, however many flows there are. The bucket entry is shared by every CPU, so accounting under a multi-queue NIC is approximate at the individual packet level and exact over any meaningful interval.
 
 **A share per queue.** Each enabled queue of a pipe also owns a bucket, refilled at `weight / sum of the pipe's enabled weights` of the pipe's rate and holding the same part of its burst (never less than one 1514-byte frame). A packet the queue's bucket covers passes and is charged to the pipe as well; one it does not cover passes only on credit the pipe has to spare, which is credit the other queues are not using. So a saturated pipe splits by weight, and a queue sending less than its share leaves the rest to whoever is sending: a queue alone on its pipe has all of it. A queue owed its share may run the pipe's bucket into debt by at most one burst, which the next refills pay back, so a pipe passes its rate plus at most two bursts over any interval.
 
-Tokens are refilled from `bpf_ktime_get_boot_ns` timestamps: one byte of credit per `ns_per_byte` elapsed, capped at the burst size. A packet that neither its queue's share nor the pipe's spare credit covers is dropped. The shaper drops rather than queues, so it keeps no backlog and runs no queue management: what exceeds the rate is shed at once, and ECN marking below is the only early signal a sender gets.
+Tokens are refilled from `bpf_ktime_get_boot_ns` timestamps: one byte of credit per `ns_per_byte` elapsed, capped at the burst size. A packet that neither its queue's share nor the pipe's spare credit covers is dropped. That is the `police` mode, and the fallback of the `shape` mode wherever a packet cannot be held (see [Shaping or Policing](#shaping-or-policing)).
 
 **Both hooks, one program.** `tc-qos` is attached to TC ingress and TC egress. A forwarded packet crosses both, so a pipe only accounts for a packet on the hook it declares - without that, a pipe would be charged twice for every forwarded packet and would enforce half its configured rate.
 
 **ECN before drops.** While the bucket a packet is passed on holds less than a quarter of its burst (the queue's for a packet within its share, the pipe's for one passed on spare credit), the packet is marked with ECN Congestion Experienced (`bpf_skb_ecn_set_ce`). An ECN-capable sender slows down before the bucket empties, which avoids the drop entirely.
+
+### Shaping or Policing
+
+A pipe in `shape` mode, the default, makes traffic above its rate wait instead of dropping it. On the egress hook of an interface whose qdisc honours a departure time, each queue of the pipe keeps the time of its next free slot. A packet leaves at the later of that slot and now, and moves the slot on by the time its bytes take at the queue's share of the pipe's rate; `tc-qos` writes that time into the packet (`bpf_skb_set_tstamp`) and the `fq` qdisc holds it until then. A sender above the rate sees its packets spaced out rather than lost, and TCP settles at the rate without the retransmissions a policer causes.
+
+The wait is bounded. A packet whose departure would fall more than `horizon_ms` ahead is dropped and counted, so a sender far above the rate does not grow an unbounded backlog inside `fq`, and a packet waiting more than half the horizon is marked ECN Congestion Experienced so an ECN-capable sender slows before the drop.
+
+Pacing is at the queue's share: `weight / sum of the pipe's enabled weights` of the pipe's rate. A shaped queue does not borrow what an idle neighbour leaves unused, as a policed one does, because a departure time already given out cannot be taken back. A queue alone on its pipe has all of it.
+
+A `shape` pipe polices instead, with the token buckets above, in two places:
+
+- On the ingress hook, because a received packet has already crossed the link and no qdisc stands between it and the stack.
+- On an interface whose qdisc does not honour a departure time: anything but `fq` at the root, or `mq` with `fq` under every queue. A departure time there would be ignored, and the horizon would turn the shaper into a policer dropping what it meant to space out.
+
+Which interfaces pace is decided when the programs load, from each attached interface's qdiscs. `qos.install_fq: true` puts `fq` at the root of an interface that lacks it, replacing what was there; it is off by default because the qdisc it replaces (often `fq_codel`) may be one you chose. Under the rootless split the agent cannot change a qdisc itself, so the warden does it, on the agent's interfaces and nothing else. Without it, run `tc qdisc replace dev <iface> root fq` and restart the agent.
+
+The capability entry `qos_departure_time` answers per host: active where at least one interface paces, inactive with the hint (set `qos.install_fq` or install `fq` by hand) otherwise, and not probed when QoS is off. See it with `ebpfsentinel-agent ebpf kernel-features`. Its fallback is the `police` behaviour.
+
+### DSCP Marking and the Trust Boundary
+
+A classifier with `set_dscp` writes that code point into every packet it matches, on both hooks: the IPv4 TOS byte with its header checksum patched, or the IPv6 traffic class. The two ECN bits are kept, so a mark by the shaper survives it. Equipment downstream (a WAN router, a switch with DSCP-based queues) then sees the class the agent decided rather than the one the sender asked for.
+
+`qos.untrusted_dscp_interfaces` names the interfaces at the edge of your network. A packet arriving on one has its DSCP reset to 0 before the classifiers see it, so a host beyond the boundary cannot place itself in the realtime class by setting EF on its own packets; a classifier's `set_dscp` can still mark it afterwards. The list is read when the programs load.
 
 ### Queue Features
 
@@ -66,6 +91,7 @@ Classifiers assign packets to queues based on match criteria:
 | Field | Description |
 |-------|-------------|
 | `queue_id` | Target queue for matched traffic |
+| `set_dscp` | DSCP code point written into what the classifier matches |
 | `priority` | Tie-break between classifiers sharing one lookup key (lower wins) |
 | `src_ip` | Source host, exact IPv4 address (omit = wildcard) |
 | `dst_ip` | Destination host, exact IPv4 address (omit = wildcard) |
@@ -237,7 +263,7 @@ ebpfsentinel-agent --output json qos status
 | POST | `/api/v1/qos/classifiers` | Create a classifier (requires `admin` role) |
 | DELETE | `/api/v1/qos/classifiers/{id}` | Delete a classifier (requires `admin` role) |
 
-Pipes, queues and classifiers created or deleted through these routes change the running agent only: the next configuration reload, and a restart, put back what the configuration file says. The answer to each write says so with the header `ebpfsentinel-lifetime: until-reload` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)); a change meant to last goes in the configuration file.
+Pipes, queues and classifiers created or deleted through these routes are kept in the agent's [configuration overlay](../operations/config-overlay.md), laid over the configuration file by every reload and every start, so they outlive both; the answer to each write carries `ebpfsentinel-lifetime: stored` ([Lifetime of a write](../api-reference/rest-api.md#lifetime-of-a-write)). An agent with no storage path answers `until-reload` instead, and one set to `agent.api_writes: refuse` answers `409` and changes nothing.
 
 See [REST API Reference](../api-reference/rest-api.md) for details.
 
@@ -260,13 +286,15 @@ See [REST API Reference](../api-reference/rest-api.md) for details.
 
 `tc-qos` is attached as a TC classifier on both hooks, through two entry points (`tc_qos` on egress, `tc_qos_ingress` on ingress) because the running hook cannot be read from the packet context. Each packet goes through:
 
-1. **Parse** - Extract L3/L4 headers (IPv4/IPv6, TCP/UDP), VLAN tag, DSCP value
+1. **Parse** - Extract L3/L4 headers (IPv4/IPv6, TCP/UDP), VLAN tag, DSCP value; reset the DSCP to 0 if the packet arrived on an interface in `QOS_DSCP_UNTRUSTED`
 2. **Classify** - Progressive wildcard lookup in `QOS_CLASSIFIERS`, run first within the packet's VLAN scope and then within the any-VLAN scope
 3. **Scope** - Skip the pipe if it does not shape this hook, does not cover this interface group, or belongs to another tenant
-4. **Loss** - If `loss > 0`, draw from `bpf_get_prandom_u32` and drop with the configured probability
-5. **Token buckets** - Refill the queue's bucket in `QOS_QUEUE_STATE` and the pipe's in `QOS_PIPE_STATE` from the elapsed time; pass the packet on the queue's share or on the pipe's spare credit, mark ECN CE if the bucket it passed on is running low, drop if neither covers it
-6. **Pace** - If `delay > 0`, set the packet's departure timestamp in `skb->tstamp` to `now + delay`, held back behind the flow's previous departure in `QOS_FLOW_STATE`
-7. **Count** - Add the outcome to the per-CPU `QOS_METRICS` slots. The shaper sends no per-packet event: on a saturated pipe that would be one event per packet, in the channel firewall and IDS alerts travel through, so the counters are its whole report
+4. **Mark** - If the classifier carries `set_dscp`, write it into the packet
+5. **Loss** - If `loss > 0`, draw from `bpf_get_prandom_u32` and drop with the configured probability
+6. **Shape** - For a `shape` pipe on egress through an interface in `QOS_EDT_INTERFACES`, take the queue's next slot in `QOS_QUEUE_EDT`, drop the packet if it lies past the horizon, otherwise stamp the departure and move the slot on
+7. **Token buckets** - For any other pipe, refill the queue's bucket in `QOS_QUEUE_STATE` and the pipe's in `QOS_PIPE_STATE` from the elapsed time; pass the packet on the queue's share or on the pipe's spare credit, mark ECN CE if the bucket it passed on is running low, drop if neither covers it
+8. **Delay** - If `delay > 0`, set the packet's departure timestamp in `skb->tstamp` to `now + delay`, held back behind the flow's previous departure in `QOS_FLOW_STATE`
+9. **Count** - Add the outcome to the per-CPU `QOS_METRICS` slots. The shaper sends no per-packet event: on a saturated pipe that would be one event per packet, in the channel firewall and IDS alerts travel through, so the counters are its whole report
 
 ### Maps
 
@@ -279,7 +307,9 @@ See [REST API Reference](../api-reference/rest-api.md) for details.
 | `QOS_PIPE_STATE` | Array | 64 | Per-pipe token bucket (tokens, last_refill_ns), shared across CPUs |
 | `QOS_FLOW_STATE` | LruPerCpuHashMap | 65536 | Per-flow pacing state (last departure time) |
 | `QOS_METRICS` | PerCpuArray | 6 | Per-CPU shaping counters, the program's only report |
-| `QOS_EDT_INTERFACES` | HashMap | 256 | Interfaces whose qdisc honours a departure time, where per-workload shaping acts |
+| `QOS_EDT_INTERFACES` | HashMap | 256 | Interfaces whose qdisc honours a departure time, where `shape` pipes and per-workload shaping pace |
+| `QOS_QUEUE_EDT` | Array | 256 | Per-queue next departure slot of a `shape` pipe, shared across CPUs |
+| `QOS_DSCP_UNTRUSTED` | HashMap | 256 | Interfaces whose arriving DSCP is reset to 0 |
 | `QOS_CGROUP_LINKS` | HashMap | 4096 | Container link ifindex to cgroup id, for traffic that leaves through a host-side veth |
 | `QOS_CGROUP_SHAPES` | HashMap | 4096 | cgroup id to rate (picoseconds per byte) and horizon |
 | `QOS_CGROUP_EDT` | HashMap | 4096 | cgroup id to next departure time |
@@ -297,8 +327,8 @@ See [REST API Reference](../api-reference/rest-api.md) for details.
 | 0 | `total_seen` | Total packets evaluated by the QoS classifier |
 | 1 | `shaped` | Packets successfully shaped (passed through token bucket) |
 | 2 | `dropped_loss` | Packets dropped by random loss emulation |
-| 3 | `dropped_queue` | Packets dropped because the pipe had no credit left |
-| 4 | `delayed` | Packets given a departure timestamp |
+| 3 | `dropped_queue` | Packets dropped because the pipe had no credit left, or a shaped packet would have waited past the horizon |
+| 4 | `delayed` | Packets given a departure timestamp, by a `shape` pipe or by `delay` |
 | 5 | `errors` | Processing errors (parse failures, map lookup errors) |
 
 Prometheus metrics:

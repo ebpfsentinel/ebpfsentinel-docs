@@ -7,6 +7,8 @@ The `qos` section configures kernel-side traffic shaping using pipes (the shaper
 ```yaml
 qos:
   enabled: false
+  install_fq: false            # Put fq at the root of an interface lacking it
+  untrusted_dscp_interfaces: [] # DSCP reset to best effort on arrival here
   pipes:
     - id: "wan-100m"
       bandwidth: "100mbps"     # Rate limit: 100mbps, 1gbps, 500kbps, 1000bps
@@ -14,6 +16,8 @@ qos:
       loss: 0.0                # Random loss percentage (0.0-100.0)
       burst: "64kb"            # Max burst size: 64kb, 1mb, 4096b
       direction: egress        # egress, ingress, or both
+      mode: shape              # shape (queue above the rate) or police (drop it)
+      horizon_ms: 2000         # Furthest a shaped packet may wait (1-60000)
       enabled: true
       interfaces: []           # Interface groups (empty = all). "!" prefix inverts.
   queues:
@@ -24,6 +28,7 @@ qos:
     - id: "voip"
       queue_id: "high-prio"    # Must reference an existing queue
       priority: 0              # Tie-break only (see below)
+      set_dscp: 46             # DSCP written into what it matches (0-63)
       interfaces: []           # Interface groups (empty = all). "!" prefix inverts.
       match:
         src_ip: "10.0.0.7"     # Single host
@@ -46,6 +51,8 @@ qos:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | bool | `false` | Enable QoS traffic shaping |
+| `install_fq` | bool | `false` | Put `fq` at the root of every attached interface whose qdisc does not honour a departure time, once a pipe in `shape` mode or a `cgroup_shaping` rule is to be paced there. Off by default because it replaces the root qdisc that was there (often `fq_codel`). Without it such an interface is reported and its pipes police. Under the rootless split the warden installs it, on the agent's interfaces only |
+| `untrusted_dscp_interfaces` | list | `[]` | Interface names whose arriving DSCP is not trusted. A packet arriving on one has its code point reset to 0 (best effort, ECN bits kept) before it is classified, so a sender beyond the boundary cannot pick its own class. Empty trusts every interface. At most 256. Read when the programs load: a change takes effect at the next restart |
 
 ### Pipes
 
@@ -59,6 +66,8 @@ A pipe is the shaper: it owns the rate cap, the burst allowance, the added laten
 | `loss` | f32 | `0.0` | Random packet loss percentage (0.0--100.0) |
 | `burst` | string | `"64kb"` | Maximum burst size (e.g., `"64kb"`, `"1mb"`, `"4096b"`). Must be above 0 on a pipe with a non-zero `bandwidth`, since a bucket that holds no token drops every packet |
 | `direction` | string | `"egress"` | Hook this pipe shapes: `egress`, `ingress`, or `both`. A forwarded packet crosses both hooks, so a pipe set to `both` is charged twice for it |
+| `mode` | string | `"shape"` | What happens to traffic above `bandwidth`. `shape` gives each packet a departure time the interface's `fq` qdisc holds it until, so the excess waits; `police` drops it. A `shape` pipe polices on the ingress hook and on an interface whose qdisc does not honour a departure time, where nothing could hold the packet |
+| `horizon_ms` | u32 | `2000` | How far ahead, in milliseconds, a shaped packet may be scheduled. A packet that would wait longer is dropped instead, and past half of it the packet is marked ECN Congestion Experienced. 1 to 60000. Ignored by a `police` pipe |
 | `enabled` | bool | `true` | Whether this pipe is active |
 | `interfaces` | list | `[]` | Interface groups this pipe applies to. Empty = all interfaces. Use `"!"` prefix for inversion (e.g., `"!lan"`) |
 | `tenant_id` | u32 | `0` | Tenant this pipe shapes. `0` is global and shapes traffic from every tenant. A non-zero value makes the kernel skip the pipe for packets resolved to another tenant, so the pipe's bandwidth becomes that tenant's share. An agent without tenant attribution resolves every packet to `0` |
@@ -91,6 +100,7 @@ Classifiers match traffic and assign it to a queue. They are **not** evaluated i
 | `priority` | u8 | `0` | Tie-break between classifiers sharing one lookup key (lower wins) |
 | `interfaces` | list | `[]` | Interface groups this classifier applies to. Empty = all. Use `"!"` prefix for inversion |
 | `tenant_id` | u32 | `0` | Tenant this classifier applies to. `0` is global. A non-zero value makes the kernel skip the classifier for packets resolved to another tenant, so two tenants can send matching traffic to different queues |
+| `set_dscp` | u8 | `null` | DSCP code point (0 to 63) written into every packet the classifier matches, ECN bits kept and the IP checksum fixed. `null` leaves the packet's own. Marking happens on both hooks, after any reset by `untrusted_dscp_interfaces` |
 | `match` | object | `{}` | Traffic match criteria (see below). Also accepted as `match_rule` |
 
 Maximum 1024 classifiers.

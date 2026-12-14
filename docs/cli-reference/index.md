@@ -459,7 +459,13 @@ Check agent liveness and readiness.
 
 ```bash
 ebpfsentinel-agent health
+ebpfsentinel-agent health --probe live     # print nothing, exit 0 only when /healthz answers 200
+ebpfsentinel-agent health --probe ready    # the same against /readyz
 ```
+
+`--probe` is what a container probe runs against an agent bound to loopback,
+which the kubelet's own HTTP probes cannot reach: the chart and the operator
+use it on their default bind. It speaks plain HTTP to `--host` and `--port`.
 
 ### metrics
 
@@ -1255,6 +1261,9 @@ ebpfsentinel-agent routing delete-gateway wan1
 
 # List routes and the gateway each resolves to
 ebpfsentinel-agent routing routes
+
+# List routing policies, each in force, withdrawn or disabled, with its rules
+ebpfsentinel-agent routing policies
 ```
 
 ### ids
@@ -1690,6 +1699,15 @@ ebpfsentinel-agent config schema ids
 
 # Reload the configuration from disk
 ebpfsentinel-agent config reload
+
+# What the control API wrote over the file, then one section of it
+ebpfsentinel-agent config overlay list
+ebpfsentinel-agent config overlay list --section ratelimit.rules
+
+# Drop one entry, a section, or every entry, then reload
+ebpfsentinel-agent config overlay drop --section ratelimit.rules --id api-burst
+ebpfsentinel-agent config overlay drop --section ratelimit.rules
+ebpfsentinel-agent config overlay drop --all
 ```
 
 `config show` always prints JSON, since the configuration is a document rather
@@ -1710,6 +1728,15 @@ line and column in the document sent, and exits non-zero.
 `config schema` prints the JSON Schema of a section
 (`GET /api/v1/config/{section}/schema`), read off the types the agent parses
 the file into, so an editor can offer the keys a section accepts.
+
+`config overlay list` prints what the control API wrote over the
+configuration file and keeps across reloads and restarts
+(`GET /api/v1/config/overlay`): each entry's section, id, whether it was
+written or removed, and who wrote it and when. `config overlay drop` takes
+entries back and reloads (`DELETE /api/v1/config/overlay`), so the agent runs
+what the file says for them; `--id` needs `--section`, and `--all` names
+nothing else. See [Configuration overlay](../operations/config-overlay.md).
+`config set` on a section also drops the overlay entries under it.
 
 ### dlp
 

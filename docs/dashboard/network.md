@@ -22,7 +22,7 @@ Each reads what the agent reports, not the file it was written in.
 | DDoS protection | `/ddos` | - | Live attacks beside the thresholds that declared them, and the history of past ones. Edited at `/ddos/edit` |
 | QoS shaping | `/qos` | - | Classifiers, queues and the pipes that cap them, drawn as a tree, chains switched off included. Edited at `/qos/edit` |
 | NAT | `/nat` | - | Translation rules split by direction, each in evaluation order, and the IPv6 prefix mappings. Edited at `/nat/edit` |
-| Policy routing | `/routing` | - | Gateways in failover order with the destinations riding on each, the first usable one marked as the route in force. Edited at `/routing/edit` |
+| Policy routing | `/routing` | - | Gateways in failover order with the destinations riding on each, the first usable one marked as the route in force, then the routing policies in the order the kernel tries them, each with what it selects, where it sends and whether it is in force or withdrawn. Edited at `/routing/edit` |
 | Load balancer | `/loadbalancer` | - | Services and their backends, each backend with the share its weight calls for beside the share of live connections it takes. Edited at `/loadbalancer/edit` |
 
 A rule proposed from a node's own observation opens in the firewall editor

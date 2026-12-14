@@ -156,31 +156,42 @@ declares the header on the success answers of every write route.
 |---|---|---|
 | `POST /api/v1/firewall/rules` | `until-restart` | The rule answers with `origin: "api"` and a reload keeps it beside the file's rules. A file rule with the same `id` replaces it at the next reload. |
 | `DELETE /api/v1/firewall/rules/{id}` | `until-reload` or `until-restart` | Answered per rule: `until-reload` for a rule the file gave, which comes back at the next reload; `until-restart` for a rule the API wrote, which neither a reload nor a restart brings back. |
-| `POST`, `DELETE /api/v1/firewall/l7-rules` | `until-reload` | |
+| `POST`, `DELETE /api/v1/firewall/l7-rules` | `stored` | Kept in the [configuration overlay](../operations/config-overlay.md). |
 | `PATCH /api/v1/ips/rules/{id}` | `until-reload` | |
 | `POST /api/v1/ips/blacklist` | `until-expiry` | |
 | `DELETE /api/v1/ips/blacklist/{ip}` | `stored` | |
-| `POST`, `DELETE /api/v1/ratelimit/rules` | `until-reload` | |
-| `POST`, `DELETE /api/v1/nat/nptv6` | `until-reload` | |
+| `POST`, `DELETE /api/v1/ratelimit/rules` | `stored` | Kept in the configuration overlay. |
+| `POST`, `DELETE /api/v1/nat/nptv6` | `stored` | Kept in the configuration overlay. |
 | `PUT /api/v1/aliases/{id}/content` | `until-restart` | The content stays while the alias stays external. |
-| `POST`, `DELETE /api/v1/ddos/policies` | `until-reload` | |
-| `POST`, `DELETE /api/v1/domains/blocklist` | `until-restart` | A reload rereads only whether DNS blocking is on. |
-| `POST`, `DELETE /api/v1/routing/gateways` | `until-reload` | |
-| `POST`, `DELETE /api/v1/zones` and `/api/v1/zones/policies` | `until-reload` | |
-| `POST`, `DELETE /api/v1/lb/services`, `POST /api/v1/lb/vips` | `until-reload` | |
+| `POST`, `DELETE /api/v1/ddos/policies` | `stored` | Kept in the configuration overlay. |
+| `POST`, `DELETE /api/v1/domains/blocklist` | `stored` | Kept in the configuration overlay. |
+| `POST`, `DELETE /api/v1/routing/gateways` | `stored` | Kept in the configuration overlay. |
+| `POST`, `DELETE /api/v1/zones` and `/api/v1/zones/policies` | `stored` | Kept in the configuration overlay. |
+| `POST`, `DELETE /api/v1/lb/services`, `POST /api/v1/lb/vips` | `stored` | Kept in the configuration overlay. |
 | `POST /api/v1/lb/vips/grant` | `until-restart` | The grant also ends when its seconds run out, and a reload that changes the elected role takes it back. |
-| `POST`, `DELETE /api/v1/qos/pipes`, `/api/v1/qos/queues`, `/api/v1/qos/classifiers` | `until-reload` | |
+| `POST`, `DELETE /api/v1/qos/pipes`, `/api/v1/qos/queues`, `/api/v1/qos/classifiers` | `stored` | Kept in the configuration overlay. |
 | `POST /api/v1/responses/manual` | `until-expiry` | |
 | `DELETE /api/v1/responses/{id}` | `stored` | |
 | `POST /api/v1/alerts/{id}/false-positive`, `PATCH /api/v1/alerts/{id}/triage`, `POST /api/v1/alerts/triage` | `stored` | |
 | `POST /api/v1/learning/sessions`, `POST /api/v1/learning/sessions/{id}/stop` | `stored` | |
 | `POST /api/v1/captures/manual` | `until-restart` | A capture also ends at its duration. |
-| `PUT /api/v1/config/{section}` | `config-file` | |
+| `PUT /api/v1/config/{section}` | `config-file` | The overlay entries under the section are dropped: the file now says what the section holds. |
+| `DELETE /api/v1/config/overlay` | `stored` | The dropped entries stay dropped. |
 | `POST /api/v1/config/{section}/validate` | `none` | Nothing is written. |
 | `DELETE /api/v1/captures/{id}`, `POST /api/v1/trace`, `POST /api/v1/netpol/replay`, `POST /api/v1/conntrack/flush`, `DELETE /api/v1/dns/cache`, `POST /api/v1/threatintel/feeds/refresh`, `POST /api/v1/config/reload`, `POST /api/v1/agent/stop` | `none` | |
 
-A change meant to outlive a restart goes in the configuration file, through
-`PUT /api/v1/config/{section}` or by editing the file and reloading.
+A rule, policy, service or domain written through the routes marked
+"Kept in the configuration overlay" is written to the agent's store and laid
+over the configuration file by every reload and every start, so it outlives
+both. The answer says `until-reload` instead where the agent has no storage
+path, or where the file's section could not carry the entry. An agent set to
+`agent.api_writes: refuse` answers those routes `409 Conflict` and changes
+nothing: its configuration file is the only source, as on an agent the
+Kubernetes operator renders. See [Configuration overlay](../operations/config-overlay.md)
+for how the overlay composes with the file, how to read it and how to drop it.
+
+A change meant to live in the configuration file itself goes through
+`PUT /api/v1/config/{section}` or an edit of the file followed by a reload.
 
 ### Agent
 
@@ -411,6 +422,65 @@ is kept:
 A mask the file cannot answer is refused with `400 UNRESOLVED_MASK`, naming
 the key, rather than guessed at or written as asterisks; the way to change a
 secret is to write it out.
+
+An accepted write also drops every entry of the
+[configuration overlay](../operations/config-overlay.md) under that section:
+the section now says what it holds, and an entry the API wrote earlier is not
+laid over it again.
+
+#### GET /api/v1/config/overlay
+
+What the API wrote over the configuration file and keeps across reloads and
+restarts. Requires `viewer` role. `section` narrows the answer to one section
+by its dotted path, `tenant` to the writes made for one tenant.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" "http://localhost:8080/api/v1/config/overlay?section=ratelimit.rules"
+```
+
+```json
+{
+  "api_writes": "overlay",
+  "stored": true,
+  "entries": [
+    {
+      "section": "ratelimit.rules",
+      "id": "api-burst",
+      "change": "put",
+      "entry": {"id": "api-burst", "rate": 200, "burst": 400, "algorithm": "token_bucket"},
+      "written_at_ns": 1796000000000000000,
+      "author": "ops@example.com"
+    }
+  ]
+}
+```
+
+`api_writes` is the agent's `agent.api_writes`; `stored` is `false` on an
+agent with no storage path, where nothing is kept and a write lasts until the
+next reload. An entry is a `put` (the entry as the file would carry it, a
+string for a value list such as `dns.blocklist.domains`) or a `remove` (the
+id the API took out of the file's list). An unknown section answers
+`400 UNKNOWN_SECTION`.
+
+#### DELETE /api/v1/config/overlay
+
+Drop entries from the overlay and reload, so the agent runs again what the
+file says for them. Requires `admin` role. Name one entry
+(`section` and `id`), a whole section (`section`), or every entry
+(`all=true`):
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X DELETE \
+  "http://localhost:8080/api/v1/config/overlay?section=ratelimit.rules&id=api-burst"
+```
+
+The answer, `200`, lists the entries dropped under `dropped` and the reload
+under `reload` (`ok`, or `pending` when it had not finished in time). Naming
+nothing, or an `id` without its `section`, answers
+`400 OVERLAY_TARGET_REQUIRED`; an unknown section `400 UNKNOWN_SECTION`; an
+entry the overlay does not hold `404 OVERLAY_ENTRY_NOT_FOUND`; an agent with
+no storage path `503`. When the reload refuses the result, the entries are
+put back and the answer is `400 RELOAD_REFUSED`.
 
 #### POST /api/v1/config/{section}/validate
 
@@ -3425,6 +3495,32 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 [{"destination": "0.0.0.0/0", "gateway_id": "1", "gateway_ip": "192.168.1.1"}]
 ```
 
+#### GET /api/v1/routing/policies
+
+The routing policies the configuration holds, what each compiles into at the gateways' current health, and whether the kernel holds it. Policies are written by the configuration file and a reload, never by the API.
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/routing/policies
+```
+
+```json
+{
+  "policies": [
+    {"id": "branch", "priority": 10, "source": "10.20.0.0/16", "zone": null, "fwmark": null, "dscp": null,
+     "gateway_id": "2", "table": null, "enabled": true, "state": "in_force", "rules": 1}
+  ],
+  "written": true,
+  "error": null
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `policies[].state` | string | `in_force`, `withdrawn` (its gateway is down or disabled, or its zone holds no interface: the traffic follows the elected default route) or `disabled` |
+| `policies[].rules` | integer | Kernel rules the policy compiles into: one, or one per interface of its zone |
+| `written` | boolean | Whether the rules the kernel holds are the ones listed |
+| `error` | string | Why the last write failed (a rootless agent, a missing `CAP_NET_ADMIN`), until one succeeds |
+
 ### Zone Segmentation
 
 #### GET /api/v1/zones/status
@@ -4397,6 +4493,8 @@ reads one table for the write roles, and this column is checked against it.
 | GET | `/api/v1/config` | Yes | Current config |
 | POST | `/api/v1/config/reload` | Yes (admin) | Trigger reload |
 | PUT | `/api/v1/config/{section}` | Yes (admin) | Write one config section and reload |
+| GET | `/api/v1/config/overlay` | Yes | What the API wrote over the configuration file |
+| DELETE | `/api/v1/config/overlay` | Yes (admin) | Drop overlay entries and reload |
 | POST | `/api/v1/config/{section}/validate` | Yes (admin) | Check one config section without writing it |
 | GET | `/api/v1/config/{section}/schema` | Yes | JSON Schema of one config section |
 | GET | `/api/v1/ebpf/status` | Yes | eBPF program status |
@@ -4427,6 +4525,7 @@ reads one table for the write roles, and this column is checked against it.
 | POST | `/api/v1/routing/gateways` | Yes (admin) | Add a routing gateway |
 | DELETE | `/api/v1/routing/gateways/{id}` | Yes (admin) | Remove a routing gateway |
 | GET | `/api/v1/routing/routes` | Yes | Default route currently in effect |
+| GET | `/api/v1/routing/policies` | Yes | Routing policies, their state, and whether the kernel holds them |
 | GET | `/api/v1/zones/status` | Yes | Zone status |
 | GET | `/api/v1/zones` | Yes | List zones |
 | GET | `/api/v1/zones/policies` | Yes | List inter-zone policies |

@@ -142,6 +142,8 @@ as a changed configuration file, datapath included. Each is described in
 | `POST` | `/api/v1/captures/manual` | `capture start` | admin | none | Start a manual packet capture. |
 | `DELETE` | `/api/v1/captures/{id}` | `capture stop` | admin | none | Stop a running capture. |
 | `GET` | `/api/v1/config` | `config show` | viewer | none | Return the current (sanitized) agent configuration. |
+| `GET` | `/api/v1/config/overlay` | `config overlay list` | viewer | none | What the control API wrote over the configuration file, kept across reloads and restarts. |
+| `DELETE` | `/api/v1/config/overlay` | `config overlay drop` | admin | none | Drop overlay entries, so the file's value is in force again, and reload. |
 | `POST` | `/api/v1/config/reload` | `config reload` | admin | none | Trigger a configuration reload via the API. |
 | `PUT` | `/api/v1/config/{section}` | `config set` | admin | none | Write one section of the agent configuration file and reload. |
 | `POST` | `/api/v1/config/{section}/validate` | `config check` | admin | none | Check one section of the agent configuration file without writing it. |
@@ -240,6 +242,7 @@ as a changed configuration file, datapath included. Each is described in
 | `POST` | `/api/v1/responses/manual` | `responses create` | admin | none | Create a time-bounded response action. |
 | `DELETE` | `/api/v1/responses/{id}` | `responses revoke` | admin | none | Revoke a response action early. |
 | `GET` | `/api/v1/routing/gateways` | `routing gateways` | viewer | none | List routing gateways. |
+| `GET` | `/api/v1/routing/policies` | `routing policies` | viewer | none | Routing policies, each in force, withdrawn or disabled, and whether the kernel holds them. |
 | `POST` | `/api/v1/routing/gateways` | `routing add-gateway` | admin | none | Add a routing gateway. |
 | `DELETE` | `/api/v1/routing/gateways/{id}` | `routing delete-gateway` | admin | none | Remove a routing gateway. |
 | `GET` | `/api/v1/routing/routes` | `routing routes` | viewer | none | Effective default route(s) from gateway selection. |

@@ -266,6 +266,8 @@ are this edition's, decided by the same middleware as every other route.
 | `POST` | `/api/v1/captures/manual` | admin | `config:write` | none | Start a manual packet capture. |
 | `DELETE` | `/api/v1/captures/{id}` | admin | `config:write` | none | Stop a running capture. |
 | `GET` | `/api/v1/config` | viewer | `config:read` | none | Return the current (sanitized) agent configuration. |
+| `GET` | `/api/v1/config/overlay` | viewer | `config:read` | none | What the control API wrote over the configuration file. |
+| `DELETE` | `/api/v1/config/overlay` | admin | `config:write` | none | Drop overlay entries and reload. |
 | `POST` | `/api/v1/config/reload` | admin | `config:write` | none | Trigger a configuration reload via the API. |
 | `PUT` | `/api/v1/config/{section}` | admin | `config:write` | none | Write one section of the agent configuration file and reload. |
 | `POST` | `/api/v1/config/{section}/validate` | admin | `config:write` | none | Check one section of the agent configuration file without writing it. |
@@ -364,6 +366,7 @@ are this edition's, decided by the same middleware as every other route.
 | `POST` | `/api/v1/responses/manual` | admin | `ips:write` | none | Create a time-bounded response action. |
 | `DELETE` | `/api/v1/responses/{id}` | admin | `ips:write` | none | Revoke a response action early. |
 | `GET` | `/api/v1/routing/gateways` | viewer | `routing:read` | none | List routing gateways. |
+| `GET` | `/api/v1/routing/policies` | viewer | `routing:read` | none | Routing policies, their state, and whether the kernel holds them. |
 | `POST` | `/api/v1/routing/gateways` | admin | `routing:write` | none | Add a routing gateway. |
 | `DELETE` | `/api/v1/routing/gateways/{id}` | admin | `routing:write` | none | Remove a routing gateway. |
 | `GET` | `/api/v1/routing/routes` | viewer | `routing:read` | none | Effective default route(s) from gateway selection. |

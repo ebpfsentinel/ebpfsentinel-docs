@@ -35,7 +35,7 @@ nat:
 | `nptv6_rules` | list | `[]` | NPTv6 (RFC 6296) stateless IPv6 prefix translation rules |
 | `hairpin` | object | - | Hairpin NAT (NAT reflection) settings |
 
-Maximum 256 rules per direction (IPv4), 128 per direction (IPv6).
+Maximum 256 rules per direction (IPv4), 128 per direction (IPv6). Rules are tried in list order on every packet travelling in their direction and the first match applies, so the rules carrying the most traffic belong at the top. See [NAT limits](../features/nat.md#limits).
 
 ### Rule Fields
 
