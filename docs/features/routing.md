@@ -93,7 +93,7 @@ The kernel's routing rules are the mechanism, not an eBPF program: the rules are
 
 - IPv4 only.
 - No selector by process or workload: a workload's traffic is selected by the mark a firewall rule gives it.
-- A rootless agent refuses policies: the warden brokers the main table's default route and no routing rule, so policy routing needs `CAP_NET_ADMIN` on the agent.
+- A rootless agent has the warden write the rules, and the warden writes only those the configuration it started with compiles into: every policy and gateway it names, enabled or not, through any gateway's health. A policy added by a reload is refused until the warden policy is derived again (`ebpfsentinel-agent warden-policy`) and the warden restarted, and the capability report says so.
 - Policies come from the configuration file and a reload; the API lists them and does not write them.
 
 Integration suite `179-routing-policy-split.bats` splits traffic by source and by zone between two real uplinks on the 3-VM lane and withdraws the policies while their gateway fails its health check.
