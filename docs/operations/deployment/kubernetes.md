@@ -369,7 +369,7 @@ other domain setting go through `configOverride`.
 | `networkPolicy` | `enabled: false`, `extraIngress: []`, `extraEgress: []` | Ingress on the three ports, egress unrestricted |
 | `uninstall.hook.enabled` | `true` | Run `ebpfsentinel-agent uninstall` on every node at `helm uninstall`, see [Upgrade, rollback, uninstall](#upgrade-rollback-uninstall) |
 | `uninstall.hook.timeoutSeconds` | `240` | How long `helm uninstall` waits for every node before it reports the hook failed |
-| `uninstall.hook.kubectlImage`, `pauseImage` | `registry.k8s.io/kubectl`, `registry.k8s.io/pause` | Images of the waiting Job and of the container that holds each node's finished cleanup pod; mirror them in an air-gapped registry |
+| `uninstall.hook.kubectlImage`, `uninstall.hook.pauseImage` | `registry.k8s.io/kubectl`, `registry.k8s.io/pause` | Images of the waiting Job and of the container that holds each node's finished cleanup pod; mirror them in an air-gapped registry |
 | `serviceAccount` | `create: true`, `name: ""`, `annotations: {}` | |
 | `configOverride` | `""` | A whole `config.yaml`; when set, every `agent.*` value and domain toggle is ignored |
 
