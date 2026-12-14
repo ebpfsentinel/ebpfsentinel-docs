@@ -53,7 +53,7 @@ The fetcher enforces:
 - **30-second timeout** per feed
 - **100 MiB response cap** (prevents memory exhaustion)
 - **Optional auth header** (e.g. `X-OTX-API-KEY: abc123`, `Authorization: Bearer ...`)
-- **SSRF prevention** - only `http://` and `https://` schemes allowed
+- **SSRF prevention** - only `http://` and `https://` schemes allowed, and private destinations only once listed under [`egress.allow_private`](../configuration/egress.md)
 
 ### 2. Feed Parsing (source-agnostic)
 
@@ -293,7 +293,7 @@ It can also write back, off unless `report.enabled` is set too: once per interva
 
 Feed ingestion enforces several hardening measures to prevent abuse:
 
-- **SSRF prevention** - feed URLs are resolved before connection and rejected if the resolved IP falls within private (RFC 1918), loopback (`127.0.0.0/8`), link-local (`169.254.0.0/16`, `fe80::/10`), or multicast ranges. Only `http://` and `https://` URL schemes are accepted.
+- **SSRF prevention** - feed URLs are resolved before connection and rejected if the resolved IP falls within private (RFC 1918), loopback (`127.0.0.0/8`), link-local (`169.254.0.0/16`, `fe80::/10`), or multicast ranges. Only `http://` and `https://` URL schemes are accepted. A feed on the company network is reached once its host or range is listed under [`egress.allow_private`](../configuration/egress.md); link-local addresses and the cloud metadata endpoints stay refused whatever is listed.
 - **No HTTP redirects** - the HTTP client does not follow redirects, preventing redirect-based SSRF bypass.
 - **Auth header CRLF injection prevention** - the `auth_header` value is validated to reject carriage-return and line-feed characters, preventing HTTP header injection.
 - **JSON depth limit** - JSON feed parsing enforces a maximum nesting depth of 64 levels to prevent stack exhaustion from deeply nested payloads.

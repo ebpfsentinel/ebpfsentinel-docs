@@ -73,6 +73,7 @@ above it carries it too.
 | `ml-detection` | Enterprise | The anomaly engines: baseline, streaming, change point, ONNX model, heavy hitters, DGA and tunnelling, TLS fingerprint clustering and beaconing | The learned [mass encryption thresholds](ml-detection.md#mass-encryption-thresholds), per executable and per host, from the first release carrying the host capabilities |
 | `multi-tenancy` | Critical | Namespace-scoped policy isolation; in the dashboard, the queue across tenants and policy templates | - |
 | `siem-integration` | Enterprise | SIEM export connectors | - |
+| `alert-notifications` | Professional | The email and webhook alert senders and `alerting.smtp` on the enterprise agent; the open source agent delivers to the log and to OTLP. See [Alerting](../../configuration/alerting.md) | - |
 | `compliance-reports` | Professional | Generated evidence for an audit, in JSON, CSV and PDF | The host controls: a mass encryption run stopped, watched files changed, the package inventory and the scanner reports joined with it, from the first release carrying the host capabilities |
 | `high-availability` | Critical | Active-passive and active-active clustering | - |
 | `multi-cluster` | Enterprise | Federated policy management, and the estate graph | - |

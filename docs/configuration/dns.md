@@ -100,7 +100,9 @@ stops being blocked. Two consequences follow:
 get: the scheme must be `http` or `https`, and hosts that resolve to loopback,
 private, link-local or cloud metadata addresses are refused. A feed URL is an
 outbound request the agent makes on its own, so it must not be usable to reach
-the host's own services.
+the host's own services. A blocklist mirror on the company network is reached
+once its host or range is listed under [`egress.allow_private`](egress.md);
+link-local and cloud metadata addresses stay refused whatever is listed.
 
 ### Reputation
 

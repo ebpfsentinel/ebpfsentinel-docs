@@ -203,6 +203,7 @@ and reports only `trigger="wakeup"`.
 |--------|------|--------|-------------|
 | `ebpfsentinel_rules_loaded` | Gauge | `component` | Loaded rule count per component (`firewall`, `ids`, `ratelimit`, `qos`, `l7`, `threatintel`, `ddos`, ...) |
 | `ebpfsentinel_rules_reloads_total` | Counter | `component`, `result` | Configuration reload attempts, by component and `result` (`success` or `failure`) |
+| `ebpfsentinel_config_overlay_entries` | Gauge | `section` | Writes the control API made that the configuration file does not carry, per section of the [configuration overlay](../operations/config-overlay.md) |
 
 ### Alerts
 
@@ -436,7 +437,7 @@ Queries observed on the wire are a kernel slot:
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `ebpfsentinel_tls_handshakes_total` | Counter | `link`, `group` | TLS handshakes this process completed, by the link it completed on and the key-exchange group negotiated, read at scrape time from what the TLS stack itself reported. `group` is the IANA name (`X25519MLKEM768` is the hybrid post-quantum group, `X25519` and `secp256r1` are classical). `link` is `api` (REST listener), `grpc`, `flow-export`, `otlp` (the OpenTelemetry alert collector), `kubernetes` (the API server), `outbound` (every client that takes the process default: threat intelligence feeds, GeoIP, webhooks, OIDC and JWKS, the heartbeat, SMTP, and on the Enterprise agent compliance mail, response webhooks and feed downloads), and on the Enterprise agent `api` (its own REST listener on 8444, when it terminates TLS), `ha-peer`, `federation`, `federation-peer`, `siem-syslog`, `siem-otlp`, `siem-splunk`, `siem-elasticsearch`, `siem-opensearch`, `siem-wazuh`, `siem-s3`, `siem-clickhouse`, `portal-reporting`, `content-channel`, `threat-intel-platform`, `compliance-webhook`, `key-custody`, `tls-proxy-workload` and `tls-proxy-upstream`. A series appears once its link has completed one handshake |
+| `ebpfsentinel_tls_handshakes_total` | Counter | `link`, `group` | TLS handshakes this process completed, by the link it completed on and the key-exchange group negotiated, read at scrape time from what the TLS stack itself reported. `group` is the IANA name (`X25519MLKEM768` is the hybrid post-quantum group, `X25519` and `secp256r1` are classical). `link` is `api` (REST listener), `grpc`, `flow-export`, `otlp` (the OpenTelemetry alert collector), `kubernetes` (the API server), `outbound` (every client that takes the process default: threat intelligence feeds, GeoIP, OIDC and JWKS, the heartbeat, and on the Enterprise agent alert and compliance mail, response webhooks and feed downloads), and on the Enterprise agent `api` (its own REST listener on 8444, when it terminates TLS), `ha-peer`, `federation`, `federation-peer`, `siem-syslog`, `siem-otlp`, `siem-splunk`, `siem-elasticsearch`, `siem-opensearch`, `siem-wazuh`, `siem-s3`, `siem-clickhouse`, `portal-reporting`, `content-channel`, `threat-intel-platform`, `compliance-webhook`, `alert-webhook`, `key-custody`, `tls-proxy-workload` and `tls-proxy-upstream`. A series appears once its link has completed one handshake |
 
 ### Zones
 

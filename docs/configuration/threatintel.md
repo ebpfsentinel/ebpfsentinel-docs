@@ -177,7 +177,14 @@ Expects a STIX 2.1 bundle (`{"type": "bundle", "objects": [...]}`). The parser e
 | `unwanted` | Spam |
 | anything else | Other |
 
+An internal MISP sits on a private address, so it is named under [`egress.allow_private`](egress.md);
+without that entry the agent refuses the feed at load.
+
 ```yaml
+egress:
+  allow_private:
+    - misp.internal.corp
+
 threatintel:
   feeds:
     - id: misp-stix
@@ -236,7 +243,7 @@ A reload changes the address, key and limits of the reading half, provided the f
 
 Feed fetching and parsing enforce several security constraints:
 
-- **URL validation (SSRF prevention)**: feed URLs must use `http://` or `https://` schemes. URLs resolving to private (RFC 1918), loopback, link-local, or multicast IP addresses are rejected. HTTP redirects are not followed.
+- **URL validation (SSRF prevention)**: feed URLs must use `http://` or `https://` schemes. URLs resolving to private (RFC 1918), loopback, link-local, or multicast IP addresses are refused, both as written and at connect time; a private or loopback destination is reached once it is listed under [`egress.allow_private`](egress.md), while link-local addresses and the cloud metadata endpoints stay refused whatever is listed. HTTP redirects are not followed. The CrowdSec local API address is held to the same policy.
 - **Auth header validation**: the `auth_header` value is validated against CRLF injection (`\r\n` sequences are rejected).
 - **JSON depth limit**: JSON feed parsing is limited to 64 nesting levels to prevent stack exhaustion.
 - **YAML config size limit**: threat intel YAML configuration is limited to 10 MiB.
@@ -346,6 +353,10 @@ threatintel:
 ### Alert mode with confidence filtering
 
 ```yaml
+egress:
+  allow_private:
+    - soc.internal.corp          # the internal feed below is on a private address
+
 threatintel:
   enabled: true
   mode: alert

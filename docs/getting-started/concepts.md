@@ -221,12 +221,11 @@ RBAC roles: `admin` (full access), `operator` (namespace-scoped writes), `viewer
 
 ```
 Domain Engine → AlertRouter → Dedup → Throttle → Route → Destination
-                                                          ├── Email (SMTP)
-                                                          ├── Webhook (HTTP)
-                                                          └── Log (file)
+                                                          ├── Log (stdout)
+                                                          └── OTLP (collector)
 ```
 
-Each route specifies a `destination` type (`log`, `email`, or `webhook`) and a `min_severity` threshold. Alerts flow through deduplication (suppress duplicate alerts within a window), throttling (rate-limit per source), severity-based routing, and circuit breakers (back off if a sender is down).
+Each route specifies a `destination` type (`log` or `otlp`; `email` and `webhook` on the enterprise agent under the licence feature `alert-notifications`) and a `min_severity` threshold. Alerts flow through deduplication (suppress duplicate alerts within a window), throttling (rate-limit per source), severity-based routing, and circuit breakers (back off if a sender is down).
 
 ## Next Steps
 

@@ -72,7 +72,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | [Threat Intelligence](threatintel.md) | OSS | TC classifier | OSINT feeds (plaintext, CSV, JSON, STIX 2.1), IOC correlation, multi-engine distribution (IP, domain, URL), per-feed alert or block |
 | [L7 Firewall](l7-firewall.md) | OSS | Userspace | HTTP, TLS/SNI, gRPC, SMTP, FTP, SMB protocol-aware rules |
 | [DNS Intelligence](dns-intelligence.md) | OSS | TC classifier | Passive DNS, domain blocklists, feed integration |
-| [Alerting](alerting.md) | OSS | Userspace | Circuit breaker, dedup, routing to email/webhook/log |
+| [Alerting](alerting.md) | OSS | Userspace | Circuit breaker, dedup, routing to the log and OTLP (email and webhook in the enterprise agent) |
 | [Audit Trail](audit.md) | OSS | Userspace | Rule change history, retention policies |
 | [Authentication](authentication.md) | OSS | Userspace | JWT (RS256), OIDC (JWKS), API keys, RBAC |
 | [IPv6](ipv6.md) | OSS | All programs | Full dual-stack IPv4/IPv6 across all eBPF programs and engines |
@@ -98,7 +98,7 @@ All features listed as **OSS** are included in the open-source release (AGPL-3.0
 | Feature | Edition | Description |
 |---------|---------|-------------|
 <!-- feature-count: rest-surface -->
-| REST API (141 paths, 158 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
+| REST API (143 paths, 161 operations) | OSS | OpenAPI 3.1 with SecurityScheme (JWT + API Key), Swagger UI, Axum |
 | gRPC Streaming | OSS | Real-time alert subscriptions via tonic |
 | Prometheus Metrics | OSS | Per-domain counters, histograms, gauges |
 | [Post-Quantum TLS](pq-tls.md) | OSS | X25519MLKEM768 hybrid key exchange (inbound + outbound) |

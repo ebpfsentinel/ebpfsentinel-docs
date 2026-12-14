@@ -578,6 +578,18 @@ enterprise:
       verify_tls: true
 ```
 
+### Email and webhook alerts
+
+The `email` and `webhook` route destinations and the `alerting.smtp` block are read by the
+enterprise agent when its licence carries `alert-notifications` (Professional and up); they are
+written in the community `alerting:` section, not under `enterprise:`. A file naming them under a
+licence without the feature is refused at boot, as the open source agent refuses them at load. The
+`log` and `otlp` destinations need no licence. Field by field: [Alerting](alerting.md).
+
+A webhook endpoint or a mail relay on a private address, and every enterprise connector reaching
+an internal host (MISP, TAXII, a SIEM, the compliance webhook), is named under
+[`egress.allow_private`](egress.md).
+
 ### Content channel
 
 The `content` block is how a deployment takes the rules, patterns, fingerprints,

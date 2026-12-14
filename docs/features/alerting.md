@@ -4,16 +4,18 @@
 
 ## Overview
 
-The alert pipeline processes security events from all domain engines through deduplication, throttling, severity-based routing, and delivery to configurable senders (email, webhook, log file). A circuit breaker protects against cascading failures when downstream senders are unavailable.
+The alert pipeline processes security events from all domain engines through deduplication, throttling, severity-based routing, and delivery to configurable senders. A circuit breaker protects against cascading failures when downstream senders are unavailable.
+
+The open source agent delivers to the log and to an OpenTelemetry collector (OTLP); the collector routes onward to a pager, a chat channel or a mailbox. Email and webhook senders run on the enterprise agent from the Professional tier (licence feature `alert-notifications`), and the SIEM connectors with at-least-once delivery from the Enterprise tier (licence feature `siem-integration`).
 
 ## How It Works
 
 ```
 Domain Engine → Enrich → Store + Stream + Count → AlertRouter → Destination
-                                                  Dedup         ├── Email (SMTP)
-                                                  Throttle      ├── Webhook (HTTP POST)
-                                                  Route         ├── OTLP
-                                                                └── Log (file)
+                                                  Dedup         ├── Log (stdout)
+                                                  Throttle      ├── OTLP (collector)
+                                                  Route         ├── Email (SMTP, enterprise agent)
+                                                                └── Webhook (HTTP POST, enterprise agent)
 ```
 
 Recording happens before routing: an alert is persisted, published on the
@@ -155,36 +157,27 @@ alerting:
   dedup_window_secs: 60        # Seconds to suppress duplicate deliveries (default 60)
   throttle_window_secs: 300    # Throttle window, counted per rule id (default 300)
   throttle_max: 100            # Max alerts per rule id per window (default 100)
-  smtp:
-    host: "smtp.example.com"
-    port: 587
-    username: "ebpfsentinel"
-    password: "..."
-    from_address: "ebpfsentinel@example.com"
-    tls: true
   otlp:                        # Required as soon as one route uses destination: otlp
     endpoint: "http://otel-collector:4317"
     protocol: grpc             # grpc (default) or http
     timeout_ms: 10000
   routes:
-    - name: critical-slack
-      destination: webhook
+    - name: high-to-collector
+      destination: otlp
       min_severity: high
-      webhook_url: "https://hooks.slack.com/services/T00/B00/xxx"
-    - name: ops-email
-      destination: email
-      min_severity: critical
-      email_to: "oncall@example.com"
     - name: all-to-log
       destination: log
       min_severity: low
       event_types: [ids, ips, dlp]
 ```
 
-`destination` is one of `log`, `email`, `webhook`, `otlp`, and `min_severity`
+`destination` is `log` or `otlp` on the open source agent, and `min_severity`
 one of `low`, `medium`, `high`, `critical`. A route naming anything else, or
 an `otlp` route with no `alerting.otlp` block, fails validation at boot rather
-than silently delivering nothing.
+than silently delivering nothing. The enterprise agent also accepts `email` and
+`webhook` (with `alerting.smtp`) when its licence carries `alert-notifications`;
+without it the enterprise agent refuses the file at boot. An internal webhook or
+mail relay on a private address is named under [`egress.allow_private`](../configuration/egress.md).
 
 See [Configuration: Alerting](../configuration/alerting.md) for the full reference.
 

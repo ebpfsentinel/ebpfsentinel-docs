@@ -242,12 +242,16 @@ dlp:
 
 ```yaml
 alerting:
+  otlp:
+    endpoint: "http://otel-collector:4317"
   routes:
     - name: critical-alerts
-      destination: webhook
+      destination: otlp
       min_severity: high
-      webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
 ```
+
+The collector routes alerts onward to a pager, a chat channel or a mailbox; see
+[Alerting](../configuration/alerting.md).
 
 ## Next Steps
 

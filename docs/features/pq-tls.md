@@ -52,7 +52,7 @@ running process is read off `/metrics` rather than taken from this table.
 | Flow export to a collector over TLS | Outbound | `outbound_pq_mode` | `flow-export` |
 | OpenTelemetry collector (`alerting.otlp`), gRPC or HTTP over TLS | Outbound | `outbound_pq_mode` | `otlp` |
 | Kubernetes API server (pod enrichment, cluster IP, network policy) | Outbound | `outbound_pq_mode` | `kubernetes` |
-| Threat intelligence feeds, GeoIP, webhooks, OIDC discovery and JWKS, SMTP, the anonymous heartbeat | Outbound | `outbound_pq_mode` | `outbound` |
+| Threat intelligence feeds, GeoIP, OIDC discovery and JWKS, the anonymous heartbeat | Outbound | `outbound_pq_mode` | `outbound` |
 
 Under `outbound_pq_mode: require`, the OTLP collector and, inside a cluster,
 the Kubernetes API server are dialled once before the agent starts; a peer
@@ -85,8 +85,9 @@ refuses an unsigned load; `unsigned` or `unsupported` where they do not.
 | Portal report and the portal's content channel | Outbound | `outbound_pq_mode` | `portal-reporting`, `content-channel` |
 | MISP and TAXII threat intelligence platforms | Outbound | `outbound_pq_mode` | `threat-intel-platform` |
 | Compliance report webhook | Outbound | `outbound_pq_mode` | `compliance-webhook` |
+| Alert webhook routes (`alert-notifications`) | Outbound | `outbound_pq_mode` | `alert-webhook` |
 | The customer's key service (OpenBao or Vault Transit) signing configuration and sealing evidence | Outbound | `outbound_pq_mode` | `key-custody` |
-| Compliance report mail, response webhooks, feed downloads | Outbound | `outbound_pq_mode` | `outbound` |
+| Alert mail and compliance report mail, response webhooks, feed downloads | Outbound | `outbound_pq_mode` | `outbound` |
 | TLS inspection proxy | Both | hybrid first, classical fallback, never `require` | `tls-proxy-workload`, `tls-proxy-upstream` |
 
 The inspection proxy stands between a workload and a server neither of which
