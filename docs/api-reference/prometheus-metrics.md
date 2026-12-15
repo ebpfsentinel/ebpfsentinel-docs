@@ -324,8 +324,9 @@ under each. What is watched and why a filesystem is refused is in
 | `ebpfsentinel_kernel_drops_uncounted_total` | Counter | - | Kernel drops seen but not counted under a reason, because the table of pairs was full |
 
 `reason` is the kernel's own name for the reason without its
-`SKB_DROP_REASON_` prefix, and `interface` is the device name, `if<index>` or
-`none`, so both labels are bounded by the kernel's enumeration and the node's
+`SKB_DROP_REASON_` prefix, and `interface` is the device name, `if<index>`,
+`none`, or `any` for `TC_INGRESS` and `TC_EGRESS`, which are counted per
+direction only, so both labels are bounded by the kernel's enumeration and the node's
 devices. What each reason means is on
 [Kernel Drop Reasons](../features/kernel-drops.md).
 

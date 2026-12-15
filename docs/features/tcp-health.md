@@ -53,8 +53,13 @@ writes from the kernel's own transmit timestamps, the ones the stack takes for
 - `sent`: until the driver was handed that segment;
 - `acked`: until the peer acknowledged it.
 
-A connection that reaches the established state after the program is attached
-opts in to the callbacks; one already open when the agent starts is not timed.
+One connection in `tcp_health.send_latency_sample` (eight by default) that
+reaches the established state after the program is attached opts in to the
+callbacks; one already open when the agent starts is not timed. Each write of
+an opted-in connection costs a `sock_ops` run, a few hundred nanoseconds on a
+small write (the run is recorded in the agent repository under
+`tests/perf/results/2026-11-25-tcp-tx-timestamp-cost.json`), so the histograms
+are a sample of the node's connections, and `1` times them all.
 Each socket has at most one write timed at a time: a write handed over while
 the previous one is still in flight is not tagged, and a write never
 acknowledged frees its socket after ten seconds. The cost is a tag on one
@@ -177,12 +182,13 @@ The kernel keeps at most 8192 edges, and as many round-trip histograms and
 timed-write histograms; the timed writes add about 3.9 MB of keys and values
 for the histograms and 0.6 MB for the 8192 writes in flight it follows at
 once, a least recently used table. An
-event on an edge the table has no
-room for, an event that arrived before the agent wrote the kernel layout, and
+event on an edge the table refuses to insert, an event that arrived before the agent wrote the kernel layout, and
 an event on a socket whose fields could not be read are each counted in
 `ebpfsentinel_tcp_health_uncounted_total`, never folded into another edge.
-The table is a plain hash rather than an LRU: an eviction would make a counter
-go backwards, which a reader takes for a restart.
+The tables are least recently used: a scan or a spoofed flood that makes an
+edge of every source evicts the edges counted least recently rather than
+locking real ones out, and an evicted edge that returns is read as counting
+from zero.
 
 The labels are bounded in userspace: `service` and `peer` share the same cap
 of 256 names as the L7 request meter, and a name beyond it is counted under

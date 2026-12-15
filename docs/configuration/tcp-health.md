@@ -15,6 +15,7 @@ tcp_health:
   enabled: true
   poll_interval_secs: 10
   send_latency: true
+  send_latency_sample: 8
   reset_scan:
     enabled: true
     window_secs: 60
@@ -28,6 +29,7 @@ tcp_health:
 | `enabled` | bool | `true` | Load and attach the tracepoints |
 | `poll_interval_secs` | u64 | `10` | How often the counts are read into the metrics, in seconds |
 | `send_latency` | bool | `true` | Time writes from the kernel's transmit timestamps, through a `sock_ops` program attached to `attribution.cgroup_root` |
+| `send_latency_sample` | u32 | `8` | One established connection in this many has its writes timed; `1` times every connection |
 | `reset_scan.enabled` | bool | `true` | Raise an alert when a source draws more resets than the line |
 | `reset_scan.window_secs` | u64 | `60` | The sliding window each source's resets are summed over, in seconds |
 | `reset_scan.resets` | u64 | `100` | The line: resets in one window above which a source is alerted on |
@@ -35,6 +37,8 @@ tcp_health:
 `poll_interval_secs` is accepted between `1` and `3600`. The kernel counts
 every event whatever the interval; the interval only decides how fresh the
 metrics are.
+
+`send_latency_sample` is accepted between `1` and `65536`.
 
 `reset_scan.window_secs` is accepted between `1` and `3600` and
 `reset_scan.resets` must be at least `1`. With an Enterprise licence for

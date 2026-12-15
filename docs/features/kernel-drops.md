@@ -52,11 +52,20 @@ The interface is the device's name in its own network namespace. A packet freed
 after the stack let go of its device keeps only the index it arrived on, and is
 labelled `if<index>`: that index belongs to the namespace the packet arrived in,
 so resolving it in the agent's namespace could name the wrong device. A packet
-with neither is labelled `none`.
+with neither is labelled `none`. A packet's device is trusted only once the
+device is found on its namespace's list, because the same field also holds the
+packet's place in a reassembly or retransmit tree; a pointer that fails the
+check is read as the index the packet arrived on.
+
+Drops a traffic-control program or filter decides (`TC_INGRESS`, `TC_EGRESS`)
+are counted per direction only, under the interface `any`: there can be one per
+packet a policy refuses, and keyed by interface they would fill the table of
+pairs.
 
 ## Bounds
 
-The counter keeps at most 4096 distinct reason and interface pairs. A drop on a
+The counter keeps at most 4096 distinct reason and interface pairs;
+`TC_INGRESS` and `TC_EGRESS` take no place in it. A drop on a
 pair the table has no room for is counted in
 `ebpfsentinel_kernel_drops_uncounted_total` and in the `uncounted` field of the
 API, never folded into another pair, so a reading says how much it is missing.
@@ -72,7 +81,8 @@ Measured with the kernel's own run-time accounting
 (`kernel.bpf_stats_enabled=1`) on kernel 7.0 and an i7-1370P: about **50 ns per
 dropped packet**, at about 450000 drops a second, and nothing per delivered
 packet. A host dropping 10000 packets a second spends about half a millisecond
-of CPU per second counting them. The runs and the method are recorded in the
+of CPU per second counting them. A traffic-control drop costs one per-CPU array
+add rather than a hash update. The runs and the method are recorded in the
 agent repository under `tests/perf/results/`.
 
 ## Requirements
@@ -151,8 +161,8 @@ is still counted, under the kernel's name for it.
 | `SECURITY_HOOK` | A security module (SELinux, AppArmor, a BPF LSM) refused it. |
 | `XFRM_POLICY` | An IPsec policy refused it. |
 | `XDP` | An XDP program dropped it, or an XDP redirect failed. |
-| `TC_INGRESS` | A traffic-control program or filter dropped it on the way in. |
-| `TC_EGRESS` | A traffic-control program or filter dropped it on the way out. |
+| `TC_INGRESS` | A traffic-control program or filter dropped it on the way in. Counted on interface `any`. |
+| `TC_EGRESS` | A traffic-control program or filter dropped it on the way out. Counted on interface `any`. |
 | `QDISC_DROP` | The queueing discipline dropped it: an egress queue is full or a shaper limits it. |
 | `CPU_BACKLOG` | The per-CPU input backlog was full (net.core.netdev_max_backlog). |
 | `FULL_RING` | The device's ring was full. |
