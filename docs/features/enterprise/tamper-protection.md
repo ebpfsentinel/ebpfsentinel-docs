@@ -8,7 +8,8 @@ An agent that root can stop is an agent an intruder with root stops first. With
 tamper protection armed, the kernel itself refuses a signal that would end the
 agent or its warden, a trace of either, a write to their memory through
 `/proc/<pid>/mem`, the removal or renaming of the agent's pinned links, of its
-configuration and of its licence, and a write to the `cgroup.kill` or
+configuration and of its licence, a mount over any of them or the unmount of
+the filesystem they are read through, and a write to the `cgroup.kill` or
 `cgroup.freeze` of the cgroup holding them. Root included.
 
 The way to stop the agent anyway is a **signed stop**: a short document signed
@@ -27,7 +28,8 @@ Every refusal and every admitted or refused stop is an alert.
 ## The condition: the BPF LSM at boot
 
 The refusal is a BPF LSM program, `lsm-tamper-guard`, on `task_kill`,
-`ptrace_access_check`, `inode_unlink`, `inode_rename` and `file_open`. It needs
+`ptrace_access_check`, `inode_unlink`, `inode_rename`, `file_open`,
+`sb_umount`, `sb_mount` and `move_mount`. It needs
 the BPF LSM active at boot, with `bpf` listed in the `lsm=` kernel parameter. That
 is a boot parameter rather than a kernel version, and one not every distribution
 or host provider sets. `ebpfsentinel-agent ebpf host-check` answers for your own
@@ -54,7 +56,7 @@ stop nobody signed is raised (this edition, no LSM needed).
 | | Host with systemd | Docker or Compose | Kubernetes |
 |---|---|---|---|
 | Open source, no LSM needed | XDP, TC and cgroup links stay pinned and enforcing through a kill ([Enforcement After the Agent Exits](../../operations/enforcement-after-exit.md)); the units refuse `systemctl stop` and restart the agent on any exit but the stop command's ([Binary deployment](../../operations/deployment/binary.md#stopping-the-agent)); the next start logs how the last run ended | Same pinned links; `restart: always` brings the agent back on every exit; the next start logs a signalled end | Same pinned links; the kubelet restarts the container |
-| This edition, needs `bpf` in `lsm=` | The kernel refuses a kill, a trace, an unpin, `cgroup.kill` and `cgroup.freeze` aimed at the agent or its warden, root included, until a signed stop opens its window | The same refusals from inside the host; a stop through the Docker socket is not a signal the kernel is asked about | The same refusals on each node |
+| This edition, needs `bpf` in `lsm=` | The kernel refuses a kill, a trace, an unpin, an unmount of the pins, `cgroup.kill` and `cgroup.freeze` aimed at the agent or its warden, root included, until a signed stop opens its window | The same refusals from inside the host; a stop through the Docker socket is not a signal the kernel is asked about | The same refusals on each node |
 | This edition, no LSM needed | Silence raised by the console, the federation and the HA peer when the agent goes quiet without a signed stop; a masked or edited unit is an alert | Same silence alerts | The API server refuses deleting, narrowing or scaling away the agents except by named service accounts; a removed `DaemonSet` is written again; a pod lost without a drain and a container restarted without the signed stop exit are events, metrics and alerts |
 | What no agent stops | Root rebooting into a kernel command line without `bpf` in `lsm=`, a kernel module, physical access | Root stopping the container through the Docker socket, then the same three | A cluster administrator acting as one of the named service accounts, or removing the admission policy itself (put back and raised), then the same three on each node |
 
@@ -320,6 +322,8 @@ is the same entry written with `kubectl` by one of those accounts.
 | `tamper-unlink-refused` | A pinned link, the configuration or the licence was about to be removed |
 | `tamper-rename-refused` | One of those was about to be renamed away |
 | `tamper-cgroup-refused` | A write to the agent's `cgroup.kill` or `cgroup.freeze` was refused |
+| `tamper-mount-refused` | A mount over a pinned link, the configuration, the licence or the mount holding one was refused, or a move of one of them |
+| `tamper-unmount-refused` | An unmount of the filesystem holding the pins, the configuration or the licence was refused |
 | `tamper-stop-admitted` | A signed stop was admitted |
 | `tamper-stop-refused` | A stop was presented and refused |
 | `agent-stopped-without-authorisation` | An agent fell silent and no signed stop preceded it (raised by whoever watches it, see below) |
@@ -376,10 +380,14 @@ rather than on a signed stop, so a single host still tells its own story.
   as it likes through a descriptor it opened before the move. The kernel gives
   a security module no say over a move between cgroups, and deciding each
   write would put a program on every write of the host.
-- An unpin is refused, an unmount of the BPF filesystem holding the pins is
-  not. The agent keeps its programs through the descriptors it holds, so
-  nothing stops while it runs; what is lost is what the pins were for, the
-  rules staying in the kernel across a restart of the agent.
+- An unmount is refused for the filesystem holding the pins, the
+  configuration or the licence and for every mount enclosing it but `/`, a
+  lazy unmount detaching what lies below. A mount over them is refused only on
+  the mount that holds them: systemd mounts over `/sys` for a unit asking for
+  `ProtectKernelTunables`, and refusing that would break the units of the
+  host. A bind of the pins' filesystem elsewhere is allowed, since container
+  runtimes give each container its own; what is moved with the old
+  `mount(2)` call is decided by where it goes, not by where it comes from.
 - Only `cgroup.kill` and `cgroup.freeze` are refused. A limit written to the
   agent's cgroup (`memory.max`, `pids.max`, `cpu.max`) can starve it or have
   the kernel's out-of-memory killer end it; those files are how the kubelet
