@@ -63,7 +63,7 @@ counted. The table is least recently used: when it is full, the writer idle
 longest is forgotten rather than every new one passing.
 
 Counters are published under
-`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected` and `inherited`, the writes counted against the process that forked the writer.
+`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected`, `inherited`, the writes counted against the process that forked the writer, and `executable_replaced`, a task outside the expected writers replacing its executable through `prctl`, refused in enforce.
 
 ## What it needs
 

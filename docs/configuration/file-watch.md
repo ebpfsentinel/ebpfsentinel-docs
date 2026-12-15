@@ -541,7 +541,7 @@ are refreshed on the same tick. Changing anything here takes a restart, except
 putting a refusal in `shadow` in force, described below.
 
 Counters are published under
-`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected` and `inherited`, the writes counted against the process that forked the writer.
+`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected`, `inherited`, the writes counted against the process that forked the writer, and `executable_replaced`, a task outside the expected writers replacing its executable through `prctl`, refused in enforce.
 
 In `enforce`, a writer reaching the threshold raises one alert per window
 under the component `mass_encryption` and the rule `write-refusal`, naming the

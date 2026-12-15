@@ -433,7 +433,13 @@ across `exec` or passed over a unix socket. A rule switched to `enforce` so
 also cuts the connections the executable already holds on that port, and
 every send and accept of the host then costs one lookup. The `sys_enter`
 fallback reads `connect` and not `sendto`, and reports none of these sends
-or accepts.
+or accepts. While a rule in `enforce` that refuses names an executable, as
+the one deciding or as an exemption, the BPF LSM refuses every task but the
+agent and the warden `prctl(PR_SET_MM_EXE_FILE)` and `prctl(PR_SET_MM_MAP)`:
+both replace the file a process is recognised by, the second for an
+unprivileged user inside a user namespace it owns, so a process could
+otherwise shed the rule or take the exemption. The refusals are counted
+`executable_replaced` and raise no alert.
 A rule naming any other intention loads and is reported `not_applicable` by
 `GET /api/v1/host-rules`, with the sentence saying no source delivers it.
 
