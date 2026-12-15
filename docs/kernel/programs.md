@@ -95,8 +95,11 @@ are not marked.
 At ingress the destination zone belongs to whichever interface the packet would
 leave by, so the program asks the kernel FIB with
 [`bpf_fib_lookup`](https://docs.ebpf.io/linux/helper-function/bpf_fib_lookup/)
-in `BPF_FIB_LOOKUP_DIRECT` mode and maps the answer to a zone. A route that
-cannot be resolved falls back to the zone's own posture. This is the only use
+through the policy rules, without reading the neighbour table
+(`BPF_FIB_LOOKUP_SKIP_NEIGH`), and maps the answer to a zone: a packet a
+routing policy sends out of another interface is judged against that
+interface's zone. A route that cannot be resolved falls back to the zone's own
+posture. This is the only use
 of the FIB here: a rule carries no per-rule routing action, and the egress
 gateway is picked by the [`routing`](../features/routing.md) section instead.
 
