@@ -357,6 +357,16 @@ firewall:
 
 The agent's own REST and gRPC ports (`agent.http_port`, `agent.grpc_port`) are always kept open on top of `ports`. Each port is kept open over IPv4 and IPv6, as two rules (`anti-lockout-<port>` and `anti-lockout-<port>-v6`). Anti-lockout rules are marked as `system: true` and cannot be deleted via the API.
 
+### Fragments
+
+Only the first fragment of an IPv4 or IPv6 datagram carries its transport header; the fragments after it hold payload where the ports would sit. The firewall remembers the ports and protocol of each first fragment it sees, keyed by source, destination, identification and protocol, in an LRU table of 8192 datagrams, and decides every later fragment of that datagram on those ports: a datagram denied by a port rule is denied whole, never only its head.
+
+A later fragment whose first was not seen (out of order, or evicted from the table) has no ports to match: no port rule applies to it, and rules without ports, the default policy among them, decide it.
+
+Two shapes are dropped outright, because the host would reassemble them into a packet no rule read (RFC 1858): a first TCP fragment too short to hold the 20-byte TCP header, and a TCP fragment at offset 8 bytes, which overwrites the flags the first fragment carried. Both count on `ebpfsentinel_packets_total{interface="FIREWALL_METRICS", action="dropped"}`. No forged reset or ICMP reply is sent to a later fragment, which carries nothing to answer.
+
+To refuse fragmented traffic altogether, use the scrub's `drop_fragments` below.
+
 ### Packet Normalization (Scrub)
 
 A dedicated TC program normalizes packets after XDP processing:
@@ -365,7 +375,7 @@ A dedicated TC program normalizes packets after XDP processing:
 - **Hop limit normalization**: Raise hop limit to a minimum value (IPv6, no checksum update needed)
 - **MSS clamping**: Clamp TCP MSS option on SYN packets (IPv4/IPv6)
 - **DF bit clearing**: Clear the Don't Fragment flag (IPv4 only)
-- **IP ID randomization**: Randomize the IP identification field (IPv4 only)
+- **IP ID randomization**: Randomize the IP identification field (IPv4 only). A fragment keeps its identification, which is what ties it to the rest of its datagram: rewriting it per fragment would leave the receiver nothing to reassemble.
 - **TCP flags scrubbing** (`scrub_tcp_flags`): Clears TCP reserved, NS, CWR, and ECE bits for anti-fingerprinting. ECN negotiation on SYN packets is preserved - only non-SYN packets have ECE/CWR cleared.
 - **ECN stripping** (`strip_ecn`): Clears ECN bits (CE and ECT) in the IPv4 TOS field and IPv6 Traffic Class.
 - **TOS normalization** (`normalize_tos`): Forces the TOS/DSCP byte to a configured value (default 0), useful for sanitizing upstream QoS markings.

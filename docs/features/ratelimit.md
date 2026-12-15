@@ -81,6 +81,10 @@ ratelimit:
       action: drop
 ```
 
+### Fragments
+
+A fragment after the first carries no transport header: the protections that read one (ICMP flood, SYN and UDP amplification checks) skip it, and the source's rate limit still counts it, so splitting a flood into fragments does not take it out of its budget.
+
 ## Configuration
 
 ```yaml

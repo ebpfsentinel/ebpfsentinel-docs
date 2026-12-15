@@ -187,7 +187,7 @@ While the deny-all posture is in force, anti-lockout stays on whatever `enabled`
 | `min_hop_limit` | `integer` | `0` | Raise hop limit to this minimum value (IPv6, 0 = no change) |
 | `max_mss` | `integer` | `0` | Clamp TCP MSS on SYN packets (IPv4/IPv6, 0 = no clamp) |
 | `clear_df` | `bool` | `false` | Clear the Don't Fragment flag (IPv4 only) |
-| `random_ip_id` | `bool` | `false` | Randomize IP identification field (IPv4 only) |
+| `random_ip_id` | `bool` | `false` | Randomize IP identification field (IPv4 only); fragments keep theirs, so their datagram still reassembles |
 | `scrub_tcp_flags` | `bool` | `false` | Clear TCP reserved/NS/CWR/ECE bits (preserves ECN on SYN) |
 | `strip_ecn` | `bool` | `false` | Clear ECN bits in IPv4 TOS / IPv6 Traffic Class |
 | `normalize_tos` | `bool` | `false` | Force TOS/DSCP to a configured value |

@@ -87,6 +87,10 @@ A service configured above either backend limit is refused at load, with the
 count it carried and the maximum in the error, rather than being accepted and
 balanced over the first 256.
 
+### Fragments
+
+Only the first fragment of a datagram carries its ports. The load balancer remembers the ports and protocol of each first fragment, in an LRU table of 8192 datagrams keyed by source, destination, identification and protocol, and steers every later fragment of that datagram to the backend its first went to, so the backend receives the whole datagram. A later fragment whose first was not seen is left to the host's own stack.
+
 ## Configuration
 
 ```yaml

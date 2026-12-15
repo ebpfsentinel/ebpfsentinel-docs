@@ -16,6 +16,8 @@ The walk is bounded to **six iterations**, which the eBPF verifier requires. A c
 
 A second bound is on the chain's length rather than its count: a walk landing more than **512 bytes** past the start of the chain, or running past the end of the packet, gives up entirely rather than returning an offset. The packet is then unparseable, which is not the same as passing inspection - the program applies the configured default policy, so a default-deny firewall drops it and a default-allow one passes it, and `ebpfsentinel_packets_total{interface="FIREWALL_METRICS", action="errors"}` counts it either way. A rule never matches such a packet in either posture.
 
+The walk stops on a Fragment header (44) whose offset is not zero: that packet is a later fragment and carries no transport header. The firewall and the load balancer read its ports from the first fragment of the same datagram, recalled by source, destination and the 32-bit fragment identification; see [Firewall fragments](firewall.md#fragments).
+
 - **Firewall** - separate LPM trie maps for IPv4 and IPv6 (`FW_LPM_SRC_V4`, `FW_LPM_DST_V4`, `FW_LPM_SRC_V6`, `FW_LPM_DST_V6`)
 - **Conntrack** - `ConnKeyV6` / `ConnValueV6` with 128-bit NAT addresses, shared LRU map between programs
 - **NAT Ingress/Egress** - `NatRuleEntryV6` with per-word mask matching, L4 pseudo-header checksum updates (no `bpf_l3_csum_replace` needed for IPv6), NPTv6 (RFC 6296) stateless prefix translation
