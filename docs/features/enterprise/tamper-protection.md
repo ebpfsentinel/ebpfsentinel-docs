@@ -369,3 +369,10 @@ rather than on a signed stop, so a single host still tells its own story.
   is unguarded for that half second.
 - On a host without the BPF LSM nothing is refused, and the node reports itself
   unprotected rather than claiming otherwise.
+- `cgroup.kill` and `cgroup.freeze` are decided when they are opened for
+  writing, against the cgroups holding the agent when they were last read: at
+  start-up and every 30 seconds after. Root moving the agent into another
+  cgroup can write to that cgroup's files until the next read, and for as long
+  as it likes through a descriptor it opened before the move. The kernel gives
+  a security module no say over a move between cgroups, and deciding each
+  write would put a program on every write of the host.
