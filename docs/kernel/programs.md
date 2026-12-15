@@ -212,7 +212,7 @@ Bucket refills and window checks read `bpf_ktime_get_coarse_ns`, whose milliseco
 
 ### xdp-loadbalancer
 
-**Hook:** [XDP](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_XDP/) | **Path:** `crates/ebpf-programs/xdp-loadbalancer/`
+**Hook:** [XDP](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_XDP/), plus a [TC classifier](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_SCHED_CLS/) for forwarding after GRO | **Path:** `crates/ebpf-programs/xdp-loadbalancer/`
 
 L4 load balancing at XDP speed, before the kernel allocates an SKB.
 
@@ -222,7 +222,7 @@ L4 load balancing at XDP speed, before the kernel allocates an SKB.
 | **Backend selection** | Round-robin (per-CPU index in `LB_RR_STATE`, 4096), IP hash (the NIC's `xdp_rx_hash` when the driver offers it), weighted, or Maglev (FNV-1a of the source address into the service's prime-sized table in `LB_MAGLEV`) |
 | **Health awareness** | The chosen slot is probed linearly until a backend marked healthy by userspace is found |
 | **Forwarding** | L2 direct server return when `LB_BACKEND_MAC` holds the backend's MAC: only the Ethernet addresses are rewritten, the VIP stays in the packet and the backend answers the client itself. Otherwise DNAT: destination address and port rewritten, checksums fixed up |
-| **Transmit** | DNAT: `bpf_fib_lookup` with neighbour resolution names the next hop towards the backend, and both MACs are rewritten from its answer; the frame leaves with `XDP_TX` when that next hop is on the receiving interface, otherwise through `LB_DEVMAP` (`bpf_redirect_map`) or `bpf_redirect` to the interface the FIB named. A route whose neighbour is not resolved yet is handed to the stack (`XDP_PASS`) so the kernel resolves it; with no route at all the MACs are swapped and the frame goes back to the router it came from. L2 DSR: the destination MAC is the backend's and the source becomes this interface's own |
+| **Transmit** | DNAT: `bpf_fib_lookup` with neighbour resolution names the next hop towards the backend, and both MACs are rewritten from its answer; the frame leaves with `XDP_TX`, its TTL or hop limit lowered by one, when that next hop is on the receiving interface. Any other case is handed to the stack (`XDP_PASS`) untouched, and a packet is never sent back to the router it came from. After GRO, the classifier `tc_lb_forward` of the same object, attached last on the TCX ingress chain, recognises a balanced connection from `LB_REVERSE` and `LB_FLOWS`, lowers its TTL and redirects it to the backend's interface with `bpf_redirect_neigh`, which also resolves the neighbour; a packet it does not recognise or cannot route goes on to the stack. L2 DSR: the destination MAC is the backend's and the source becomes this interface's own |
 | **Event emission** | RingBuf events for forward/no-backend actions |
 | **Per-CPU metrics** | `LB_METRICS` PerCpuArray for high-frequency counters |
 

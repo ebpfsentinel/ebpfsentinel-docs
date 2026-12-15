@@ -101,7 +101,8 @@ force nor the tables the hooks read.
   judged at the pod that opened it, against the address it connected to, a
   Service address included, exactly as `connect()` sees it. Ingress is judged
   at the pod the connection was delivered to, after any Service translation,
-  and only for TCP and UDP, as the ingress hook does.
+  for TCP, UDP and SCTP. An inbound echo request is left out, because the
+  pod's kernel answers it before the ingress hook sees it.
 - **Each row says whether it is refused already.** A row refused by the
   policies in force is shown, because the proposal keeps it closed, but it
   does not count towards what applying would break.
@@ -137,14 +138,21 @@ editor, on the host the editor is reading. See
   exists, so a refused connection returns `EPERM` to the application rather
   than timing out. It is checked ahead of the workload rules, so a connection
   must be allowed by both.
-- **Ingress** is decided by a `cgroup_skb` ingress program on the first packet
-  of a TCP connection or on a UDP datagram that does not answer one the pod
-  sent. Every later packet belongs to a connection the policy already let in.
+- **Ingress** is decided by a `cgroup_skb` ingress program as a packet is
+  handed to a socket of the pod: the opening `SYN` of a TCP connection, the
+  `INIT` of an SCTP association, a UDP datagram that does not answer one the
+  pod sent, and any other packet a socket receives, ICMP on a ping or raw
+  socket included. Every later TCP or SCTP packet belongs to a connection the
+  policy already let in. IPv6 extension headers are walked to the transport
+  header; a packet whose transport header cannot be reached, past six
+  extension headers or 512 bytes, is let in only by a rule that names no
+  port.
 - **Replies** to what the pod opened are admitted whatever the ingress policy
   says, which is what the specification means by a policy applying to new
-  connections only. For TCP that falls out of checking the opening `SYN`
-  alone. For UDP a datagram from an address and port the pod sent to within
-  the last two minutes is a reply.
+  connections only. For TCP and SCTP that falls out of checking the opening
+  packet alone. For UDP a datagram from an address and port the pod sent to
+  within the last two minutes is a reply, and for ICMP an echo reply from an
+  address the pod sent an echo request with the same identifier.
 
 ## Semantics
 
@@ -168,8 +176,12 @@ each one is a place where an implementation can differ.
   kubelet's probes keep working. The node addresses are taken from the
   `hostIPs` the API reports for the pods of the node.
 - `hostNetwork` pods and pods that have finished are never selected.
-- **ICMP and SCTP inbound are not filtered.** Egress is decided at the socket,
-  so it covers every protocol a socket can open.
+- **Inbound ICMP is filtered only where it reaches a socket.** A ping or raw
+  socket in the pod receives through the ingress hook, so a rule naming ports
+  does not open ICMP to it and a rule naming none does. An echo request to
+  the pod is answered by the pod's kernel before any socket and is therefore
+  never refused, which is our gap, not the specification's. Egress is
+  decided at the socket, so it covers every protocol a socket can open.
 - One peer carries at most 16 port ranges. A peer with more keeps the first 16
   and the agent logs the pod, the direction and how many were dropped; the
   dropped ranges stay closed.
@@ -190,10 +202,10 @@ Published under `ebpfsentinel_packets_total{interface="NETPOL_METRICS"}`:
 | `egress_checked` | Connections and datagrams a selected pod opened |
 | `egress_refused` | Refused in `enforce` mode |
 | `egress_would_refuse` | Would have been refused, counted in `observe` mode |
-| `ingress_checked` | Opening `SYN`s and unsolicited UDP datagrams reaching a selected pod |
+| `ingress_checked` | Opening `SYN`s, SCTP `INIT`s, unsolicited UDP datagrams and any other packet reaching a socket of a selected pod |
 | `ingress_refused` | Dropped in `enforce` mode |
 | `ingress_would_refuse` | Would have been dropped, counted in `observe` mode |
-| `reply_admitted` | Inbound UDP datagrams let in as replies to what the pod sent |
+| `reply_admitted` | Inbound UDP datagrams and echo replies let in as answers to what the pod sent |
 
 ## See also
 
