@@ -159,7 +159,11 @@ sudo apparmor_parser -r -W /etc/apparmor.d/ebpfsentinel-agent
 #    instead, and persist it in /etc/sysctl.d/:
 #    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-# 3. SYN-cookie DDoS protection, if enabled, reads a host sysctl.
+# 3. Only where ddos.enabled and ddos.syn_protection.enabled are both true:
+#    the kernel must accept every SYN cookie the agent forges. The warden
+#    sets this itself under systemd; in a container /proc/sys is read-only,
+#    so the host sets it. Mode 2 sends every handshake on the host through a
+#    cookie and turns TCP Fast Open off, so leave it alone otherwise.
 sudo sysctl -w net.ipv4.tcp_syncookies=2
 ```
 
