@@ -334,7 +334,7 @@ Packet normalization running after XDP processing:
 - **Random loss** emulation via `bpf_get_prandom_u32`
 - **Delay** by EDT pacing: `bpf_skb_set_tstamp` stamps a departure time and an `fq` qdisc on the interface holds the packet until then
 - **ARRAY** `QOS_PIPE_STATE` for the token bucket, one per pipe and shared across CPUs so a pipe's rate is not multiplied by the core count
-- **LRU_PERCPU_HASH** (`QOS_FLOW_STATE`, 65536 entries) for each flow's last departure time
+- **LRU_PERCPU_HASH** (`QOS_FLOW_STATE`, 65536 entries, 1,024 when no pipe sets a `delay` at start) for each flow's last departure time
 - **PerCpuArray** metrics: total_seen, shaped, dropped_loss, dropped_queue, delayed, errors, events_dropped
 - RingBuf backpressure (same 75% line)
 

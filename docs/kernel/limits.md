@@ -229,7 +229,7 @@ Raw DNS wire-format forwarded to userspace. No rule maps.
 | Pipes | 64 | `QOS_PIPE_CONFIG` (Array, `MAX_QOS_PIPES`) |
 | Queues | 256 | `QOS_QUEUE_CONFIG` (Array, `MAX_QOS_QUEUES`) |
 | Classifiers | 1,024 | `QOS_CLASSIFIERS` (HashMap, `MAX_QOS_CLASSIFIERS`) |
-| Tracked flows | 65,536 | `QOS_FLOW_STATE` (LruPerCpuHash, `MAX_QOS_FLOW_STATES`) |
+| Tracked flows | 65,536, or 1,024 when no pipe sets a `delay` at start | `QOS_FLOW_STATE` (LruPerCpuHash, `MAX_QOS_FLOW_STATES`) |
 | Classifier lookup levels | 4 | 5-tuple → wildcard ports → wildcard src → wildcard all |
 | Interface groups | 31 | Shared `INTERFACE_GROUPS` |
 | RingBuf size | 1 MB | `EVENTS` |

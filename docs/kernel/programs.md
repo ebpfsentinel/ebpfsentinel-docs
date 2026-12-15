@@ -417,7 +417,7 @@ QoS traffic shaping. The program sits on both hooks; a pipe shapes one direction
 | `QOS_QUEUE_CONFIG` | [`ARRAY`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_ARRAY/) | 256 | Queue definitions (pipe_id, enabled); a queue only names the pipe that shapes it |
 | `QOS_CLASSIFIERS` | [`HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_HASH/) | 1024 | 5-tuple + DSCP classifier rules → queue_id |
 | `QOS_PIPE_STATE` | [`ARRAY`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_ARRAY/) | 64 | Token bucket per pipe (tokens, last refill) |
-| `QOS_FLOW_STATE` | [`LRU_PERCPU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_PERCPU_HASH/) | 65536 | Per-flow departure time for delay pacing |
+| `QOS_FLOW_STATE` | [`LRU_PERCPU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_PERCPU_HASH/) | 65536 (1024 with no delaying pipe at start) | Per-flow departure time for delay pacing |
 | `QOS_METRICS` | [`PERCPU_ARRAY`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_PERCPU_ARRAY/) | 6 | Per-CPU shaping counters (total_seen, shaped, dropped_loss, dropped_queue, delayed, errors), the program's only report |
 
 #### Processing Pipeline

@@ -305,7 +305,7 @@ See [REST API Reference](../api-reference/rest-api.md) for details.
 | `QOS_QUEUE_STATE` | Array | 256 | Per-queue share bucket (tokens, last_refill_ns), shared across CPUs |
 | `QOS_CLASSIFIERS` | HashMap | 1024 | Classifier rules (5-tuple + DSCP + VLAN → queue_id) |
 | `QOS_PIPE_STATE` | Array | 64 | Per-pipe token bucket (tokens, last_refill_ns), shared across CPUs |
-| `QOS_FLOW_STATE` | LruPerCpuHashMap | 65536 | Per-flow pacing state (last departure time), keyed by 5-tuple |
+| `QOS_FLOW_STATE` | LruPerCpuHashMap | 65536, 1024 when no pipe sets a `delay` at start (applies at the next start) | Per-flow pacing state (last departure time), keyed by 5-tuple |
 | `QOS_METRICS` | PerCpuArray | 6 | Per-CPU shaping counters, the program's only report |
 | `QOS_EDT_INTERFACES` | HashMap | 256 | Interfaces whose qdisc honours a departure time, where `shape` pipes and per-workload shaping pace |
 | `QOS_QUEUE_EDT` | Array | 256 | Per-queue next departure slot of a `shape` pipe, shared across CPUs |

@@ -92,7 +92,7 @@ Combines per-CPU value storage with LRU eviction. Each CPU core maintains its ow
 
 - `RL_BUCKETS` (`ratelimit.max_buckets` entries, 65,536 by default): consolidated rate limit bucket state using a discriminated union (`RateLimitBucketUnion`, 64 bytes). All 4 rate limiting algorithms share one map. LRU eviction handles bucket expiration.
 - The DDoS per-source and connection tables (`SYN_RATE_TRACKER`, `ICMP_RATE_BUCKETS`, `AMP_RATE_BUCKETS`, `HALF_OPEN_COUNTERS`, `FLOOD_COUNTERS`, `CONN_TABLE`).
-- `QOS_FLOW_STATE` (65,536 entries): per-flow pacing state for EDT (`last_edt_ns`, plus the flow's pipe and queue), keyed by the whole 5-tuple (both addresses of either family, ports, protocol), so two flows never share a departure time. A flow's departure times only matter relative to its own past packets, so each core tracks the flows it sees without contention.
+- `QOS_FLOW_STATE` (65,536 entries, 1,024 when no pipe sets a `delay` at start, since nothing else writes it): per-flow pacing state for EDT (`last_edt_ns`, plus the flow's pipe and queue), keyed by the whole 5-tuple (both addresses of either family, ports, protocol), so two flows never share a departure time. A flow's departure times only matter relative to its own past packets, so each core tracks the flows it sees without contention.
 
 The consolidated rate limit bucket map replaces four separate per-algorithm maps with one discriminated union:
 
