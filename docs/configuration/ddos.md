@@ -115,7 +115,7 @@ With `icmp_protection` on, ICMP echo requests are judged by it alone, and every 
 | `rst_threshold` | `integer` | `50` | RST packets/sec per source before dropping |
 | `fin_threshold` | `integer` | `50` | FIN packets/sec per source before dropping |
 | `ack_threshold` | `integer` | `200` | ACK packets/sec per source before dropping |
-| `max_entries` | `integer` | `65536` | Capacity of the kernel connection table, in connections tracked at once, 1,024 to 4,194,304. Per CPU, least recently seen connection evicted when full. Applies at the next agent start. This key is read here only: the top-level `conntrack` section sizes no table and refuses it |
+| `max_entries` | `integer` | `65536` | Capacity of the kernel connection table, in connections tracked at once, 1,024 to 4,194,304. One table shared by every CPU, so a connection is found whatever receive queue its packets land on; least recently seen connection evicted when full. Applies at the next agent start. This key is read here only: the top-level `conntrack` section sizes no table and refuses it |
 
 ### DdosPolicy
 

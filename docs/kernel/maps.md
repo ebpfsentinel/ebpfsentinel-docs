@@ -117,7 +117,7 @@ memory = value_size * max_entries * num_CPUs
 
 The kernel adds a per-entry element header on top of that, which is not replicated per CPU.
 
-The capacity is a configuration choice rather than a compile-time constant, and so are the DDoS per-source tables (`SYN_RATE_TRACKER`, `ICMP_RATE_BUCKETS`, `AMP_RATE_BUCKETS`, `HALF_OPEN_COUNTERS`, `FLOOD_COUNTERS`, sized by `ddos.max_tracked_sources`), the DDoS connection table (`CONN_TABLE`, `ddos.connection_tracking`), which are LRU per-CPU hashes as well, and the threat intelligence tables (`threatintel.max_entries`, hash and LPM trie, never evicted): the agent sizes them at load and logs the plan. What each costs is in [Performance tuning](../operations/performance-tuning.md#ebpf-map-sizes).
+The capacity is a configuration choice rather than a compile-time constant, and so are the DDoS per-source tables (`SYN_RATE_TRACKER`, `ICMP_RATE_BUCKETS`, `AMP_RATE_BUCKETS`, `HALF_OPEN_COUNTERS`, `FLOOD_COUNTERS`, sized by `ddos.max_tracked_sources`), the DDoS connection table (`CONN_TABLE`, `ddos.connection_tracking`, one LRU hash shared by every CPU so a connection is found whatever receive queue its packets land on), and the threat intelligence tables (`threatintel.max_entries`, hash and LPM trie, never evicted): the agent sizes them at load and logs the plan. What each costs is in [Performance tuning](../operations/performance-tuning.md#ebpf-map-sizes).
 
 ### Per-CPU Maps
 
