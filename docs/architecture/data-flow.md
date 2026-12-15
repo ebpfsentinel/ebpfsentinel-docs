@@ -147,7 +147,7 @@ flowchart TD
     WIRE["Wire"]
     QOS_OK --> WIRE
 
-    subgraph UPROBE["uprobe Hook (SSL_write / SSL_read)"]
+    subgraph UPROBE["uprobe Hook (SSL_write / SSL_read, _ex variants)"]
         DLP["uprobe-dlp"]
         DLP_CAP["Capture plaintext before\nencryption / after decryption"]
         DLP_EMIT["Emit DlpEvent to RingBuf"]

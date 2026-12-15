@@ -229,7 +229,8 @@ These TC classifier programs also attach to host interfaces but generate **event
 
 ### DLP (Data Loss Prevention)
 
-DLP uses **uprobes** that attach to `SSL_write` and `SSL_read` in any mapped
+DLP uses **uprobes** that attach to `SSL_write` and `SSL_read`, and
+`SSL_write_ex` and `SSL_read_ex` where exported, in any mapped
 `libssl.so` or `libboringssl.so`, which covers dynamically-linked OpenSSL and
 dynamically-linked BoringSSL. `libcrypto` is deliberately not a target: it
 carries the primitives, not the `SSL_*` record functions. Unlike network

@@ -20,7 +20,8 @@ DLP scans decrypted network traffic for sensitive data patterns - card numbers, 
    whatever now carries the old name. That lookup needs `CAP_SYS_ADMIN`, which the
    warden and the privileged posture both already hold.
 2. **uprobe attachment** - the `uprobe-dlp` program is attached to `SSL_write` /
-   `SSL_read` (entry + return) once per unique library inode, so the agent sees
+   `SSL_read` (entry + return), and to OpenSSL's `SSL_write_ex` / `SSL_read_ex`
+   where the library exports them, once per unique library inode, so the agent sees
    **every container's** TLS, not only its own.
 3. **Lifecycle tracking** - a watcher re-scans periodically, attaching to
    libraries newly mapped by appearing containers and detaching a library's
@@ -192,6 +193,12 @@ Out of scope for OSS:
   once regardless of language. A socket whose crypto was offloaded to the
   network card never enters that path: those are detected and reported, not
   read.
+- **`SSL_write_ex` and `SSL_read_ex` on a library only the warden can read** -
+  the agent resolves these two calls itself, on a library whose file it can
+  open. A library the warden resolved for it from another container's mount
+  namespace arrives with the offsets of `SSL_write` and `SSL_read` alone, so a
+  process there that sends or receives through the `_ex` calls is not read.
+  That is our gap.
 
 ## Configuration
 

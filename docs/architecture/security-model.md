@@ -233,7 +233,7 @@ The three agree on a node running the release it was installed from.
 
 ## Container DLP and host procfs visibility
 
-TLS data-loss prevention is a uprobe on `SSL_write`/`SSL_read` inside each
+TLS data-loss prevention is a uprobe on `SSL_write`/`SSL_read` (and OpenSSL's `SSL_write_ex`/`SSL_read_ex`) inside each
 workload's own `libssl` - the only place TLS plaintext exists. To inspect every
 container on a node (not just the agent's own process), the agent resolves each
 workload's library through the host `/proc` and attaches a uprobe per library.

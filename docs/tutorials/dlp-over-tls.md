@@ -14,7 +14,8 @@ output below is what that run printed.
 
 ## What it uses
 
-- `uprobe-dlp`, an eBPF program attached to `SSL_write` and `SSL_read` in
+- `uprobe-dlp`, an eBPF program attached to `SSL_write` and `SSL_read`, and
+  to `SSL_write_ex` and `SSL_read_ex` where the library exports them, in
   the OpenSSL library of every container on the host. The agent finds them by
   scanning `/proc` and follows containers as they start.
 - The seventeen built-in patterns, card numbers among them, in `alert` mode:
