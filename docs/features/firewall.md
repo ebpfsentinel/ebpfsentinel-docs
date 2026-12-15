@@ -29,10 +29,12 @@ reached from both:
 
 The firewall operates in one of two modes:
 
-- **alert** (default) - `deny` rules pass the packet and raise a firewall alert for each match (`XDP_PASS` + RingBuf event, action `log`)
-- **block** - `deny` rules drop packets (`XDP_DROP`) and raise a firewall alert for each drop
+- **alert** (default) - `deny` rules pass the packet and raise a firewall alert for the flows they match (`XDP_PASS` + RingBuf event, action `log`)
+- **block** - `deny` rules drop packets (`XDP_DROP`) and raise a firewall alert for the flows they drop
 
 Alert mode shows what a rule would stop before it stops anything: each match reaches the alert pipeline, its routes and the console exactly as a drop does. Set `mode: block` to enforce.
+
+The datapath reports a flow and its verdict at most once a second: the first packet of a flow raises its event, later packets of the same flow within the second are counted and not reported again. A flood of one flow is one event a second, not one per packet, so the audit trail and the alert pipeline cost what the number of flows costs. The packet counters (`FIREWALL_METRICS`) are not limited and stay exact.
 
 ### Multi-Phase Pipeline
 

@@ -8,6 +8,8 @@ container. The `cgroup-workload-firewall` programs decide it when the task
 calls `connect()`, `sendmsg()` or `bind()`, before a packet exists, so it
 needs no LSM and no kernel boot flag.
 
+A datagram socket is decided at every `sendmsg()`, so a decision is reported at most once a second per task, hook, destination and rule; every call is still decided.
+
 ## How It Works
 
 A workload rule lives in the same `firewall.rules` list as every other rule,

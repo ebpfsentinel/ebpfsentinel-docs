@@ -212,6 +212,8 @@ The load balancer eBPF program emits events via RingBuf, consumed by an `EventRe
 | `forward` | Packet successfully rewritten and forwarded to a backend |
 | `no_backend` | No healthy backend available - packet dropped |
 
+A flow is reported at most once a second per verdict, its first packet raising the event; the forwarded and dropped counts in `LB_METRICS` are not limited and stay exact.
+
 Per-CPU metrics are collected via a `MetricsReader` on the `LB_METRICS` PerCpuArray map.
 
 ### IPv6 Support

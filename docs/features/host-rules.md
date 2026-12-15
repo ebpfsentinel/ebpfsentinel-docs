@@ -164,7 +164,7 @@ crypto socket (`crypto_socket.binds`), a process becoming root through
 load (`kernel_module.loads`), an attach to another process's memory through
 `ptrace` or `/proc/<pid>/mem` (`process.traces`), or a mount, bind, move or
 remount (`process.mounts`). A refusal always raises the alert, so
-`[refuse]` loads as `[alert, refuse]`. It is refused at load beside
+`[refuse]` loads as `[alert, refuse]`. A process repeating the same refused act is reported at most once a second for that act; every attempt is still refused. It is refused at load beside
 `kill_process`, since no process is left doing the act for it to stop, beside
 `followed_by`, since the kernel decides on one event and holds no sequence,
 and on any other intention, with the list of those that can.

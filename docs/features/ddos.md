@@ -15,6 +15,8 @@ The two share one kernel program: the guards described below live inside `xdp-ra
 1. **Kernel-side (eBPF)** - XDP programs enforce immediate protections: SYN rate tracking, ICMP rate limiting, UDP amplification filtering, and TCP connection tracking. These run at wire speed before the kernel allocates an SKB.
 2. **Userspace (DDoS Engine)** - Analyzes traffic patterns with Exponentially Weighted Moving Average (EWMA, α=0.3), manages attack state transitions, and applies policy-based mitigation decisions.
 
+A flood is reported by its sources, not by its packets: the kernel raises at most one event a second per flow, attack kind and verdict, and the DDoS counters it keeps beside them stay exact, so the engine reads the rates from the counters and the attackers from the events.
+
 ### Attack Types
 
 | Attack Type | Detection | eBPF Protection |

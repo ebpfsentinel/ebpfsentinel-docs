@@ -32,6 +32,8 @@ The TC classifier program:
 3. **RingBuf backpressure** - `bpf_ringbuf_query` checks buffer fill level; if >75% full, events are skipped
 4. **Event emission** - matching packets are forwarded to userspace via `RingBuf` as `PacketEvent` structures
 
+A rule keyed on a port and a protocol matches every packet of a flow to it, so a pattern match is reported at most once a second per flow and rule: the first packet raises the event, the next ones within the second are counted and not reported again. The captured payloads the L7 engine reads are not limited, they carry what it inspects.
+
 Protocol detection is userspace-only. The classifier ships the payload and does not match protocol signatures in the kernel; the L7 engine classifies HTTP, TLS, gRPC, SMTP, FTP and SMB from that payload. See [L7 Firewall](l7-firewall.md).
 
 ### Userspace Side

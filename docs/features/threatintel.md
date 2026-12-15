@@ -146,6 +146,8 @@ carrying `default_action` overrides the service mode for its own indicators:
 - **`alert`** → `THREATINTEL_ACTION_ALERT (0)` → `TC_ACT_OK` (pass packet, emit event)
 - **`block`** → `THREATINTEL_ACTION_DROP (1)` → `TC_ACT_SHOT` (drop packet, emit event)
 
+The event is raised at most once a second per flow, verdict and feed: a connection to a listed address is one event a second, not one per packet, and the verdict still applies to every packet.
+
 An IOC from a feed naming no `default_action` is loaded with the service mode,
 so a service on `alert` holding one blocking feed drops that feed's matches and
 passes every other. The alert an operator reads carries what the kernel did with
