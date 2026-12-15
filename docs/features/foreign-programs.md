@@ -109,12 +109,14 @@ nothing.
 ## The Agent's Own Objects
 
 Seeing a program put ahead of the agent's is after the fact. Where the BPF LSM
-is active, the kernel also refuses the two moves that take the agent off the
-path from the side: no task but the agent, and its warden when it runs rootless,
-can open one of the agent's links, which detaching it or replacing the program
-behind it needs, or open one of the agent's maps for writing, which rewriting a
-rule, a set or a configuration slot needs. A map opened read-only is let
-through.
+is active, the kernel also refuses the moves that take the agent off the path
+from the side: no task but the agent, and its warden when it runs rootless,
+can open one of the agent's links, by id or through its pin on the bpffs,
+which detaching it or replacing the program behind it needs, or open one of
+the agent's maps for writing, which rewriting a rule, a set or a configuration
+slot needs, or attach a TCX program ahead of or among the agent's on a hook
+they sit on. A map opened read-only is let through, and a program joining the
+tail of the chain, where a CNI such as Cilium attaches its own, is too.
 
 The guard needs nothing configured. It loads after every other program, reads
 the ids of the maps and links the agent holds from its own descriptors, and
@@ -124,7 +126,7 @@ refuses nothing until both are written. Whether it is in force is the
 and of `ebpfsentinel-agent ebpf kernel-features`; a node without the BPF LSM
 says it is unprotected and why. Refusals are counted on
 `ebpfsentinel_packets_total{interface="BPF_GUARD_METRICS"}` under `checked`,
-`refused_map` and `refused_link`. The BPF LSM is a boot parameter rather than a kernel version;
+`refused_map`, `refused_link` and `refused_attach`. The BPF LSM is a boot parameter rather than a kernel version;
 [The BPF LSM](../kernel/requirements.md#the-bpf-lsm-a-boot-parameter-not-a-version)
 says how to tell and how to turn it on.
 

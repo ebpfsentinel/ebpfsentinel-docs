@@ -82,7 +82,7 @@ Confirmed on a kernel booted with `lockdown=confidentiality` by the agent's lock
 | `lsm-write-refusal` | Refused | bpf_probe_read_kernel and bpf_probe_read_kernel_str on the path, and current_pid_tgid | Writes refused in the kernel to protected paths |
 | `lsm-host-refuse` | Refused | bpf_probe_read_kernel on the task, the file, the socket and the path, and current_pid_tgid | Host rules refused in the kernel: exec, connect, bind, chroot, AF_ALG binds, gaining root, module loads, ptrace attaches and mounts |
 | `lsm-tamper-guard` | Refused | bpf_probe_read_kernel and bpf_probe_read_kernel_str on the path, and current_pid_tgid | The refusal of writes to the agent's own files and of signals to its processes |
-| `lsm-bpf-guard` | Refused | bpf_probe_read_kernel on the map and link a bpf() call names | The refusal of writes to the agent's maps and detaches of its links by another task |
+| `lsm-bpf-guard` | Refused | bpf_probe_read_kernel on the map and link a bpf() call names, and on the object a bpffs pin holds | The refusal of writes to the agent's maps and detaches of its links by another task |
 | `xdp-firewall-reject` | Loads, but never attempted while `xdp-firewall` is refused | Parses and forges packets only | REJECT answers, since the firewall that installs it is refused |
 | `xdp-ratelimit` | Loads | Packet parsing and per-CPU maps only | Nothing |
 | `xdp-ratelimit-syncookie` | Loads | Packet parsing and the syncookie helpers only | Nothing |
