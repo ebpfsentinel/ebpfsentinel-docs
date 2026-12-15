@@ -135,8 +135,8 @@ Every eBPF feature used by eBPFsentinel, the minimum kernel version, and which p
 | [`bpf_get_current_pid_tgid`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_pid_tgid/) | 4.2+ | uprobe-dlp | Attribute a TLS write to its process |
 | [`bpf_probe_read_user`](https://docs.ebpf.io/linux/helper-function/bpf_probe_read_user/) | 5.5+ | uprobe-dlp | Read the plaintext buffer from the traced process |
 | [`bpf_probe_read_kernel`](https://docs.ebpf.io/linux/helper-function/bpf_probe_read_kernel/) | 5.5+ | xdp-firewall, tc-conntrack, uprobe-dlp | Read `nf_conn` fields and the kernel TLS message iterator at BTF-resolved offsets |
-| [`bpf_get_current_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_cgroup_id/) | 4.18+ | tc-ids, tc-threatintel, tc-qos, uprobe-dlp | Container attribution for locally-originated events |
-| [`bpf_skb_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_skb_cgroup_id/) | 4.18+ | tc-ids, tc-dns | Container attribution from the socket a packet carries, on either hook |
+| [`bpf_get_current_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_cgroup_id/) | 4.18+ | uprobe-dlp, tracepoint-process, cgroup-attribution, cgroup-workload-firewall, cgroup-connect-redirect, cgroup-clusterip, lsm-host-refuse, lsm-write-refusal | Container attribution from the running task, outside the TC path |
+| [`bpf_skb_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_skb_cgroup_id/) | 4.18+ | tc-ids, tc-threatintel, tc-dns, tc-qos, cgroup-workload-firewall | Container attribution from the socket a packet carries, on either hook; 0 for a packet without a full socket |
 | [`bpf_fib_lookup`](https://docs.ebpf.io/linux/helper-function/bpf_fib_lookup/) | 4.18+ | xdp-firewall, xdp-loadbalancer | FIB routing enrichment, DNAT next hop |
 | [`bpf_get_prandom_u32`](https://docs.ebpf.io/linux/helper-function/bpf_get_prandom_u32/) | 4.1+ | tc-ids, tc-qos, tc-scrub | Kernel-side sampling, loss emulation, IP ID randomization |
 | [`bpf_get_socket_cookie`](https://docs.ebpf.io/linux/helper-function/bpf_get_socket_cookie/) | 4.12+ | tc-ids, tc-threatintel, tc-qos | Per-connection flow identity |

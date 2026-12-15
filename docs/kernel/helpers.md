@@ -86,8 +86,8 @@ eBPFsentinel calls 33 kernel helper functions across its 32 programs. This page 
 | [`bpf_probe_read_user`](https://docs.ebpf.io/linux/helper-function/bpf_probe_read_user/) | 5.5+ | uprobe-dlp | Read the user-space TLS plaintext buffer for DLP inspection |
 | [`bpf_probe_read_kernel`](https://docs.ebpf.io/linux/helper-function/bpf_probe_read_kernel/) | 5.5+ | tc-conntrack, xdp-firewall, uprobe-dlp | Read `nf_conn->status`, and the kernel TLS message iterator, at runtime BTF-resolved offsets |
 | [`bpf_get_current_pid_tgid`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_pid_tgid/) | 4.2+ | uprobe-dlp | Process identification for DLP alerts |
-| [`bpf_get_current_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_cgroup_id/) | 4.18+ | uprobe-dlp, tc-ids, tc-threatintel | Cgroup ID for container/pod correlation |
-| [`bpf_skb_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_skb_cgroup_id/) | 4.18+ | tc-ids, tc-dns, tc-qos | Cgroup ID of the socket a packet carries (IDS and DNS attribution, per-workload shaping) |
+| [`bpf_get_current_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_get_current_cgroup_id/) | 4.18+ | uprobe-dlp, tracepoint-process, cgroup-attribution, cgroup-workload-firewall, cgroup-connect-redirect, cgroup-clusterip, lsm-host-refuse, lsm-write-refusal | Cgroup ID of the running task, for container/pod correlation; no TC program calls it, since on the packet path the running task is whichever one the CPU happens to run |
+| [`bpf_skb_cgroup_id`](https://docs.ebpf.io/linux/helper-function/bpf_skb_cgroup_id/) | 4.18+ | tc-ids, tc-threatintel, tc-dns, tc-qos, cgroup-workload-firewall | Cgroup ID of the socket a packet carries, 0 for a packet without a full socket (IDS, threat intelligence and DNS attribution, per-workload shaping, cgroup skb filtering) |
 
 ### System Info
 
