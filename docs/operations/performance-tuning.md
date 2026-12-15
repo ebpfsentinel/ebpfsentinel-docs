@@ -106,8 +106,8 @@ The per-CPU tables take their capacity from the configuration at agent start, at
 | Key | Default | Tables it sizes |
 |---|---|---|
 | `ratelimit.max_buckets` | 65,536 | the rate-limit bucket table |
-| `ddos.max_tracked_sources` | 16,384 | the five per-source DDoS tables (SYN rate, ICMP rate, amplification rate, half-open counts, flood counters) |
-| `ddos.connection_tracking.max_entries` | 65,536 | the DDoS connection table; not per CPU, 104 bytes a slot |
+| `ddos.max_tracked_sources` | 16,384 | the five per-source DDoS tables (SYN rate, ICMP rate, amplification rate, half-open counts, flood counters); a table whose guard is off at start, or every one with `ddos.enabled: false`, takes 1,024 slots |
+| `ddos.connection_tracking.max_entries` | 65,536 | the DDoS connection table; not per CPU, 104 bytes a slot; 1,024 slots while `connection_tracking` or `ddos` is off at start |
 | `loadbalancer.max_maglev_services` | derived | the Maglev ring table, 128 KiB a ring; not per CPU. Unset, it is the Maglev services the file lists, floor 1 |
 | `loadbalancer.max_backends` | derived | the backend, backend-MAC and open-connection tables; not per CPU. Unset, it is the backends the file lists, floor 256 |
 | `loadbalancer.max_flows` | 65,536 | the flow table that keeps each connection on its backend, and the table translating DNAT replies back; not per CPU. Past it the longest-idle flow is forgotten and balanced again |
