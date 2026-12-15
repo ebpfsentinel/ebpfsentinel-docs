@@ -96,7 +96,7 @@ Confirmed on a kernel booted with `lockdown=confidentiality` by the agent's lock
 | `tc-nat-egress` | Loads | Packet rewriting and its own reverse tables only | Nothing |
 | `tc-scrub` | Loads | Packet rewriting only | Nothing |
 | `tc-qos` | Loads | Classification and timestamps only | Nothing |
-| `cgroup-clusterip` | Loads | Rewrites the connect address from a map | Nothing |
+| `cgroup-clusterip` | Loads | Rewrites the connect and sendmsg address from a map | Nothing |
 | `cgroup-connect-redirect` | Loads | Rewrites the connect address from a map | Nothing |
 | `lsm-bpf-load-guard` | Loads | Reads the load attributes through the hook's arguments with no helper | Nothing |
 

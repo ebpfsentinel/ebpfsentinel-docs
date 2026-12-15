@@ -8,7 +8,8 @@ A pod connecting to a Service's cluster address goes through the node's
 kube-proxy rules: the packet leaves with the cluster address as its
 destination, and a NAT rule rewrites it to one of the Service's backends on
 its way out. The agent can make that choice earlier, for the pods you name:
-when such a pod calls `connect()` on a cluster address, the destination is
+when such a pod calls `connect()` on a cluster address, or sends a datagram
+to one, the destination is
 replaced by one of the Service's ready backends before a packet exists, so
 the connection carries the backend address from its first packet and no NAT
 rule is read for it.
@@ -43,9 +44,9 @@ for the fields.
 
 ## What it does
 
-- **TCP and connected UDP.** The hooks run at `connect()`, for IPv4 and IPv6.
-  A UDP socket that calls `connect()` before sending, which is what most DNS
-  resolvers and clients do, is resolved like a TCP one.
+- **TCP and UDP.** The hooks run at `connect()` and, for a datagram sent with
+  an address, at `sendmsg()`, for IPv4 and IPv6, so a resolver that never
+  connects is resolved too.
 - **Ready backends only.** A backend is taken from the Service's endpoint
   slices when its endpoint is ready, in the address family of the cluster
   address and on the target port the Service port names.
@@ -54,9 +55,9 @@ for the fields.
   timeout the Service sets (three hours when it sets none), as long as that
   backend stays ready.
 - **The address the task asked for.** `getpeername()` on a resolved socket,
-  and the source address `recvmsg()` reports on a connected UDP socket, are
-  the cluster address and not the backend's, so a client that checks who it
-  is talking to reads the address it connected to.
+  and the source address `recvmsg()` reports on a UDP socket, connected or
+  not, are the cluster address and not the backend's, so a client that checks
+  who it is talking to reads the address it connected or sent to.
 
 ## What it leaves to kube-proxy
 
@@ -68,7 +69,6 @@ through kube-proxy, unchanged.
 | Pods no `workloads` entry names, and pods on the host network | Not opted in. A host-network pod's connections are the node's |
 | The node's own connections | Not a pod |
 | `NodePort`, `LoadBalancer` and external addresses | Only cluster addresses are in the table |
-| Unconnected UDP, a `sendto()` naming the cluster address on each datagram | No `connect()` happens, so there is nothing to translate at; kube-proxy's rules handle it |
 | `internalTrafficPolicy: Local` | Only the node's own backends may be chosen, which the node's kube-proxy already knows |
 | Topology-aware routing (`trafficDistribution`, or the `service.kubernetes.io/topology-mode` annotation) | The zone hints are kube-proxy's to read |
 | SCTP ports | Only TCP and UDP are resolved |
@@ -99,7 +99,7 @@ chosen here.
 
 Resolution leaves nothing on the node that outlives the agent's own hold on
 it. The tables are created for this object alone and pinned nowhere, and the
-six cgroup hooks are links only the agent holds, the warden closing its own
+eight cgroup hooks are links only the agent holds, the warden closing its own
 copy when it brokers the attach. Whatever the agent lets go of, the kernel
 removes: the hooks come off the cgroup, the programs and tables are freed,
 and every pod is back on kube-proxy, which was never taken out of the path.
