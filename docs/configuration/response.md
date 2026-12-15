@@ -100,6 +100,8 @@ not the configuration carries a workload rule, and the quarantine is asked
 first: an allow rule cannot overrule it. The six hooks it answers at are
 `connect`, `sendmsg` and `bind`, for IPv4 and IPv6, so a quarantined workload
 gets `EPERM` on its next outbound connection and on its next attempt to listen.
+Every cgroup below the quarantined one is held too, up to sixteen levels down,
+so a workload cannot step out by creating a child cgroup and moving into it.
 
 What the agent refuses to quarantine whatever a rule asks:
 
@@ -117,8 +119,11 @@ take the operator's own way back in.
 
 Two halves, and the difference matters to whoever reads the outcome.
 **Arming** writes an entry the kernel reads, which refuses what the workload
-opens *next*; **tearing down** walks the connection table and deletes the flows
-it already holds. With `tear_down_flows: false` a quarantined workload can open
+opens *next*; **tearing down** cuts the flows it already holds. The kernel does
+that half itself: the packet hooks of the same cgroups drop every packet of the
+workload's sockets, the ones it held before the alert and the connections it
+had accepted included, and the agent walks the connection table to delete their
+rows so nothing on the path keeps answering for them. With `tear_down_flows: false` a quarantined workload can open
 nothing new and keeps every connection it had, which is a containment that an
 operator may read as complete and is not. A flow the agent could not attribute
 to a cgroup is left open and counted separately, so an outcome saying `0 flows
@@ -133,8 +138,9 @@ because a policy shipped from elsewhere must not be able to cut a workload off
 for longer than the operator allowed.
 
 A report-only quarantine arms the same entry without refusing anything and
-tears nothing down: it counts what the enforcing one would have cut. The four
-kernel counters (`refused`, `expired`, `observed`, `event_lost`) are exported on
+tears nothing down: it counts what the enforcing one would have cut. The five
+kernel counters (`refused`, `expired`, `observed`, `dropped` for the packets of
+an existing flow, `event_lost`) are exported on
 `/metrics`, and every quarantine, refusal and release is written to the audit
 log naming the rule, the cgroup and the outcome.
 `/api/v1/ebpf/kernel-features` reports whether the capability is armed, the
