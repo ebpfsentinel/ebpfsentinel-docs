@@ -64,6 +64,7 @@ dlp:
     selectors: []            # workload rules, the other way
     refresh_seconds: 15      # how often the selectors are resolved again
   record_bytes: 16384        # most plaintext one event carries, 4096 to 16384
+  process_events_per_second: 1024   # events one process may emit a second, 0 for no budget
 ```
 
 ## Fields
@@ -75,10 +76,11 @@ dlp:
 | `patterns` | `[Pattern]` | `[]` | Patterns folded into the built-in set by `id`. On OSS an entry may only re-tune a built-in, with its regex as shipped; a new id or a changed regex needs Professional or above |
 | `scope` | `Scope` | `mode: all` | Which workloads the probes may read plaintext from, enforced in the kernel |
 | `record_bytes` | `u32` | `16384` | The most plaintext one event carries, `4096` to `16384`. See [Record size](#record-size) |
+| `process_events_per_second` | `u32` | `1024` | The most events one process emits per second, `0` for no budget. See [Process budget](#process-budget) |
 
 ### Record size
 
-Each `SSL_write` or `SSL_read` buffer the probes see becomes one event, and a
+Each `SSL_write`, `SSL_write_ex`, `SSL_read` or `SSL_read_ex` buffer the probes see becomes one event, and a
 pattern is matched against what that event carries. Where the kernel offers
 the `bpf_probe_read_user_dynptr` kfunc, the probes read the buffer straight
 into the ring buffer, up to `record_bytes`. The default, and the maximum,
@@ -106,6 +108,24 @@ that one call are not scanned: that is our gap, not the library's.
 The size is read when the probes load. A reload that changes it is reported
 in `pending_restart` as waiting for a restart, like `scope` (see
 [hot reload](../operations/hot-reload.md)).
+
+### Process budget
+
+The probes share one ring buffer across every process on the node, so a
+process writing TLS fast enough would keep it full and every other process's
+plaintext would be dropped unread. Each process is therefore held to
+`process_events_per_second` events over a one-second window: past it, that
+process's plaintext stays in the kernel for the rest of the second, unread,
+and each event cut is counted as `over_budget` among the
+[DLP kernel counters](../features/dlp.md#metrics). The next
+process is still read. `0` lifts the budget.
+
+The count is per process, shared by its threads and kept without an atomic
+operation, so two threads of one process on two CPUs can let it a few events
+past its budget; it never holds back an event under it. A process whose
+count cannot be recorded is admitted. The budget is read when the probes
+load: a reload that changes it is reported in `pending_restart`, like
+`record_bytes`.
 
 ### Scope
 
