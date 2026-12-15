@@ -376,3 +376,7 @@ rather than on a signed stop, so a single host still tells its own story.
   as it likes through a descriptor it opened before the move. The kernel gives
   a security module no say over a move between cgroups, and deciding each
   write would put a program on every write of the host.
+- An unpin is refused, an unmount of the BPF filesystem holding the pins is
+  not. The agent keeps its programs through the descriptors it holds, so
+  nothing stops while it runs; what is lost is what the pins were for, the
+  rules staying in the kernel across a restart of the agent.
