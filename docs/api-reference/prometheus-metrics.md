@@ -433,6 +433,12 @@ query that says so, and `GET /api/v1/geoip/status` is the authoritative answer.
 
 Queries observed on the wire are a kernel slot:
 `ebpfsentinel_packets_total{interface="DNS_METRICS",action="inspected"}`.
+A response that answers no query the agent saw leave, under the same
+transaction id within 10 seconds, is counted under
+`ebpfsentinel_packets_total{interface="dns",action="unsolicited"}` and does
+not reach the DNS cache or the blocklist. A steady count on a host that sends
+no DNS through an unwatched interface is someone answering questions nobody
+asked.
 
 ### TLS Fingerprints
 

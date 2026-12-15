@@ -391,7 +391,7 @@ Separate V6 maps for IPv6 IOC lookups. Same RingBuf backpressure pattern as tc-i
 
 ### tc-dns
 
-**Hook:** [TC classifier](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_SCHED_CLS/) (ingress) | **Path:** `crates/ebpf-programs/tc-dns/`
+**Hook:** [TC classifier](https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_SCHED_CLS/) (ingress and egress) | **Path:** `crates/ebpf-programs/tc-dns/`
 
 Passive DNS capture:
 
@@ -400,6 +400,8 @@ Passive DNS capture:
 - Tiered events: up to 128 bytes of payload in a small record, more in the 512-byte one
 - DNS events delivered to userspace via `RingBuf` (`DNS_EVENTS`, 256 KB)
 - Userspace DNS engine parses, caches domain↔IP mappings, and checks blocklists
+- Each query is recorded in `DNS_PENDING` (an [`LRU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_HASH/) of 16384 entries) twice, once under the server it went to and once under the client and its port, both with the transaction id. A response is flagged as an answer when either key was recorded at most 10 seconds earlier. Two keys mean the agent's own address translation, which may run before this program on one hook and after it on the other, changes one side at most.
+- Only flagged responses feed the cache and the blocklist. The rule is enforced (`DNS_QUERY_GATE` set to 1) once the program stands on the egress hook of every configured interface. If an egress attach is refused, the agent logs a warning and every response is flagged as before, since an answer whose query could not be seen must not be lost.
 
 ---
 

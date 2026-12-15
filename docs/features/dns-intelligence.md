@@ -15,7 +15,7 @@ The TC classifier identifies DNS traffic (UDP and TCP port 53) and emits DNS que
 ### Userspace Side
 
 1. **DNS parsing** - wire-format DNS packets are parsed to extract query names, response addresses, TTLs
-2. **Domain-to-IP cache** - maintains a mapping of domains to resolved IPs (used for alert enrichment across all domains)
+2. **Domain-to-IP cache** - maintains a mapping of domains to resolved IPs (used for alert enrichment across all domains). Only a response that answers a query the kernel saw leave, under the same transaction id within 10 seconds, feeds the cache, the blocklist injection and the reputation engine; a forged answer nobody asked for is counted under `packets_total{interface="dns",action="unsolicited"}` and dropped. The kernel enforces this once tc-dns stands on the egress hook of every configured interface; where an egress attach is refused, the agent warns and takes every response as before
 3. **Blocklist evaluation** - queries are checked against inline patterns and external feed-sourced blocklists
 4. **Threat intel injection** - when a blocked domain resolves to an IP, that IP is automatically injected into the threat intel kernel tables (the slot `THREATINTEL_SLOT` names). The IP is removed when the DNS TTL expires (+grace period). This bridges domain-level blocklists with IP-level kernel enforcement
 5. **Domain reputation** - every answered name feeds the domain reputation engine with the factors below; a domain whose score reaches `auto_block_threshold` is auto-blocked when `auto_block_enabled` is set
@@ -205,6 +205,11 @@ reach another resolver on its own: pair the list with a rule refusing port 53
 to anything but the agent, as shown on the
 [Docker deployment page](../operations/deployment/docker.md#a-dns-allow-list-per-container).
 Fields are on the [DNS configuration page](../configuration/dns.md#allowlist).
+The query goes upstream under a transaction id the agent picks, not the
+container's. The agent takes an answer only when it carries that id, the
+response bit and the same question, and hands it back under the container's
+own id. A datagram forged at the agent's port therefore has to guess the id,
+and an answer for another name is never relayed.
 
 ## DNS Coverage Summary
 
