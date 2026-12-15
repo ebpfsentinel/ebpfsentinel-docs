@@ -145,7 +145,7 @@ Fixed-size per-CPU array for **metrics counters**. Each program maintains its ow
 
 Per-CPU arrays avoid contention - each core writes to its own slot, and userspace sums across CPUs when scraping Prometheus metrics.
 
-Per-CPU arrays also serve as scratch space too large for the 512-byte stack: `PKT_CTX` (the parsed packet shared between xdp-firewall and xdp-firewall-reject), `SYNCOOKIE_CTX` (shared between xdp-ratelimit and xdp-ratelimit-syncookie), `FIB_PARAMS` (one each in xdp-firewall and xdp-loadbalancer), `TC_FIB_PARAMS` (the load balancer's classifier, which runs in another context than its XDP program), `CT_STATE_SCRATCH` and `REJECT_SCRATCH`.
+Per-CPU arrays also serve as scratch space too large for the 512-byte stack: `PKT_CTX` (the parsed packet shared between xdp-firewall and xdp-firewall-reject), `SYNCOOKIE_CTX` (shared between xdp-ratelimit and xdp-ratelimit-syncookie), `FIB_PARAMS` (one each in xdp-firewall and xdp-loadbalancer), `TC_FIB_PARAMS` (the load balancer's classifier, which runs in another context than its XDP program), `CT_STATE_SCRATCH`, `REJECT_SCRATCH` and `SNAT_PROBE_V6` (the reply tuple tc-nat-egress tries IPv6 source ports on).
 
 #### [`BPF_MAP_TYPE_ARRAY`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_ARRAY/)
 
