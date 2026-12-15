@@ -151,8 +151,10 @@ editor, on the host the editor is reading. See
   says, which is what the specification means by a policy applying to new
   connections only. For TCP and SCTP that falls out of checking the opening
   packet alone. For UDP a datagram from an address and port the pod sent to
-  within the last two minutes is a reply, and for ICMP an echo reply from an
-  address the pod sent an echo request with the same identifier.
+  within the last two minutes is a reply when it comes back to the port the
+  pod sent from, so the exchange opens no other port of the pod; for ICMP an
+  echo reply from an address the pod sent an echo request with the same
+  identifier.
 
 ## Semantics
 
