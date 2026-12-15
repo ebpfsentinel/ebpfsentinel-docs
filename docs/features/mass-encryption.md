@@ -299,8 +299,10 @@ the host's. Reaching another process's root, the host's first included, is
 governed by the ptrace access mode check
 ([proc_pid_root(5)](https://man7.org/linux/man-pages/man5/proc_pid_root.5.html)):
 a library under a root the agent may not follow is not probed. The program is `uprobe-crypto`; with it absent,
-or with no library found to probe, every verdict names `crypto_rate` as
-unavailable and says why.
+with no library found to probe, or turned off with
+`file_watch.mass_encryption.crypto_calls: false`, which spares every process
+that maps libcrypto a probe hit per encryption call, every verdict names
+`crypto_rate` as unavailable and says why.
 
 ### Backups destroyed
 

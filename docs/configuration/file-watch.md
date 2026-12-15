@@ -52,6 +52,7 @@ file_watch:
 | `canaries.names` | list of names | `0000-archive.docx`, `zzzz-archive.xlsx` | Names planted into each directory, no slash; at most 512 canaries in all |
 | `mass_encryption.mode` | `shadow` or `enforce` | `shadow` | Whether a [mass encryption](../features/mass-encryption.md) verdict is counted or raises the alert; see [Mass encryption](#mass-encryption) |
 | `mass_encryption.stop` | bool | `false` | Kill the run a verdict in force names, the process that reached it and every process it started; needs `mode: enforce`, `response.kill_process.enabled` and `process_table.enabled` |
+| `mass_encryption.crypto_calls` | bool | `true` | Count each process's calls into the system crypto library (`uprobe-crypto`) beside the files it rewrites. It places a uprobe on the encryption entry points of every libcrypto any process maps, so every process pays a probe hit per call; `false` loads no program, and every verdict names `crypto_rate` as not read on this host and why. Read at start |
 | `canaries.exempt` | list of paths | backup tools and scanners, see below | Executables, by full path, whose opens of a canary are not a signal |
 | `write_refusal.enabled` | bool | `false` | Load the [write refusal](#write-refusal); independent of `enabled` |
 | `write_refusal.mode` | `shadow` or `enforce` | `shadow` | Count what would be refused, or refuse it |
@@ -395,6 +396,13 @@ read at `GET /api/v1/host-rules/mass-encryption` or with
 `enforce` it raises the `mass_encryption` alert. Changing the mode takes a
 restart. The backups-destroyed signal reads command lines, so it is read only
 where `process_table.capture_command_line` is on.
+
+The call counter behind the `crypto_rate` signal probes every process that
+maps libcrypto, not only the ones writing under a watched path. With
+`crypto_calls: false` the agent loads no `uprobe-crypto`, logs
+`encryption calls not counted: file_watch.mass_encryption.crypto_calls is off`,
+and every verdict names `crypto_rate` as a signal not read here, with that
+reason. Changing it takes a restart.
 
 With `stop: true` a verdict in force also kills the run it names, as
 described in [Stopping the run](../features/mass-encryption.md#stopping-the-run).
