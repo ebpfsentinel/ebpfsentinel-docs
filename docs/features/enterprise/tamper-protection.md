@@ -380,3 +380,9 @@ rather than on a signed stop, so a single host still tells its own story.
   not. The agent keeps its programs through the descriptors it holds, so
   nothing stops while it runs; what is lost is what the pins were for, the
   rules staying in the kernel across a restart of the agent.
+- Only `cgroup.kill` and `cgroup.freeze` are refused. A limit written to the
+  agent's cgroup (`memory.max`, `pids.max`, `cpu.max`) can starve it or have
+  the kernel's out-of-memory killer end it; those files are how the kubelet
+  and systemd size a workload, so refusing them would break the hosts that run
+  the agent. The out-of-memory kill is a signal from the kernel, not from a
+  task, and is not asked about either.
