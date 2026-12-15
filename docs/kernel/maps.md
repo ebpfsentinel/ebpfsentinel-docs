@@ -12,7 +12,7 @@ eBPF maps are the primary data structures shared between kernel programs and use
 
 General-purpose key/value hash table. Used for:
 
-- Firewall IP set aliases (`FW_IPSET_V4`) and the exact-match rule indexes (`FW_HASH_PORT`, `FW_HASH_5TUPLE`)
+- The firewall overload set (`FW_IPSET_V4`) and the exact-match rule indexes (`FW_HASH_PORT`, `FW_HASH_5TUPLE`)
 - Zones (`ZONE_MAP`, `ZONE_POLICY_MAP`, `ZONE_DEFAULT_POLICY`) and per-source state counters (`CT_SRC_COUNTERS`)
 - IDS patterns (`IDS_PATTERNS`, `IDS_SRC_PATTERNS`) and L7 ports
 - Rate limit policies (`RATELIMIT_CONFIG`) and amplification protection (`AMP_PROTECT_CONFIG`)
@@ -37,6 +37,8 @@ Longest-prefix-match trie for **O(log n) CIDR matching**. Three sets of LPM trie
 | `FW_LPM_DST_V4` | Destination IPv4 CIDR rules |
 | `FW_LPM_SRC_V6` | Source IPv6 CIDR rules |
 | `FW_LPM_DST_V6` | Destination IPv6 CIDR rules |
+| `FW_IPSET_LPM_V4` | IPv4 prefixes of the alias sets a rule names, keyed by set id then address |
+| `FW_IPSET_LPM_V6` | IPv6 prefixes of the same sets |
 
 CIDR-only rules (no port/protocol/VLAN filter) are loaded exclusively into LPM tries, bypassing the slower linear scan phase entirely. The `LpmCoordinator` tracks entry provenance by source tag (`alias`, `ddos:<CC>`, `ips`) so that GeoIP alias rules, DDoS country auto-blocks, and IPS subnet injections can coexist without overwriting each other.
 

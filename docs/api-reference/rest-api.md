@@ -3729,7 +3729,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 
 #### PUT /api/v1/aliases/{id}/content
 
-Set content for an external alias. Only works for aliases with `type: external`. Needs the admin role: the alias feeds the kernel IP set that node-wide firewall rules match against, so its content changes what those rules let through. The addresses are loaded into the kernel IPv4 IP set the referencing firewall rules match against; members that are not IPv4 host addresses are reported in the agent log and stay out of the set.
+Set content for an external alias. Only works for aliases with `type: external`. Needs the admin role: the alias feeds the kernel IP set that node-wide firewall rules match against, so its content changes what those rules let through. The addresses are loaded into the kernel IP set the referencing firewall rules match against, hosts and networks of both families.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X PUT http://localhost:8080/api/v1/aliases/external_blocklist/content \
@@ -3738,10 +3738,10 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X PUT http://localhost:8080
 ```
 
 ```json
-{"status": "ok", "alias": "external_blocklist", "ips_loaded": 2, "kernel_set_entries": 1}
+{"status": "ok", "alias": "external_blocklist", "ips_loaded": 2, "kernel_set_entries": 2}
 ```
 
-`ips_loaded` is how many members the alias now holds for rules resolved in userspace; `kernel_set_entries` is how many of them the kernel IP set matches on (IPv4 host addresses only). A content with an invalid address, or for an alias that is not external, answers 400. A kernel IP set that refuses the load answers 500 and the content pushed before stays in place.
+`ips_loaded` is how many members the alias now holds for rules resolved in userspace; `kernel_set_entries` is how many of them the kernel IP set matches on: all of them, or `0` on an agent whose firewall program did not load. A content with an invalid address, or for an alias that is not external, answers 400. A kernel IP set that refuses the load answers 500 and the content pushed before stays in place.
 
 ### DLP
 

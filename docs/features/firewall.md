@@ -250,7 +250,8 @@ firewall:
 Static aliases like the two above are expanded when the rules are installed: the
 rule above becomes one kernel rule per network/port pair. Aliases whose content
 is fetched at runtime (URL tables, dynamic DNS, interface addresses, externally
-pushed lists) instead back a kernel IPv4 IP set the rule matches against, so a
+pushed lists) instead back a kernel IP set the rule matches against, IPv4 and
+IPv6 prefixes alike, so a
 refresh changes what the rule covers without reinstalling it. An alias that
 resolves to nothing drops its rule rather than leaving the criterion out. See
 [Aliases](aliases.md#how-a-rule-reference-reaches-the-kernel) for the full

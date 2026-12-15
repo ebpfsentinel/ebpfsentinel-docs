@@ -116,20 +116,21 @@ which one:
 | Alias types | Binding | Consequence for rules |
 |-------------|---------|-----------------------|
 | `ip_set`, `nested`, `port_set`, `mac_set` | Rule expansion | The rule is installed once per member, so a rule naming a 5-network alias occupies 5 rule slots |
-| `url_table`, `url_table_json`, `dynamic_dns`, `interface_group`, `external` | Kernel IPv4 IP set | The rule is installed once and matches against the set, which the agent refills on every refresh without touching the rule |
+| `url_table`, `url_table_json`, `dynamic_dns`, `interface_group`, `external` | Kernel IP set | The rule is installed once and matches against the set, which the agent refills on every refresh without touching the rule |
 | `geoip`, `bgp_asn` | LPM trie drop entries | Traffic from the listed countries or AS numbers is dropped on ingress as soon as the alias resolves; naming one of them in a firewall rule does not install that rule |
 
-Expansion covers criteria the IP set cannot express: CIDRs, IPv6, port ranges
-and MAC addresses. When a rule names aliases on several sides, the installed
+Expansion is how a static alias reaches the kernel, and the only way for port
+ranges and MAC addresses. When a rule names aliases on several sides, the installed
 rules are the cross product of what each side resolves to, and combinations
 that mix IPv4 with IPv6 are skipped. Expansion is capped at 256 installed rules
 per authored rule; a larger alias belongs to one of the set-backed types, whose
 members the kernel matches without expansion.
 
-The IPv4 IP set holds exact host addresses, up to 65536 across all sets. Members
-that are not `/32` (a CIDR from a URL table, an IPv6 address from a DNS
-resolution) stay out of the set and are reported in the agent log, so a rule is
-never silently narrowed to a network address.
+The IP set holds prefixes of both families, hosts and networks alike: a CIDR
+from a URL table and an IPv6 address from a DNS resolution are matched as
+written, up to 65536 prefixes per family across all sets. A rule naming only
+sets is held in both families' rule arrays; a rule pairing a set with a literal
+address is held in that address's family.
 
 Two more rules apply everywhere:
 
@@ -160,7 +161,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X PUT http://localhost:8080
 
 This enables integration with external systems (CMDB, IPAM, orchestrators) that manage IP lists independently.
 
-The push needs the admin role. An external alias feeds the kernel IP set that node-wide firewall rules match on, so whoever writes its content decides what those rules let through. The answer states `ips_loaded`, the members the alias holds, and `kernel_set_entries`, the IPv4 host addresses the kernel set matches on. A kernel set that refuses the load answers 500 and keeps the content pushed before.
+The push needs the admin role. An external alias feeds the kernel IP set that node-wide firewall rules match on, so whoever writes its content decides what those rules let through. The answer states `ips_loaded`, the members the alias holds, and `kernel_set_entries`, the members the kernel set matches on: every one, hosts and networks of both families, or `0` where the firewall program did not load. A kernel set that refuses the load answers 500 and keeps the content pushed before.
 
 ## Limits
 
