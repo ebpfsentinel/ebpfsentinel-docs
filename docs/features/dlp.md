@@ -193,11 +193,12 @@ Out of scope for OSS:
   once regardless of language. A socket whose crypto was offloaded to the
   network card never enters that path: those are detected and reported, not
   read.
-- **`SSL_write_ex` and `SSL_read_ex` on a library only the warden can read** -
-  the agent resolves these two calls itself, on a library whose file it can
-  open. A library the warden resolved for it from another container's mount
-  namespace arrives with the offsets of `SSL_write` and `SSL_read` alone, so a
-  process there that sends or receives through the `_ex` calls is not read.
+- **`SSL_write_ex` and `SSL_read_ex` in a statically linked OpenSSL or
+  BoringSSL** - the shared `libssl` gets these two calls probed, whether the
+  agent reads the library itself or the warden resolves it from another
+  container's mount namespace. A binary that links OpenSSL in, found by the
+  Enterprise scan, is probed on `SSL_write` and `SSL_read` alone, so a
+  process that sends or receives through the `_ex` calls there is not read.
   That is our gap.
 
 ## Configuration
