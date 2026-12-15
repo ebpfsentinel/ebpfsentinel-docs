@@ -424,9 +424,16 @@ program, which also decides `refuse`
 on `process.starts`, `process.connects` and `process.listens` in the kernel.
 Under the BPF LSM a send that carries its own address, a UDP `sendto` or a
 TCP Fast Open `sendto`, is decided as the connect to that address, so a
-datagram socket that never connects is held to the same `refuse`; the
-`sys_enter` fallback reads `connect` and not `sendto`, and reports neither
-such send.
+datagram socket that never connects is held to the same `refuse`. While a
+rule refuses or counts a connect, a send on a socket already connected is
+decided as the connect to its peer's port, and while one refuses or counts a
+listen, an accept is decided as the bind of the listening port: an executable
+a rule names cannot take over a socket another opened for it, handed down
+across `exec` or passed over a unix socket. A rule switched to `enforce` so
+also cuts the connections the executable already holds on that port, and
+every send and accept of the host then costs one lookup. The `sys_enter`
+fallback reads `connect` and not `sendto`, and reports none of these sends
+or accepts.
 A rule naming any other intention loads and is reported `not_applicable` by
 `GET /api/v1/host-rules`, with the sentence saying no source delivers it.
 
