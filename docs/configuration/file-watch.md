@@ -60,7 +60,7 @@ file_watch:
 | `write_refusal.system_writers` | list of paths | `[]` | Absolute paths of the executables expected to write under the system paths, at most 256 |
 | `write_refusal.threshold` | integer | `100` | Under a data path, the write-open inside the window that is refused first, at least 1 |
 | `write_refusal.window_secs` | integer | `60` | The window the count runs over, 1 to 3600 seconds |
-| `write_refusal.count_by` | `process` or `cgroup` | `process` | Count each process alone, or a container or unit as one writer |
+| `write_refusal.count_by` | `process` or `cgroup` | `process` | Count each process with the processes it forks inside its own cgroup (the BPF LSM route; the fanotify fallback counts each process alone), or a container or unit as one writer |
 | `write_refusal.route` | `auto`, `bpf_lsm` or `fanotify` | `auto` | Which mechanism refuses: the BPF LSM where it is active and the [fanotify fallback](#without-the-bpf-lsm) elsewhere, the BPF LSM only, or the fallback only |
 
 Each path stands for the whole filesystem it lives on: naming `/etc` watches
@@ -488,8 +488,18 @@ thirty seconds, like a watched path created after start.
 **What it costs is stated with it.** A run loses the files it writes before
 the threshold, `threshold - 1` per writer and window, and a run that spreads
 its writes over more writers than the count follows loses that many per
-writer, which is what `count_by: cgroup` narrows for a run that forks. A legitimate tool writing
-more than the threshold under a watched directory in one window is refused
+writer. With `count_by: process` on the BPF LSM route, a process forked
+inside its parent's cgroup counts against the parent, so a run forking one
+child per batch of files is one writer, however deep the forks go; a child
+forked into another cgroup, or one that leaves the cgroup it was forked in,
+counts on its own, because that boundary is where a service manager or a
+container runtime places what it starts. The program `write_refusal_fork`
+follows forks on the `sched_process_fork` raw tracepoint and leaves the
+children of kernel threads alone; where it does not attach, the refusal
+still runs, the agent logs that forks are not followed, and each process
+counts its writes on its own. `count_by: cgroup` covers a run that spreads
+over cgroups, and the fanotify fallback counts each process alone. A
+legitimate tool writing more than the threshold under a watched directory in one window is refused
 too, which is why the mode ships as `shadow`: read
 `would_refuse` against the host's own work before turning `enforce` on. The
 count is of write-opens and not of files, so one file reopened a hundred times
@@ -511,8 +521,10 @@ an agent that stops, crashes or is killed, `SIGKILL` included, takes them
 with it and nothing is refused afterwards. An agent frozen with `SIGSTOP`
 leaves the program enforcing on its own counts, so the node stays writable
 for everything under its threshold. A write the program cannot attribute, a path deeper than
-sixteen directories below a watched one, or a new writer arriving with the
-counter map full at 16,384 writers is let through and counted. The agent's own
+sixteen directories below a watched one, or a writer the kernel cannot make
+room for in the counter map is let through and counted. The map holds 16,384
+writers and is least recently used: when it is full, the writer idle longest
+is forgotten rather than every new one passing. The agent's own
 writes are never counted.
 
 A directory that does not exist yet is left out with a warning and picked up
@@ -521,7 +533,7 @@ are refreshed on the same tick. Changing anything here takes a restart, except
 putting a refusal in `shadow` in force, described below.
 
 Counters are published under
-`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost` and `expected`.
+`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected` and `inherited`, the writes counted against the process that forked the writer.
 
 In `enforce`, a writer reaching the threshold raises one alert per window
 under the component `mass_encryption` and the rule `write-refusal`, naming the

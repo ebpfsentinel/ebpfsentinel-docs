@@ -35,8 +35,11 @@ answers for yours.
 
 **A bound is not zero.** A run loses the files it writes before the threshold,
 `threshold - 1` per writer and window, and a run spread over more writers than
-the count follows loses that many per writer; `count_by: cgroup` narrows it for
-a run that forks.
+the count follows loses that many per writer. On the BPF LSM route a process
+forked inside its parent's cgroup counts against the parent, so a run forking
+one child per batch of files is one writer; `count_by: cgroup` covers a run
+that starts its writers in another cgroup, and the fanotify fallback counts
+each process alone.
 
 **A refusal can stop a legitimate write.** A tool writing more than the
 threshold in one window under a data path is refused like a run, and a package
@@ -55,10 +58,12 @@ profile's paths and expected writers and still starts in `shadow`.
 **It fails open.** The hooks are links the agent holds and never pins, so an
 agent that stops, crashes or is killed takes them with it and the node is
 writable at once. A write the program cannot attribute, or a new writer
-arriving with the counter table full, is let through and counted.
+the kernel cannot make room for in the counter table, is let through and
+counted. The table is least recently used: when it is full, the writer idle
+longest is forgotten rather than every new one passing.
 
 Counters are published under
-`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost` and `expected`.
+`ebpfsentinel_packets_total{interface="WRITE_REFUSAL_METRICS", action}`: `checked`, `watched`, `refused`, `would_refuse`, `unresolved`, `table_full`, `event_lost`, `expected` and `inherited`, the writes counted against the process that forked the writer.
 
 ## What it needs
 
