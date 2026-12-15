@@ -290,10 +290,10 @@ Packet normalization running after XDP processing:
 - **MSS clamping**: Scan TCP SYN options, rewrite if exceeding `max_mss`, update L4 checksum
 - **DF bit clearing**: Clear Don't Fragment flag, update L3 checksum
 - **IP ID randomization**: Set `ip.id = bpf_get_prandom_u32()`, update L3 checksum
-- **TCP flags scrubbing**: Clear reserved/NS/CWR/ECE bits (preserves ECN negotiation on SYN)
+- **TCP flags scrubbing**: Clear reserved and NS bits (CWR/ECE kept, ECN works end to end)
 - **ECN stripping**: Clear ECN bits in IPv4 TOS and IPv6 Traffic Class
 - **TOS normalization**: Force TOS/DSCP to configured value (default 0)
-- **TCP timestamp stripping**: Remove TCP timestamp option (kind=8) for anti-fingerprinting
+- **TCP timestamp stripping**: Remove TCP timestamp option (kind=8) on SYN and SYN+ACK only, for anti-fingerprinting
 - **IPv6 hop limit**: raise the hop limit to a configured minimum
 - **Fragment drop**: refuse IPv4 fragments outright when configured
 - Configuration via the `SCRUB_CONFIG` array map (14-byte `ScrubFlags` struct)

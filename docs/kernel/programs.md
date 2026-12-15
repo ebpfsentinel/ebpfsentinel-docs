@@ -298,10 +298,10 @@ Packet normalization running after XDP. Configuration via the `SCRUB_CONFIG` [`A
 | IP ID randomization | [`bpf_get_prandom_u32`](https://docs.ebpf.io/linux/helper-function/bpf_get_prandom_u32/), same write as TTL | 4 | Set `ip.id` to a random value (IPv4 only, prevents fingerprinting) |
 | Hop limit normalization | direct store | 6 | Raise hop limit to configured minimum (IPv6, no header checksum) |
 | MSS clamping | `bpf_csum_diff` + [`bpf_l4_csum_replace`](https://docs.ebpf.io/linux/helper-function/bpf_l4_csum_replace/) | 2 | On a SYN, walk the TCP options with `bpf_loop` and lower an MSS above `max_mss` (IPv4/IPv6) |
-| TCP flags scrubbing | `bpf_l4_csum_replace` | 8 | Clear the reserved and NS bits; CWR/ECE are cleared only off a SYN, so ECN negotiation survives |
+| TCP flags scrubbing | `bpf_l4_csum_replace` | 8 | Clear the reserved and NS bits; CWR/ECE are ECN signals and stay on every segment |
 | ECN stripping | `bpf_l3_csum_replace` (IPv4), Traffic Class write (IPv6) | 9 | Clear the ECN bits |
 | TOS normalization | `bpf_l3_csum_replace` (IPv4), Traffic Class write (IPv6) | 10 | Force TOS/DSCP to the configured value (default 0) |
-| TCP timestamp stripping | `bpf_csum_diff` + `bpf_l4_csum_replace` | 11 | Replace the timestamp option (kind 8) with NOPs, against fingerprinting |
+| TCP timestamp stripping | `bpf_csum_diff` + `bpf_l4_csum_replace` | 11 | Replace the timestamp option (kind 8) with NOPs on SYN and SYN+ACK only, against fingerprinting |
 | Fragment drop | `TC_ACT_SHOT` | 12 | With `drop_fragments`, drop IPv4 fragments |
 
 The TTL, DF and IP ID changes are coalesced into one header write and one checksum update. Index 0 counts packets inspected while scrubbing is enabled, 5 errors, and 7 every packet the program sees.

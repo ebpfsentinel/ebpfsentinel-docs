@@ -41,11 +41,11 @@ Each pipe defines a traffic shaping profile:
 | `mode` | `shape` (the default) makes traffic above the rate wait; `police` drops it |
 | `horizon_ms` | Longest a shaped packet may wait before it is dropped instead (default 2000) |
 
-**One cap per pipe.** The token bucket belongs to the pipe, not to the flow: a pipe declaring 100 Mbps caps everything classified into it at 100 Mbps in total, however many flows there are. The bucket entry is shared by every CPU, so accounting under a multi-queue NIC is approximate at the individual packet level and exact over any meaningful interval.
+**One cap per pipe.** The token bucket belongs to the pipe, not to the flow: a pipe declaring 100 Mbps caps everything classified into it at 100 Mbps in total, however many flows there are. The bucket entry is shared by every CPU, and every CPU charges it through atomic adds and exchanges, so no charge is lost and no credit is spent twice under a multi-queue NIC.
 
 **A share per queue.** Each enabled queue of a pipe also owns a bucket, refilled at `weight / sum of the pipe's enabled weights` of the pipe's rate and holding the same part of its burst (never less than one 1514-byte frame). A packet the queue's bucket covers passes and is charged to the pipe as well; one it does not cover passes only on credit the pipe has to spare, which is credit the other queues are not using. So a saturated pipe splits by weight, and a queue sending less than its share leaves the rest to whoever is sending: a queue alone on its pipe has all of it. A queue owed its share may run the pipe's bucket into debt by at most one burst, which the next refills pay back, so a pipe passes its rate plus at most two bursts over any interval.
 
-Tokens are refilled from `bpf_ktime_get_boot_ns` timestamps: one byte of credit per `ns_per_byte` elapsed, capped at the burst size. A packet that neither its queue's share nor the pipe's spare credit covers is dropped. That is the `police` mode, and the fallback of the `shape` mode wherever a packet cannot be held (see [Shaping or Policing](#shaping-or-policing)).
+Tokens are refilled from `bpf_ktime_get_boot_ns` timestamps: one byte of credit per `ns_per_byte` elapsed, capped at the burst size; the fraction of a byte a refill did not pay for carries over to the next. A packet is charged for its full length (`skb->len`), a segmentation-offloaded one for every byte it carries. A packet that neither its queue's share nor the pipe's spare credit covers is dropped. That is the `police` mode, and the fallback of the `shape` mode wherever a packet cannot be held (see [Shaping or Policing](#shaping-or-policing)).
 
 **Both hooks, one program.** `tc-qos` is attached to TC ingress and TC egress. A forwarded packet crosses both, so a pipe only accounts for a packet on the hook it declares - without that, a pipe would be charged twice for every forwarded packet and would enforce half its configured rate.
 
@@ -305,7 +305,7 @@ See [REST API Reference](../api-reference/rest-api.md) for details.
 | `QOS_QUEUE_STATE` | Array | 256 | Per-queue share bucket (tokens, last_refill_ns), shared across CPUs |
 | `QOS_CLASSIFIERS` | HashMap | 1024 | Classifier rules (5-tuple + DSCP + VLAN → queue_id) |
 | `QOS_PIPE_STATE` | Array | 64 | Per-pipe token bucket (tokens, last_refill_ns), shared across CPUs |
-| `QOS_FLOW_STATE` | LruPerCpuHashMap | 65536 | Per-flow pacing state (last departure time) |
+| `QOS_FLOW_STATE` | LruPerCpuHashMap | 65536 | Per-flow pacing state (last departure time), keyed by 5-tuple |
 | `QOS_METRICS` | PerCpuArray | 6 | Per-CPU shaping counters, the program's only report |
 | `QOS_EDT_INTERFACES` | HashMap | 256 | Interfaces whose qdisc honours a departure time, where `shape` pipes and per-workload shaping pace |
 | `QOS_QUEUE_EDT` | Array | 256 | Per-queue next departure slot of a `shape` pipe, shared across CPUs |
