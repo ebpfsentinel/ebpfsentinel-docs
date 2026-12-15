@@ -89,7 +89,7 @@ ddos:
 | `max_pps` | `integer` | `10` | Maximum ICMP packets per second |
 | `max_payload_size` | `integer` | `64` | Maximum ICMP payload size in bytes |
 
-With `icmp_protection` on, ICMP echo requests are judged by it alone. With it off, ICMP is a packet like any other: an IPv4 ICMP packet, or an ICMPv6 echo request, counts against the rate-limit rule naming its source. Every other ICMPv6 type, neighbour discovery among them, is always passed.
+With `icmp_protection` on, ICMP echo requests are judged by it alone, and every other ICMP type counts against the rate-limit rule naming its source, as all ICMP does with the protection off. Neighbour discovery and multicast listener messages (ICMPv6 types 130 to 137 and 143) are always passed, since starving them cuts the link.
 
 ### AmplificationProtection
 

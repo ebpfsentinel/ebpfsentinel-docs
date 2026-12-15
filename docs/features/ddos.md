@@ -35,7 +35,7 @@ Four independent protection subsystems run in XDP:
 
 **SYN Protection (SYN Cookies)** - Instead of simply dropping excess SYN packets, eBPFsentinel forges SYN+ACK responses at XDP speed via `XDP_TX`. The cookie itself is issued by the kernel through the `bpf_tcp_raw_gen_syncookie_ipv4` / `_ipv6` helpers, so there is no userspace secret to seed and no custom cookie algorithm to keep in sync: a legitimate client that completes the handshake produces an ACK the kernel validates on its own and turns into an established socket, provided `net.ipv4.tcp_syncookies` is enabled on the host. Only a bare ACK that could carry a cookie is checked (SYN protection on, a cookie sent in the last three minutes, no connection already tracked for the flow), and a valid one is still counted by the source's rate limit. Spoofed sources never complete the handshake and consume no server resources. If forging the SYN+ACK fails (for example, insufficient headroom), the program falls back to `XDP_DROP`.
 
-**ICMP Protection** - Enforces a maximum ICMP packet rate and detects oversized ICMP payloads (potential tunneling or amplification).
+**ICMP Protection** - Enforces a maximum echo-request rate per source and drops oversized echo payloads (potential tunneling or amplification). Other ICMP types are counted by the source's rate-limit rule; neighbour discovery and multicast listener messages are always passed.
 
 **UDP Amplification Protection** - Per-source-per-port rate limiting on known amplification ports (DNS/53, NTP/123, SSDP/1900, etc.). Each port has an independent PPS threshold.
 
