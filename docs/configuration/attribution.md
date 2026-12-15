@@ -37,8 +37,8 @@ That is what lets a DLP alert about an encrypted write name a destination. The l
 
 | `flow_source` | What it means |
 |---|---|
-| `kernel_socket` | The tuple was read off the established socket of this thread. |
-| `task_socket_correlation` | No joined socket was usable, so the tuple is the one this thread was last seen writing through, inside a window of one call frame. It is a correlation and the alert says so. |
+| `kernel_socket` | The tuple was read off the established socket of this thread, the one connection the join saw it establish. |
+| `task_socket_correlation` | Either the thread established several connections and the tuple is the last of them, or no joined socket was usable and the tuple is the one this thread was last seen writing through, inside a window of one call frame. It is a correlation and the alert says so. |
 
 A flow with neither carries no socket rather than a guessed one.
 
@@ -47,6 +47,17 @@ The join writes nothing for a socket whose opener is unknown: a socket opened be
 A kernel may refuse the `sock_ops` program its socket cookie while taking every other hook, the helper and the program type being a pair the kernel decides on. The agent then attaches the six socket hooks without it and says so: the status is `attached` with six hooks and a reason naming the refusal, every socket is still named, and an established flow is matched to its socket by five-tuple, so the workload arrives with `flow` as its source. The condition and how to read it off a host are in [kernel requirements](../kernel/requirements.md).
 
 A joined socket stays usable for as long as the task record that opened it, twelve hours, rather than for the correlation window: a TLS connection lives minutes or hours, and ageing it on one call frame would throw away the destination of every long-lived connection on the node.
+
+The join keeps one socket per thread, the last one established. A thread
+holding several live connections at once, an event loop or a connection
+pool, is handed whichever it opened last, which for a given write may be
+another peer, so past one connection the tuple goes out as
+`task_socket_correlation` rather than `kernel_socket`. The join does not see
+a connection close, so the count starts over only when the thread
+establishes a connection twelve hours or more after its previous one: a
+client that closes each connection before opening the next is counted as
+holding several, and its alerts say correlation where they could have said
+reading, never the reverse. That is our gap.
 
 ## When nothing attaches
 

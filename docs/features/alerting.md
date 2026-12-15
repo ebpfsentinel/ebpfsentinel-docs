@@ -117,9 +117,11 @@ obtained rather than leaving the reader to assume:
   raised. A process that exited first leaves all four absent: the agent names
   nothing it could not read.
 - `flow_source` says where the addresses on the alert came from.
-  `kernel_socket` means they were read off the socket the write went through.
+  `kernel_socket` means they were read off the socket the write went through,
+  or off the one connection the writing thread established.
   `task_socket_correlation` means they are the destination of the same task's
-  most recent socket operation, inside the datapath's correlation window -
+  most recent socket operation, inside the datapath's correlation window, or
+  the last of several connections the thread holds -
   the right answer in almost every case, and still a correlation rather than
   proof these bytes went there. The field being absent means the agent
   resolved no socket at all, and the addresses and ports on the alert are
