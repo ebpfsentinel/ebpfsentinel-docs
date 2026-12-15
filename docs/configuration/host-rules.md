@@ -422,6 +422,11 @@ come from the [file watch](file-watch.md#host-rules), `port.hidden` and
 `kernel_module.loads`, `process.traces` and `process.mounts` from the refusal
 program, which also decides `refuse`
 on `process.starts`, `process.connects` and `process.listens` in the kernel.
+Under the BPF LSM a send that carries its own address, a UDP `sendto` or a
+TCP Fast Open `sendto`, is decided as the connect to that address, so a
+datagram socket that never connects is held to the same `refuse`; the
+`sys_enter` fallback reads `connect` and not `sendto`, and reports neither
+such send.
 A rule naming any other intention loads and is reported `not_applicable` by
 `GET /api/v1/host-rules`, with the sentence saying no source delivers it.
 
