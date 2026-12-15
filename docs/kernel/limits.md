@@ -188,8 +188,10 @@ signature_algorithms, gRPC HEADERS frames, and most database query
 statements all fit below 2 KiB. The small-tier (512 B) still covers
 HTTP request lines, TLS record headers, and protocol signatures -
 it is selected when the TCP payload is ≤ 512 bytes, saving 1 536 B
-per RingBuf entry. The 4 MiB ring buffer absorbs the larger events
-without backpressure drops at typical enterprise rates.
+per RingBuf entry. Captured payloads go to a 4 MiB ring of their own
+(`CAPTURE_EVENTS`), each connection direction held to 256 KiB then
+64 KiB/s; alerts and refused requests use a separate 1 MiB `EVENTS`
+ring, so a bulk transfer never costs an alert.
 
 The program forwards the payload; protocol detection runs in userspace.
 

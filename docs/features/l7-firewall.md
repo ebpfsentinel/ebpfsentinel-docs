@@ -85,6 +85,9 @@ host is absent for the agent too, so a host rule does not match it.
 Only the first segment carrying data is judged, once: a later request on
 the same connection, a connection whose SYN the classifier did not see,
 and a SYN carrying data (TCP Fast Open) go to the agent.
+The kernel classifier is a fast path, not the boundary: a later request on
+the same connection is judged by the agent once it has reached the server,
+and is refused after it.
 `ebpfsentinel_l7_edge_verdicts_total{verdict=...}` counts what the
 classifier decided: `refused`, `allowed`, `logged`, `unmatched` (no rule
 matched) and `unread`.
@@ -117,8 +120,10 @@ What it does not block, by construction:
   stall, then time out. A request that must never reach the server needs a
   rule the list above compiles, or belongs to the L3/L4 firewall or the IPS.
 - **Another connection.** The refusal is per connection. A client that opens
-  a new one is judged again on its first request; an opening SYN on the same
-  addresses and ports clears the old entry. A refusal lasts ten minutes from
+  a new one is judged again on its first request. A new connection reusing
+  the same addresses and source port within the refusal's ten minutes is
+  refused too, its SYN dropped: the server may still hold the refused one
+  open. A refusal lasts ten minutes from
   the verdict, and the table holds 16384 refused connections, the least
   recently used going first.
 - **UDP.** Only TCP connections are refused.

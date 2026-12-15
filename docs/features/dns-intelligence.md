@@ -244,6 +244,7 @@ Alerts include `matched_domain` for correlation and are routed through the same 
 - `ebpfsentinel_dns_cache_hits_total` - cache lookup hits
 - `ebpfsentinel_dns_cache_evictions_total` - entries evicted by LRU or TTL expiry
 - `ebpfsentinel_packets_total{interface="DNS_METRICS", action="inspected"}` - DNS packets observed on the wire
+- `ebpfsentinel_packets_total{interface="DNS_METRICS", action="queries_shed"}` - queries left out once the DNS ring is half full, so a query flood never crowds out the responses domain rules enforce from; past three quarters every record is left out and counted under `events_dropped`
 - `ebpfsentinel_dns_blocked_domains_total` - domains matched by the blocklist
 - `ebpfsentinel_dns_injected_ips` - IPs currently injected into the datapath from the blocklist
 - `ebpfsentinel_domain_reputation_high_risk` - domains the reputation engine currently rates high risk
