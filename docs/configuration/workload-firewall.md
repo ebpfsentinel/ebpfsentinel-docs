@@ -469,7 +469,7 @@ The agent says the same four things wherever it reports the block: `ebpfsentinel
 
 ## Executables allowed to reach the network
 
-A workload rule is decided against what the agent learned about a task from `/proc`, apart from the path a bare `exe` selector names, which is read in the kernel. That leaves a window for every other fact: a process that executes and connects before the agent has read it carries no identity yet, and is counted under `unresolved`. An allow-list cannot live with that window, because the window is exactly where something unexpected starts. `firewall.network_executables` closes it by moving the decision into the kernel, at the `socket_create`, `socket_connect` and `socket_sendmsg` security module hooks, where the executable is read from the task making the call.
+A workload rule is decided against what the agent learned about a task from `/proc`, apart from the path a bare `exe` selector names, which is read in the kernel. That leaves a window for every other fact: a process that executes and connects before the agent has read it carries no identity yet, and is counted under `unresolved`. An allow-list cannot live with that window, because the window is exactly where something unexpected starts. `firewall.network_executables` closes it by moving the decision into the kernel, at the `socket_create`, `socket_connect`, `socket_sendmsg`, `socket_recvmsg` and `socket_accept` security module hooks, where the executable is read from the task making the call.
 
 **This needs the BPF LSM active at boot.** A program attached at a security module hook loads only where the kernel was built with `CONFIG_BPF_LSM=y` and booted with `bpf` among its active modules, which is the `lsm=` boot parameter and not a kernel version. Distributions and host providers set it differently, so check your own host before relying on it:
 
@@ -497,6 +497,8 @@ firewall:
 | `executables` | `[string]` | `[]` | Absolute paths, at most 1024, none listed twice; an empty list is refused when `enabled` is on |
 
 What the hooks decide, and what they leave alone:
+
+- Every use of an internet socket is decided, not only its creation: a send, a receive and an accept are refused to an executable outside the set, whoever opened the socket. A socket opened by a listed parent and handed down across `exec`, passed over a unix socket, or opened by a service manager for socket activation is therefore usable only by a listed executable. List each program that touches the network itself: under OpenSSH 9.8 and later the per-connection `sshd-session` as well as `sshd`, and a socket-activated service's own binary as well as the manager's. Switching to `enforce` takes effect on connections already open: an unlisted program loses them at its next send or receive, the SSH session you switched it from included when `sshd` is not listed, which is why `observe` comes first and its alerts name every program the list would cut off. Each send and receive costs one lookup in the set.
 
 - Only `AF_INET` and `AF_INET6` sockets are decided. A local socket is not the network, and refusing one would break the node long before it protected anything.
 - Sockets the kernel opens for itself, and calls from a kernel thread, which has no executable, are never decided.

@@ -44,12 +44,13 @@ fs-verity is on), and a task without a digest never matches a rule naming one.
 A workload rule is decided against what the agent learned about a task from
 `/proc`, which leaves a window between the exec and that read.
 `firewall.network_executables` closes it for an allow-list: only the listed
-executables may open an internet socket, decided in the kernel at the
-`socket_create`, `socket_connect` and `socket_sendmsg` hooks by the
-`lsm-exec-network` program, so a socket handed down by an allowed parent
-neither connects nor sends a datagram to an address for a child outside the
-list. A connection the parent already opened, or one a server accepted,
-stays usable: the list decides what a task opens, not every write.
+executables may open or use an internet socket, decided in the kernel at the
+`socket_create`, `socket_connect`, `socket_sendmsg`, `socket_recvmsg` and
+`socket_accept` hooks by the `lsm-exec-network` program, so a socket handed
+down by an allowed parent, passed over a unix socket or opened by a service
+manager is unusable to an executable outside the list. Each program that
+touches the network is listed itself, `sshd-session` beside `sshd` for
+instance.
 
 **This needs the BPF LSM active at boot**, `bpf` among the modules of the
 `lsm=` boot parameter, which is not a kernel version. Without it an observing
