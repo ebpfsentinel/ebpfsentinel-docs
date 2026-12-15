@@ -106,7 +106,7 @@ visible.
 
 | `interface` | Program | `action` values |
 |--------|------|--------|
-| `FIREWALL_METRICS` | `xdp-firewall`, `xdp-firewall-reject` | `passed`, `dropped`, `errors`, `events_dropped`, `total_seen`, `rejected`, `mtu_exceeded`, `reject_throttled`, `frags_pulled` |
+| `FIREWALL_METRICS` | `xdp-firewall`, `xdp-firewall-reject` | `passed`, `dropped`, `errors`, `events_dropped`, `total_seen`, `rejected`, `mtu_exceeded`, `reject_throttled`, `frags_pulled`, `reject_global_throttled`, `reject_unanswerable` |
 | `RATELIMIT_METRICS` | `xdp-ratelimit` | `passed`, `dropped`, `errors`, `events_dropped`, `total_seen`, `mtu_exceeded`, `throttled_passed` |
 | `IDS_METRICS` | `tc-ids` | `matched`, `dropped`, `errors`, `events_dropped`, `total_seen`, `cgroup_resolved`, `cgroup_attributed`, `ct_kill_confirmed`, `l7_flow_dropped` (packets of a connection an L7 rule refused), `packets_captured`, `packets_lost`, `packets_truncated` (whole packets handed up for imported rules: copied, lost to a full ring buffer, cut at 2048 bytes), `mirror_copies_passed` (packets passed uninspected because they carry the forensics mirror's mark), `l7_over_budget` (L7 segments not captured because their connection direction had spent its capture budget) |
 | `THREATINTEL_METRICS` | `tc-threatintel` | `matched`, `dropped`, `errors`, `events_dropped`, `total_seen` |

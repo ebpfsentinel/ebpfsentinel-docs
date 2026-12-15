@@ -157,6 +157,6 @@ Rate limit rules created or deleted through these routes are kept in the agent's
 
 - `ebpfsentinel_packets_total{interface="RATELIMIT_METRICS", action="dropped"}` - packets the rate limiter dropped because a bucket was empty. The same map carries `passed`, `errors`, `events_dropped`, `total_seen`, `mtu_exceeded` and `throttled_passed`
 - `throttled_passed` counts the packets that were over the limit and forwarded anyway because the bucket's `action` is `pass`. It is kept apart from `dropped` so a rule observing rather than enforcing is readable as the dry run it is
-- `passed` counts every packet the limiter let through, which includes the sources no rule names and the packets an interface group excluded from the rule. It is not a count of rule matches: on a link with no rule at all, `passed` and `total_seen` track each other
+- `passed` counts every packet the limiter let through, which includes the sources no rule names and the packets an interface group excluded from the rule. It is not a count of rule matches: on a link with no rule at all, `passed` and `total_seen` track each other. `errors` counts packets the limiter could not read or account, never a source no rule names: those are `passed`
 - `ebpfsentinel_rules_loaded{component="ratelimit"}` - number of loaded rate limit rules
 - `ebpfsentinel_packet_processing_duration_seconds{program="ratelimit"}` - rate limit event dispatch latency

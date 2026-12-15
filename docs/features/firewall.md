@@ -40,7 +40,7 @@ The datapath reports a flow and its verdict at most once a second: the first pac
 
 The XDP firewall processes packets through four phases:
 
-1. **Phase 0 - Conntrack fast-path**: Overload check (`FW_OVERLOAD`), then connection tracking lookup. Established connections are fast-tracked without rule evaluation.
+1. **Phase 0 - Conntrack fast-path**: Overload check (`FW_OVERLOAD`), then connection tracking lookup. Established connections, those the other side has answered, are fast-tracked without rule evaluation; a flow seen one way only is judged by the rules and the default policy.
 2. **Phase 1 - LPM Trie** (O(log n)): CIDR-only rules (source/destination subnet) in four tries: `FW_LPM_SRC_V4`, `FW_LPM_DST_V4`, `FW_LPM_SRC_V6`, `FW_LPM_DST_V6`.
 3. **Phase 2 - Linear scan**: Rules with port ranges, protocol, VLAN, TCP flags, ICMP, MAC, DSCP, aliases, or negation filters are evaluated in priority order (lowest number = highest precedence). First matching rule wins.
 4. **Phase 3 - Connection limits**: Per-source and per-rule state limits are checked for new connections. Sources past their connection rate are added to the overload table.
@@ -132,6 +132,9 @@ own file replaces it.
   - **IPv6 + TCP**: sends a TCP RST with IPv6 headers
   - **IPv6 + UDP**: sends an ICMPv6 Destination Unreachable (type 1, code 4 - port unreachable)
   - Falls back to silent `XDP_DROP` if response packet construction fails (e.g., insufficient headroom)
+  - No reply goes to a TCP RST, an ICMP or ICMPv6 error, a frame or packet sent to a broadcast or multicast address, or a source that is not one host ([RFC 1122](https://www.rfc-editor.org/rfc/rfc1122) 3.2.2, [RFC 4443](https://www.rfc-editor.org/rfc/rfc4443) 2.4, [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293) 3.10.7); the packet is dropped and counted as `reject_unanswerable`
+  - The reply leaves with the VLAN tags the packet came in on, and an ICMP unreachable quotes the IPv4 header as long as its IHL says, options included, and the 8 bytes after it
+  - Forged replies are limited per source (`reject_throttled`) and by one host-wide budget of 200 per 100 ms (`reject_global_throttled`); a packet past either is dropped without a reply
   - Config value: `action: reject` (alias: `reset`)
   - Wire conformance: an integration suite exercises this path on a real network, asserting that the forged RST/ICMP carries valid checksums, has src/dst swapped vs the original SYN, and is suppressed for whitelisted sources.
 - **log** - `XDP_PASS` + emit event to RingBuf for userspace logging
@@ -620,7 +623,7 @@ their own. Their counters are slots in per-CPU kernel maps, folded onto
 `ebpfsentinel_packets_total` with `interface` naming the map and `action`
 naming the slot.
 
-- `ebpfsentinel_packets_total{interface="FIREWALL_METRICS", action}` - `passed`, `dropped`, `errors`, `events_dropped`, `total_seen`, `rejected` (TCP RST or ICMP unreachable sent via XDP_TX), `mtu_exceeded`, `reject_throttled`, `frags_pulled` (frames whose headers lay past their first buffer and were pulled into it)
+- `ebpfsentinel_packets_total{interface="FIREWALL_METRICS", action}` - `passed`, `dropped`, `errors`, `events_dropped`, `total_seen`, `rejected` (TCP RST or ICMP unreachable sent via XDP_TX), `mtu_exceeded`, `reject_throttled`, `frags_pulled` (frames whose headers lay past their first buffer and were pulled into it), `reject_global_throttled` (forged replies refused once the host-wide budget of 2000 per second is spent), `reject_unanswerable` (refused packets that draw no reply: a RST, an ICMP error, a group address, or a source that is not one host)
 - `ebpfsentinel_packets_total{interface="SCRUB_METRICS", action}` - `packets`, `ttl_fixed`, `mss_clamped`, `df_cleared`, `ipid_randomized`, `errors`, `hop_fixed`, `total_seen`, `tcp_flags_scrubbed`, `ecn_stripped`, `tos_normalized`, `tcp_ts_stripped`, `fragments_dropped`
 - `ebpfsentinel_packets_total{interface="CT_METRICS", action}` - `new`, `established`, `closed`, `invalid`, `evicted`, `errors`, `lookups`, `hits`, `total_seen` and the `kfunc_*` slots
 - `ebpfsentinel_conntrack_active` - active connections in the conntrack table

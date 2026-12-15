@@ -144,6 +144,8 @@ Every eBPF feature used by eBPFsentinel, the minimum kernel version, and which p
 | [`bpf_redirect`](https://docs.ebpf.io/linux/helper-function/bpf_redirect/) | 4.4+ | xdp-loadbalancer | Backend forwarding without a DevMap entry |
 | [`bpf_xdp_adjust_tail`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_adjust_tail/) | 4.15+ | xdp-firewall-reject, xdp-ratelimit-syncookie | Resize the forged reply |
 | [`bpf_xdp_get_buff_len`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_get_buff_len/) | 5.18+ | xdp-firewall, xdp-firewall-reject, xdp-ratelimit-syncookie, xdp-loadbalancer | Length of a frame larger than one buffer, every buffer counted |
+| [`bpf_xdp_load_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_load_bytes/) | 5.18+ | xdp-firewall-reject | Copy the IPv4 header an ICMP unreachable quotes, options included |
+| [`bpf_xdp_store_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_store_bytes/) | 5.18+ | xdp-firewall-reject | Write that quote into the forged reply |
 | [`bpf_ktime_get_boot_ns`](https://docs.ebpf.io/linux/helper-function/bpf_ktime_get_boot_ns/) | 5.8+ | Most programs | Suspend-aware timestamps |
 | [`bpf_ktime_get_coarse_ns`](https://docs.ebpf.io/linux/helper-function/bpf_ktime_get_coarse_ns/) | 5.11+ | xdp-ratelimit | Cheap clock for token-bucket refill |
 | [`bpf_ringbuf_reserve`](https://docs.ebpf.io/linux/helper-function/bpf_ringbuf_reserve/) | 5.8+ | Every event-emitting program | Ring buffer record reservation |

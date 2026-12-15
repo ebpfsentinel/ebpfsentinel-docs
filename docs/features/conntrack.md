@@ -8,7 +8,7 @@ Connection tracking (conntrack) provides stateful packet inspection by querying 
 
 1. The `tc-conntrack` TC classifier program parses L3/L4 headers and calls `bpf_skb_ct_lookup` to probe kernel netfilter
 2. `nf_conn->status` and `nf_conn->mark` are read via `bpf_probe_read_kernel` at runtime BTF-resolved offsets
-3. The firewall fast-path uses conntrack state to skip full rule evaluation for established connections
+3. The firewall fast-path uses conntrack state to skip full rule evaluation for established connections, those the other side has answered
 4. Userspace queries kernel CT state via `/proc/net/nf_conntrack` parsing for the REST API and SSE event stream, falling back to a ctnetlink dump on a kernel built without `CONFIG_NF_CONNTRACK_PROCFS`; no `conntrack` binary is needed on the host
 5. Kernel netfilter manages all timeouts, state transitions, and eviction - no BPF-side state machine
 
@@ -32,9 +32,14 @@ form below.
 
 Two producers fill that vocabulary, and they do not fill all of it.
 
-The kernel side maps `nf_conn->status` flags: `IPS_CONFIRMED` or
-`IPS_SEEN_REPLY` to `established`, `IPS_EXPECTED` to `related`, `IPS_DYING` to
-`invalid`, and none of the above to `new`.
+The kernel side maps `nf_conn->status` flags: `IPS_DYING` to `invalid`,
+`IPS_EXPECTED` to `related`, `IPS_SEEN_REPLY` to `established`, and none of
+the above to `new`. `IPS_CONFIRMED` alone differs between the two readers: the
+firewall fast path takes it as `established` only for a packet in the reply
+direction, whose first answer reaches XDP before the stack sets
+`IPS_SEEN_REPLY`, and as `new` in the original direction, so a flow seen one
+way only is judged by the rules; the `tc-conntrack` counters
+(`kfunc_state_*`) take it as `established`.
 
 The userspace reader that answers the REST API maps the TCP state word printed
 by `/proc/net/nf_conntrack`: `ESTABLISHED`, `SYN_SENT`, `SYN_RECV`, `FIN_WAIT`
@@ -63,7 +68,7 @@ The `CT_CONFIG` Array map (shared via BPF pinning) holds conntrack thresholds. T
 
 ## Integration
 
-- **Firewall**: Established/related connections bypass full rule evaluation via kfunc-based CT fast-path
+- **Firewall**: Established connections (the other side has answered) and related ones bypass full rule evaluation via kfunc-based CT fast-path
 - **DDoS Protection**: Half-open connection counts feed the SYN flood detector
 - **IPS**: `kill_flow_via_skb_ct` / `kill_flow_via_xdp_ct` mark CT entries as DYING on DROP verdict
 - **NAT**: the NAT programs reverse their own translations from their own tables, so netfilter only ever sees the translated tuple and tracks it as an ordinary flow

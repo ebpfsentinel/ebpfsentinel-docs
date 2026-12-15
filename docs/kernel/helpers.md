@@ -11,6 +11,8 @@ eBPFsentinel calls 33 kernel helper functions across its 32 programs. This page 
 | [`bpf_skb_store_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_skb_store_bytes/) | 4.1+ | tc-nat-ingress, tc-nat-egress, tc-scrub | Rewrite packet bytes in place (address and port for NAT, TTL, IP ID and TCP options for scrub) |
 | [`bpf_skb_load_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_skb_load_bytes/) | 4.5+ | tc-ids, tc-dns, tc-scrub | Load packet bytes into a stack buffer: L7 and DNS payload capture, TCP option normalisation |
 | [`bpf_xdp_adjust_tail`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_adjust_tail/) | 4.15+ | xdp-firewall-reject, xdp-ratelimit-syncookie | Grow or shrink packet tail for reject responses and SYN cookie forging |
+| [`bpf_xdp_load_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_load_bytes/) | 5.18+ | xdp-firewall-reject | Copy the IPv4 header an ICMP unreachable quotes, options included |
+| [`bpf_xdp_store_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_xdp_store_bytes/) | 5.18+ | xdp-firewall-reject | Write that quote into the forged reply |
 | [`bpf_clone_redirect`](https://docs.ebpf.io/linux/helper-function/bpf_clone_redirect/) | 4.2+ | tc-ids | Clone the packet to a mirror interface for forensic capture (enterprise) |
 
 ### Checksum
