@@ -325,6 +325,17 @@ Each NPTv6 rule entry contains: `internal_prefix: [u32; 4]`, `external_prefix: [
 
 Each map is keyed by the reply tuple exactly as it arrives on the wire and holds the address and port to restore: the original destination for a DNAT reply's source, the original source for an SNAT reply's destination. Both programs declare the maps under the same name, so the pin makes them one map in the kernel. A hairpin flow records no DNAT reverse entry; its reply is undone through `NAT_HAIRPIN_CT`.
 
+#### NAT Rule Decision Maps
+
+| Map | Type | Max Entries | Used By |
+|-----|------|-------------|---------|
+| `NAT_DNAT_DECISIONS`, `NAT_DNAT_DECISIONS_V6` | LruHashMap | 16,384 each when `nat.enabled` with at least 8 `nat.dnat_rules`, 1,024 otherwise | tc-nat-ingress |
+| `NAT_SNAT_DECISIONS`, `NAT_SNAT_DECISIONS_V6` | LruHashMap | 16,384 each when `nat.enabled` with at least 8 `nat.snat_rules`, 1,024 otherwise | tc-nat-egress |
+| `NAT_DNAT_GENERATION`, `NAT_SNAT_GENERATION` | Array | 1 | tc-nat-ingress, tc-nat-egress (read), agent (writes) |
+| `NAT_DNAT_DECISION_KEY_V6`, `NAT_SNAT_DECISION_KEY_V6` | PerCpuArray | 1 | IPv6 key scratch |
+
+A decision is keyed by what a rule matches on (source, destination, destination port, protocol, interface groups, tenant, and on the destination side the IPsec interface the packet came through) and holds the index of the first rule that matched, or none, with the generation of the rule set it was found under. The programs read and write them only while their rule count is 8 or more. The agent moves the generation on before and after each rewrite of a rule table, so a decision recorded against the previous rules is never taken; a recorded rule is also read and matched again before it is applied, and one that no longer matches sends the packet back to the scan. A traced packet records nothing.
+
 #### Hairpin NAT Maps
 
 | Map | Type | Max Entries | Value Size | Used By |

@@ -35,7 +35,7 @@ NAT rules can be scoped to specific interface groups using the `interfaces` fiel
 ## Limits
 
 - Maximum 256 SNAT/DNAT rules per direction (IPv4), 128 per direction (IPv6)
-- Rules are tried one by one in list order, and the first that matches applies. That scan runs on every packet travelling in the rule's direction, not once per connection: only the replies of a translated flow are found by a table lookup (`NAT_DNAT_REVERSE`, `NAT_SNAT_REVERSE`). The cost of a rule therefore grows with its place in the list, so put the rules carrying the most traffic first. There is no hash or prefix index over the rules
+- Rules are tried one by one in list order, and the first that matches applies. The replies of a translated flow are found by a table lookup (`NAT_DNAT_REVERSE`, `NAT_SNAT_REVERSE`). With fewer than 8 rules in a direction the scan runs on every packet travelling in that direction; from 8 rules on, the program records the rule the first packet met for each set of match values (source, destination, destination port, protocol, interface groups, tenant, IPsec interface) and a later packet with the same values takes that rule after checking it still matches, until a reload or an API change rewrites the rules. A packet whose values were never seen, or whose record the table had to evict, walks the list, so the cost of a rule still grows with its place in it: put the rules carrying the most traffic first. There is no hash or prefix index over the rules
 - Port ranges must have `start <= end`
 - A rule belongs to one address family: its addresses and its match CIDRs must all be IPv4 or all be IPv6
 

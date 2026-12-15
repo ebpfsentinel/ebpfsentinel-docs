@@ -227,7 +227,7 @@ After the overload set and the kernel conntrack lookup, a packet is matched in t
 | 3 | `FW_HASH_PORT` (hash) | Protocol + port |
 | 4 | `FIREWALL_RULES` / `FIREWALL_RULES_V6` + `bpf_loop` | Every other rule shape, up to 4096 per family |
 
-NAT has no hash or LPM level: `tc-nat-ingress` and `tc-nat-egress` scan `NAT_DNAT_RULES` / `NAT_SNAT_RULES` (256 entries) with `bpf_loop`.
+NAT has no hash or LPM level: `tc-nat-ingress` and `tc-nat-egress` scan `NAT_DNAT_RULES` / `NAT_SNAT_RULES` (256 entries) with `bpf_loop`. From 8 rules in a direction, the rule found for each set of match values is recorded (`NAT_DNAT_DECISIONS`, `NAT_SNAT_DECISIONS`), so a packet whose values were already seen under the current rule set skips the scan.
 
 ### Rate Limiter: One Bucket Map
 

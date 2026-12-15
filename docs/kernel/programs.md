@@ -321,7 +321,7 @@ Destination NAT for incoming packets (IPv4 and IPv6):
 - **DNAT**: rewrite destination IP/port for port forwarding
 - **1:1 NAT**: rewrite the destination address of a whole mapped address
 - **Redirect**: keep the destination address and rewrite the port, so the flow lands on a local socket
-- **Rule lookup**: `NAT_DNAT_RULES` / `NAT_DNAT_RULES_V6` (Array, 256 rules each, live count in `NAT_DNAT_RULE_COUNT`) scanned with [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/); first match wins. A rule may also require the packet to have arrived through an IPsec state
+- **Rule lookup**: `NAT_DNAT_RULES` / `NAT_DNAT_RULES_V6` (Array, 256 rules each, live count in `NAT_DNAT_RULE_COUNT`) scanned with [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/); first match wins. From 8 rules, the match found for each set of match values is kept in `NAT_DNAT_DECISIONS` / `NAT_DNAT_DECISIONS_V6` under the rule set's generation, and a packet with the same values takes it after matching that rule again (see [Maps](maps.md#nat-rule-decision-maps)). A rule may also require the packet to have arrived through an IPsec state
 - Packet rewriting via [`bpf_skb_store_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_skb_store_bytes/)
 - IPv4: checksum updates via [`bpf_l3_csum_replace`](https://docs.ebpf.io/linux/helper-function/bpf_l3_csum_replace/) + [`bpf_l4_csum_replace`](https://docs.ebpf.io/linux/helper-function/bpf_l4_csum_replace/)
 - IPv6: L4 pseudo-header checksum update only (4-word loop, no IP header checksum in IPv6)
@@ -341,7 +341,7 @@ Source NAT for outgoing packets (IPv4 and IPv6):
 - **SNAT**: static source IP rewrite
 - **Masquerade**: source rewritten to the outgoing interface's address, which userspace writes into the rule
 - **Port allocation**: up to 16 candidate ports per flow (inside the rule's `port_range` from a point hashed from the source, an IPv6 source XOR-folded to 32 bits; without a range the flow's own port first, then ports from 61000 up), the first free one claimed with `BPF_NOEXIST` in the reverse table; a flow with none free is dropped (`port_exhausted`)
-- **Rule lookup**: `NAT_SNAT_RULES` / `NAT_SNAT_RULES_V6` (Array, 256 rules each) scanned with `bpf_loop`, the same way as tc-nat-ingress
+- **Rule lookup**: `NAT_SNAT_RULES` / `NAT_SNAT_RULES_V6` (Array, 256 rules each) scanned with `bpf_loop`, the same way as tc-nat-ingress, with its decisions in `NAT_SNAT_DECISIONS` / `NAT_SNAT_DECISIONS_V6`
 - **Tunnel steering**: a matched rule can set the XFRM interface metadata and the FOU/GUE encapsulation of the packet
 - **Return path**: each SNAT records the reply tuple in `NAT_SNAT_REVERSE` / `NAT_SNAT_REVERSE_V6` (LRU, 65,536 with `nat.enabled`) for tc-nat-ingress to reverse, and replies to DNAT flows are looked up here in `NAT_DNAT_REVERSE` / `NAT_DNAT_REVERSE_V6` and their source rewritten back
 - Same checksum strategy as tc-nat-ingress (L3+L4 for IPv4, L4-only for IPv6)

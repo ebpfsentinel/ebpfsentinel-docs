@@ -158,6 +158,8 @@ object is loaded:
 | `CT_LIMIT_HOLDS` | `firewall.rules[].max_states` (and `conntrack.max_src_states`) |
 | `NAT_HAIRPIN_CT` | `nat.hairpin.enabled` |
 | `NAT_DNAT_REVERSE`, `NAT_DNAT_REVERSE_V6`, `NAT_SNAT_REVERSE`, `NAT_SNAT_REVERSE_V6` | `nat.enabled` |
+| `NAT_SNAT_DECISIONS`, `NAT_SNAT_DECISIONS_V6` | `nat.enabled` and at least 8 `nat.snat_rules` |
+| `NAT_DNAT_DECISIONS`, `NAT_DNAT_DECISIONS_V6` | `nat.enabled` and at least 8 `nat.dnat_rules` |
 | `REJECT_RATELIMIT` | whether any firewall rule uses `reject` |
 | `SOCKET_IDENTITY`, `SOCKET_FLOW` | `attribution.max_sockets` |
 | `LB_MAGLEV` | `loadbalancer.max_maglev_services`, or the Maglev services listed |
@@ -304,7 +306,7 @@ Packet normalization running after XDP processing:
 - **Hairpin NAT**: detects internal-to-internal DNAT, applies additional SNAT, stores reverse mapping in `NAT_HAIRPIN_CT` LRU map (IPv4 only)
 - Destination NAT (DNAT) for incoming packets
 - Port mapping and IP rewriting
-- `bpf_loop` for NAT rule scanning without hitting verifier loop limits
+- `bpf_loop` for NAT rule scanning without hitting verifier loop limits; from 8 rules, the rule found per set of match values is recorded and taken again until the rules change
 - L3/L4 checksum updates via `bpf_l3_csum_replace` / `bpf_l4_csum_replace`
 - Conntrack integration for stateful NAT
 
@@ -312,7 +314,7 @@ Packet normalization running after XDP processing:
 
 - **NPTv6 (RFC 6296)**: stateless IPv6 prefix translation (source rewrite), checked before SNAT rules
 - Source NAT (SNAT) for outgoing packets, attached on TCX egress so locally originated traffic is rewritten as well as forwarded traffic
-- `bpf_loop` for NAT rule scanning without hitting verifier loop limits
+- `bpf_loop` for NAT rule scanning without hitting verifier loop limits; from 8 rules, the rule found per set of match values is recorded and taken again until the rules change
 - Reverse mapping from conntrack entries
 - L3/L4 checksum updates
 - Stateful return path matching
