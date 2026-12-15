@@ -323,11 +323,11 @@ subject for audit only and confers no access.)
 - Viewer: `Read` only
 - Operator and admin: `Read` + `Write`
 
-Another tenant answers **404** `NOT_FOUND` ("tenant '{id}' not found"), exactly
+Another tenant answers **404** `API-012` ("tenant '{id}' not found"), exactly
 as a tenant that does not exist, so a confined caller learns nothing about who
 else the node holds. A caller below admin with no tenant in its credential
-answers **403** `MISSING_TENANT_CLAIM`, and a role too weak for the operation
-**403** `INSUFFICIENT_PERMISSION`.
+answers **403** `TEN-004`, and a role too weak for the operation
+**403** `API-002`.
 
 ### The Tenant Fence
 
@@ -400,7 +400,7 @@ Dynamic tenant changes propagate to the kernel **live, without a restart**: afte
 
 A suspended tenant keeps its id and its resolution entries, but its traffic is
 keyed under the default tenant (id 0) and meets the default tenant's rules, not
-its own. Its API key is refused with 403 and the code `TENANT_SUSPENDED`. Its
+its own. Its API key is refused with 403 and the code `TEN-001`. Its
 alerts are still raised and acted on locally, but they are not exported to a
 SIEM, not recorded in the tenant's view and not forwarded to the federation.
 Activating the tenant restores its rules, its key and its sinks at once.

@@ -488,7 +488,7 @@ what it finds withholds the enterprise features; it never stops the agent:
   Start it again without the tracer or the preloaded library to have the
   enterprise features back.
 - **Found while running**: the enterprise API answers `403`
-  `LICENSE_FEATURE_UNAVAILABLE` on every licensed route, exactly as for an
+  `LIC-011` on every licensed route, exactly as for an
   expired key, and the datapath keeps inspecting and enforcing. The first
   periodic tick that finds nothing attached puts the key back in force, so a
   support session under `strace -p` costs at most a quarter of an hour of the
@@ -712,7 +712,7 @@ the agent is running:
   inspected and enforced exactly as before. An expiry is a commercial event, not
   a reason to stop protecting a network.
 - **The enterprise API closes.** Every route a licence feature gates answers
-  `403` with the code `LICENSE_FEATURE_UNAVAILABLE`, naming the feature the key
+  `403` with the code `LIC-011`, naming the feature the key
   no longer covers.
 - **`GET /api/v1/license` keeps answering**, along with `/metrics`, the kernel
   feature probe and the open source alert route, so an operator can read why the

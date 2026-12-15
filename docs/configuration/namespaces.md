@@ -32,7 +32,7 @@ not parse fails the configuration load.
 ## What an operator may write
 
 When an `operator` creates a rule with `scope: { namespace: <name> }` through
-the API, the agent refuses it with `403 NAMESPACE_TRAFFIC_FORBIDDEN` unless:
+the API, the agent refuses it with `403 API-004` unless:
 
 - the namespace is declared here, and
 - the rule's `src_ip` or `dst_ip` is a literal CIDR that sits inside one of

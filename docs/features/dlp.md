@@ -254,7 +254,7 @@ ebpfsentinel-agent alerts mark-fp alert-dlp-001
 | GET | `/api/v1/alerts` | List alerts (filter by `component=dlp`) |
 | POST | `/api/v1/alerts/{id}/false-positive` | Mark alert as false positive |
 
-Both DLP routes answer `404 SERVICE_NOT_AVAILABLE` on an agent started with
+Both DLP routes answer `404 API-009` on an agent started with
 no `dlp` section. Neither writes: patterns are configuration, so they are
 changed in the file and reloaded, never posted.
 

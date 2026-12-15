@@ -90,7 +90,7 @@ user allowed to push configuration.
 
 `agent.api_writes: refuse` makes the configuration file the one source of
 truth: the routes above answer `409 Conflict` with the code
-`API_WRITES_REFUSED` and change nothing, and the change goes in the file
+`API-060` and change nothing, and the change goes in the file
 followed by a reload. A reload reads the setting again.
 
 Use it wherever something else renders the file:

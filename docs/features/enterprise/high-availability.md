@@ -356,8 +356,11 @@ the same split the rate limiter and the role check use.
 
 ```json
 {
-  "error": "cluster in read-only degraded mode",
-  "code": "HA_READ_ONLY_DEGRADED"
+  "type": "https://docs.ebpfsentinel.io/errors/CLU-001",
+  "title": "Node read-only while the cluster is degraded",
+  "status": 503,
+  "detail": "cluster in read-only degraded mode",
+  "code": "CLU-001"
 }
 ```
 
@@ -392,7 +395,7 @@ degraded; a `503` means the call would otherwise have gone through.
 The refusal is only ever raised by a node that has an HA configuration. A
 deployment with no `high_availability` block has no cluster to be partitioned
 from, so the check is skipped rather than evaluated and answered healthy, and no
-request on such an agent can receive `HA_READ_ONLY_DEGRADED`.
+request on such an agent can receive `CLU-001`.
 
 `Continue` never raises it either. It is the default, so an agent that has HA
 configured but has not chosen a policy keeps accepting changes through a

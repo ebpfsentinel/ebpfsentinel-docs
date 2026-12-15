@@ -34,7 +34,7 @@ route is mounted whatever the license says.
 A license that runs out while the agent is running, at the end of its
 14-day grace window, or that is revoked, is the one case where a mounted
 route refuses instead: it answers `403 Forbidden` with the code
-`LICENSE_FEATURE_UNAVAILABLE`, naming the feature. The route was mounted,
+`LIC-011`, naming the feature. The route was mounted,
 so it exists; the license has since stopped covering it. The datapath is
 unaffected, and the routes listed with `none` keep answering. A renewed
 key installed over the old one reopens those routes within a minute,
@@ -122,8 +122,11 @@ answers `503 Service Unavailable`:
 
 ```json
 {
-  "error": "cluster in read-only degraded mode",
-  "code": "HA_READ_ONLY_DEGRADED"
+  "type": "https://docs.ebpfsentinel.io/errors/CLU-001",
+  "title": "Node read-only while the cluster is degraded",
+  "status": 503,
+  "detail": "cluster in read-only degraded mode",
+  "code": "CLU-001"
 }
 ```
 
@@ -534,7 +537,7 @@ on `config` whatever the change touches.
 |--------|------|------|-------|-----------------|-------------|
 | `GET` | `/api/v1/changes` | viewer | `config:read` | four-eyes | The held changes, oldest first, with their diff, author, approvals and expiry; `status` keeps one state. |
 | `GET` | `/api/v1/changes/{id}` | viewer | `config:read` | four-eyes | One held change. |
-| `POST` | `/api/v1/changes/{id}/approve` | operator | `config:write` | four-eyes | Approve, with an optional `reason`; the change applies once it has every approval it needs. `403 SELF_APPROVAL` for its author. |
+| `POST` | `/api/v1/changes/{id}/approve` | operator | `config:write` | four-eyes | Approve, with an optional `reason`; the change applies once it has every approval it needs. `403 CHG-002` for its author. |
 | `POST` | `/api/v1/changes/{id}/refuse` | operator | `config:write` | four-eyes | Refuse with a `reason`, which discards the change. |
 | `GET` | `/api/v1/freeze-windows` | viewer | `config:read` | four-eyes | The configured freeze windows with the occurrence in force and the next to open. |
 

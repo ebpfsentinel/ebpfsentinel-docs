@@ -23,7 +23,7 @@ Four things are refused:
 
 An unknown key is an error rather than an ignored line. A typo, a key renamed by an upgrade, or a key copied from a different product all read the same way to the agent: something was asked for that this build cannot do. The message names the offending key and lists the keys that section accepts, so the correction is on the screen that reported the problem.
 
-A section written through `PUT /api/v1/config/{section}` (`config set`) is read the same way before anything is written. A write of `enterprise` or of a key under it is checked by these rules on the document it would produce, and refused with `400 INVALID_CONFIG` and the same message. The file is left untouched, so a mistyped key is reported to the person who sent it and not at the next start.
+A section written through `PUT /api/v1/config/{section}` (`config set`) is read the same way before anything is written. A write of `enterprise` or of a key under it is checked by these rules on the document it would produce, and refused with `400`, the configuration code of the refusal (`CFG-004` for an unknown key) and the same message. The file is left untouched, so a mistyped key is reported to the person who sent it and not at the next start.
 
 `GET /api/v1/config` (`config show`) on the enterprise agent serves the `enterprise:` block beside the community sections, masked the same way: a value under a key naming a secret (`password`, `token`, `secret`, `api_key`, `access_key_id`, `secret_access_key`, `salt`, or a key ending in one of them such as `join_secret`) reads `***`, every value of a `headers` map reads `***`, and a webhook URL, or a URL carrying credentials or a query, keeps its scheme and host followed by `/***`. A key ending in `_file` or `_path` names where a secret lives and is served as written. A section read this way and written back keeps every secret it masked.
 
@@ -1010,8 +1010,8 @@ collected fields predates it, as it does the inventory, and keeps the counters.
 Licence feature `four-eyes`. With `approvals.enabled`, a write to a covered
 kind answers `202` with a change id instead of applying, and applies once a
 second principal approves it (`POST /api/v1/changes/{id}/approve`); its
-author is refused with `403 SELF_APPROVAL`. Inside a freeze window a covered
-write is refused with `409 FROZEN`, naming the window and its end, unless its
+author is refused with `403 CHG-002`. Inside a freeze window a covered
+write is refused with `409 CHG-007`, naming the window and its end, unless its
 JSON body carries `"emergency": {"reason": "..."}`: it is then held and
 applies once two principals, neither of them its author, approve it. Every
 step is written to the audit trail. Windows hold writes whether or not
@@ -1022,7 +1022,7 @@ step is written to the audit trail. Windows hold writes whether or not
 | `approvals.enabled` | bool | `false` | Hold covered writes for a second approver |
 | `approvals.kinds` | list | `[rules, response_actions, config]` | Which writes wait: `rules`, `response_actions`, `config`; what each covers is listed under [Change approval](../features/enterprise/critical-controls.md#change-approval), and a write route classed nowhere is held as `config` |
 | `approvals.expiry_minutes` | int | `1440` | A change nobody decides on is discarded after this; at most 30 days |
-| `freeze.windows[].id` | string | required | Stable identifier, returned in `409 FROZEN` |
+| `freeze.windows[].id` | string | required | Stable identifier, returned in `409 CHG-007` |
 | `freeze.windows[].name` | string | required | What the refusal and the console show |
 | `freeze.windows[].timezone` | string | required | IANA time zone the times below are read in |
 | `freeze.windows[].start` / `end` | local date-time | none | A one-off window; set both, or `recurring` |

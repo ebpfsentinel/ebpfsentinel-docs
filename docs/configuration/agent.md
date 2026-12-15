@@ -211,7 +211,7 @@ The read bucket is keyed by address too, so every caller that reaches the agent 
 
 This block governs both ports. The enterprise agent reads the same fields and applies the same two tiers to its own API, so a deployment running both tunes one thing rather than two.
 
-Every mutating route sits in that group, including the ones whose cost is not in the agent: `POST /api/v1/threatintel/feeds/refresh` starts an outbound download of every enabled feed, so it is throttled as a write like any other mutation. Because the limit bounds how often the route is called and not how many downloads it starts, that refresh is additionally single-flight: one feed cycle runs at a time, and a caller arriving while one is fetching gets `409 Conflict` with the code `REFRESH_IN_PROGRESS` rather than queueing a second download.
+Every mutating route sits in that group, including the ones whose cost is not in the agent: `POST /api/v1/threatintel/feeds/refresh` starts an outbound download of every enabled feed, so it is throttled as a write like any other mutation. Because the limit bounds how often the route is called and not how many downloads it starts, that refresh is additionally single-flight: one feed cycle runs at a time, and a caller arriving while one is fetching gets `409 Conflict` with the code `API-057` rather than queueing a second download.
 
 ```yaml
 agent:

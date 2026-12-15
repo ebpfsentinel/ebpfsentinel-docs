@@ -184,7 +184,13 @@ Payloads are held to 64 KiB once decoded. A larger submission is
 refused:
 
 ```json
-{"error": "payload is 131072 bytes decoded, over the 65536 byte limit"}
+{
+  "type": "https://docs.ebpfsentinel.io/errors/API-011",
+  "title": "Malformed request",
+  "status": 400,
+  "detail": "payload is 131072 bytes decoded, over the 65536 byte limit",
+  "code": "API-011"
+}
 ```
 
 ## Code Architecture

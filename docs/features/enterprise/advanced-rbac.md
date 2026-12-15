@@ -362,8 +362,11 @@ with 403**, whoever asks, including an admin:
 
 ```json
 {
-  "error": "access denied: this path maps to no security domain",
-  "code": "RBAC_PATH_UNMAPPED"
+  "type": "https://docs.ebpfsentinel.io/errors/API-005",
+  "title": "Permission denied",
+  "status": 403,
+  "detail": "access denied: this path maps to no security domain",
+  "code": "API-005"
 }
 ```
 
@@ -435,8 +438,11 @@ mounted without a check of its own cannot be reached under-permissioned. An
 
 ```json
 {
-  "error": "access denied: role 'operator' lacks admin permission for config",
-  "code": "RBAC_ACCESS_DENIED"
+  "type": "https://docs.ebpfsentinel.io/errors/API-002",
+  "title": "Role does not allow this call",
+  "status": 403,
+  "detail": "access denied: role 'operator' lacks admin permission for config",
+  "code": "API-002"
 }
 ```
 
@@ -520,8 +526,11 @@ same change, so the assignment cannot outlive the role it names.
 
 ```json
 {
-  "error": "access denied: role 'viewer' lacks write permission for firewall",
-  "code": "RBAC_ACCESS_DENIED"
+  "type": "https://docs.ebpfsentinel.io/errors/API-002",
+  "title": "Role does not allow this call",
+  "status": 403,
+  "detail": "access denied: role 'viewer' lacks write permission for firewall",
+  "code": "API-002"
 }
 ```
 

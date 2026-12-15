@@ -177,11 +177,12 @@ Container and Kubernetes provenance for an alert, resolved from the originating 
 Every subscriber reads from one in-memory broadcast channel holding the last
 1000 alerts (`ALERT_CHANNEL_CAPACITY` in the agent's
 `crates/infrastructure/src/constants.rs`). A subscriber that falls more than
-that far behind skips the alerts it missed: the stream carries on with the
-next alert, sends no marker of the gap and no counter records it. A SIEM or
-any reader that must hold every alert backfills from
-[`GET /api/v1/alerts`](rest-api.md#get-apiv1alerts) after a reconnect or a
-burst, with `from` set to the timestamp of the last alert it received.
+that far behind loses the alerts it missed, and its stream ends with
+`DATA_LOSS`, code [`API-063`](../errors/API-063.md), whose message names how
+many; `ebpfsentinel_alerts_grpc_missed_total` counts them. A SIEM or any
+reader that must hold every alert subscribes again and backfills from
+[`GET /api/v1/alerts`](rest-api.md#get-apiv1alerts), with `from` set to the
+timestamp of the last alert it received.
 
 ### Usage
 
@@ -224,6 +225,17 @@ grpcurl -plaintext -H "x-api-key: sk-admin-key" \
 ```
 
 The server checks `authorization` metadata first. If absent, it falls back to `x-api-key`. A `Bearer` value need not be a JWT: an API key is accepted there too, including the key the agent drew for itself at first start, so `-H "authorization: Bearer $EBPFSENTINEL_TOKEN"` works as it does on the REST API. An empty `Bearer` is refused without falling back.
+
+### Refusals
+
+A refused call carries a catalogue code, the same as the REST API's, in the
+status details as a `google.rpc.ErrorInfo`: `reason` is the code, `domain` is
+`docs.ebpfsentinel.io` and the `doc` metadata is the page that explains it.
+A call without a valid credential ends `UNAUTHENTICATED` with
+[`API-001`](../errors/API-001.md); a subscriber that fell behind the stream
+ends `DATA_LOSS` with [`API-063`](../errors/API-063.md). Any client decoding
+the `grpc-status-details-bin` trailer reads them; `grpcurl` prints them
+under the error.
 
 ### Health Check
 

@@ -56,7 +56,7 @@ approved set ([post-quantum TLS](../pq-tls.md)).
 With `approvals.enabled`, a write to rules, response actions or configuration
 is held as a change instead of applying: it answers `202` with a change id,
 and the change applies only once a second principal approves it. The author
-of a change is refused with `403 SELF_APPROVAL`. A change nobody decides on
+of a change is refused with `403 CHG-002`. A change nobody decides on
 expires after `approvals.expiry_minutes`. A direct API call is held like a
 console click, because the decision is made in the agent's write path.
 
@@ -78,7 +78,7 @@ failover to a standby enforcing the same rules). A write route named nowhere
 in that list is held as `config`, and a test reading the routes the agent
 mounts fails on it before it ships.
 
-Inside a freeze window a covered write is refused with `409 FROZEN`, naming
+Inside a freeze window a covered write is refused with `409 CHG-007`, naming
 the window and its end, unless its JSON body carries
 `"emergency": {"reason": "..."}`. An emergency change is held and applies once
 two principals, neither of them its author, approve it. Windows hold writes

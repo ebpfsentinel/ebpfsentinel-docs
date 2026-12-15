@@ -221,7 +221,7 @@ command line; a query string naming `severity` filters nothing.
 `GET /api/v1/alerts/stream` takes a smaller set, and spells the severity
 filter differently again: `severity_min`, `component` and `mitre_tactic`. A
 severity outside `low|medium|high|critical` is refused with
-`INVALID_SEVERITY` rather than accepted and ignored.
+`API-019` rather than accepted and ignored.
 
 ## gRPC Streaming
 

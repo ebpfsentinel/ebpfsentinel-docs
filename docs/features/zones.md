@@ -58,7 +58,7 @@ an API request body alike:
 - **Allow**: `allow`, `permit`, `accept`
 - **Deny**: `deny`, `drop`, `reject`
 
-Case is not significant. Any other word is refused - `400 ZONE_INVALID` over
+Case is not significant. Any other word is refused - `400 API-026` over
 the API, a load error in a file - rather than read as a deny, so a request
 asking for something the agent does not understand is answered rather than
 silently given the opposite of what it asked for. Every reading answers in the

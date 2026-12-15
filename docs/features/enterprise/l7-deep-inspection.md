@@ -44,7 +44,13 @@ once decoded, which is the whole of the bound on one scan. A larger
 submission is refused with `400` and a message naming the limit:
 
 ```json
-{"error": "payload is 131072 bytes decoded, over the 65536 byte limit"}
+{
+  "type": "https://docs.ebpfsentinel.io/errors/API-011",
+  "title": "Malformed request",
+  "status": 400,
+  "detail": "payload is 131072 bytes decoded, over the 65536 byte limit",
+  "code": "API-011"
+}
 ```
 
 ### What an HTTPS server received

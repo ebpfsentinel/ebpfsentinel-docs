@@ -1,5 +1,7 @@
 # Troubleshooting
 
+A refusal the agent logs or answers carries a code such as `KRN-001` and a link to its page among the [error codes](../errors/index.md), which says what happened and how to fix it. This page starts from the symptom instead.
+
 ## Agent Won't Start
 
 ### Kernel version too old
@@ -88,7 +90,14 @@ use does not free the slot, but it does remove the mode conflict as a second,
 separate cause.
 
 An empty `attach_blocked` with `"ebpf_loaded": false` is a different problem -
-the agent has not finished loading, or loading failed outright. Check the log.
+the agent has not finished loading, or loading failed outright. Each program
+that did not load carries the code of its failure (`EBPF-001` to `EBPF-009`)
+and the page that explains it:
+
+```bash
+curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -s http://localhost:8080/api/v1/ebpf/status \
+  | jq '.programs[] | select(.loaded == false)'
+```
 
 ### "another agent already holds /var/lib/ebpfsentinel/data/agent.lock"
 
@@ -117,7 +126,7 @@ sudo mount -t bpf bpf /sys/fs/bpf
 ## The API Answers 401
 
 ```
-{"error":{"code":"AUTHENTICATION_REQUIRED","message":"authentication required: no token provided"}}
+{"type":"https://docs.ebpfsentinel.io/errors/API-001","title":"Authentication required","status":401,"detail":"authentication required: no token provided","code":"API-001"}
 ```
 
 The code is the same whatever went wrong; the message says which: no
@@ -288,7 +297,7 @@ its neighbours, described in the
 
 ## Config Reload Fails
 
-1. Check the reload response. The endpoint validates the file on disk before applying it and answers 400 `INVALID_CONFIG` with the reason when it does not load:
+1. Check the reload response. The endpoint validates the file on disk before applying it and answers 400 with the reason and its configuration code (`CFG-003` to `CFG-007`), whose page gives the fix, when it does not load:
 
    ```bash
    ebpfsentinel-agent config reload
@@ -296,7 +305,7 @@ its neighbours, described in the
    curl -v -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/config/reload
    ```
 
-   With authentication on, the `viewer` role is refused with 403 `INSUFFICIENT_ROLE`.
+   With authentication on, the `viewer` role is refused with 403 `API-002`.
 
 2. Check agent logs for validation errors:
 

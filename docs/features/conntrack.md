@@ -118,7 +118,7 @@ The route is the one that can go missing. At boot the agent probes whether it
 can read the table at all - `/proc/net/nf_conntrack` if the kernel was built
 with `CONFIG_NF_CONNTRACK_PROCFS`, otherwise a ctnetlink dump it actually
 makes, since that dump fails for want of `CAP_NET_ADMIN`. If neither answers, no poller is started and this route
-answers `404 SERVICE_NOT_AVAILABLE`. A missing proc file is therefore not on
+answers `404 API-009`. A missing proc file is therefore not on
 its own a reason for the stream to be absent, and the boot log says so rather
 than leaving the `404` as the only evidence.
 

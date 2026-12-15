@@ -26,7 +26,7 @@ A route counts as a write when it changes state **or reaches out to the
 network**, whatever it costs the agent to serve. `POST /api/v1/threatintel/feeds/refresh`
 is the case that matters: it starts an outbound download of every enabled
 feed, so it is throttled as a write and additionally runs single-flight,
-answering `409 Conflict` with the code `REFRESH_IN_PROGRESS` to a caller
+answering `409 Conflict` with the code `API-057` to a caller
 arriving while a cycle is already fetching.
 
 Over the burst, the request answers `429 Too Many Requests` with a
@@ -127,6 +127,99 @@ A write refuses a field it does not know: a request body carrying a key the
 route does not read, a misspelt `dstport` for `dst_port` say, answers
 `422 Unprocessable Entity` naming the key, and nothing is changed. Without
 this the rule would be created without the field.
+
+### Errors
+
+A refusal is a problem document (RFC 9457) served as
+`application/problem+json`:
+
+```json
+{
+  "type": "https://docs.ebpfsentinel.io/errors/API-013",
+  "title": "Rule not found",
+  "status": 404,
+  "detail": "rule fw-9 not found",
+  "code": "API-013"
+}
+```
+
+`code` is stable: it is never renumbered, and a code that stops being used is
+retired rather than given to another refusal. `type` is the page that explains
+it, `title` the catalogue's name for it and `detail` what this request did
+wrong. A configuration refusal adds `errors`, one entry per reason with its own
+`CFG` code, `type`, `message` and, where known, `path`, `line` and `column`.
+A script reads `code`; `detail` is for a person and its wording may change. A
+`500` says only that something failed inside the agent, under `API-007`; the
+agent's log carries the same code beside the cause.
+
+Every refusal the framework itself writes - a body that is not JSON, a route
+that does not exist, a method the route does not take - arrives in the same
+shape, with the framework's sentence as `detail`.
+
+| Code | Status | Meaning |
+|---|---|---|
+| `API-001` | 401 | Authentication required |
+| `API-002` | 403 | Role does not allow this call |
+| `API-003` | 403 | Namespace outside the caller's scope |
+| `API-004` | 403 | Traffic outside the caller's namespaces |
+| `API-005` | 403 | Permission denied |
+| `API-006` | 429 | Too many requests |
+| `API-007` | 500 | Internal error |
+| `API-008` | 503 | Agent not ready |
+| `API-009` | 404 | Section not enabled on this agent |
+| `API-010` | 400 | Request refused by validation |
+| `API-011` | 400 | Malformed request |
+| `API-012` | 404 | Resource not found |
+| `API-013` | 404 | Rule not found |
+| `API-014` | 409 | Rule already exists |
+| `API-015` | 400 | Invalid rule |
+| `API-016` | 404 | Alert not found |
+| `API-017` | 400 | Invalid triage |
+| `API-018` | 400 | Invalid status |
+| `API-019` | 400 | Invalid severity |
+| `API-020` | 404 | Learning session not found |
+| `API-021` | 409 | Learning session already running |
+| `API-022` | 400 | Invalid learning request |
+| `API-023` | 404 | Zone not found |
+| `API-024` | 404 | Zone policy not found |
+| `API-025` | 409 | Zone conflict |
+| `API-026` | 400 | Invalid zone |
+| `API-027` | 404 | Gateway not found |
+| `API-028` | 409 | Gateway conflict |
+| `API-029` | 400 | Invalid gateway identifier |
+| `API-030` | 400 | Invalid routing policy |
+| `API-031` | 404 | Capture not found |
+| `API-032` | 409 | Capture conflict |
+| `API-033` | 404 | IPS rule not found |
+| `API-034` | 404 | Blacklist entry not found |
+| `API-035` | 400 | Blacklist entry refused |
+| `API-036` | 507 | Blacklist entry not installed |
+| `API-037` | 404 | Pattern not found |
+| `API-038` | 400 | Invalid pattern |
+| `API-039` | 404 | Process not found |
+| `API-040` | 404 | Response not found |
+| `API-041` | 404 | Root not found |
+| `API-042` | 404 | Overlay entry not found |
+| `API-043` | 400 | Overlay target required |
+| `API-044` | 400 | Invalid address |
+| `API-045` | 400 | Invalid prefix |
+| `API-046` | 400 | Invalid scope |
+| `API-047` | 400 | Invalid window |
+| `API-048` | 400 | Invalid trace request |
+| `API-049` | 400 | Invalid policy identifier |
+| `API-050` | 400 | Invalid nonce |
+| `API-051` | 400 | Invalid manifests |
+| `API-052` | 400 | Invalid credential |
+| `API-053` | 400 | Enforcement failed |
+| `API-054` | 400 | External alias update refused |
+| `API-055` | 400 | Unknown format |
+| `API-056` | 400 | Workload not named |
+| `API-057` | 409 | Refresh in progress |
+| `API-058` | 409 | No configuration file |
+| `API-059` | 422 | Configuration document refused |
+| `API-060` | 409 | API writes refused by the configuration |
+| `API-061` | 409 | Conflict with the current state |
+| `API-062` | 422 | Request refused by a check |
 
 ### Lifetime of a write
 
@@ -358,9 +451,9 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 ```
 
 The file is first put through the checks the agent runs at start, so a file
-the agent would not boot on answers `400 INVALID_CONFIG` before the reload
-runs. The answer then waits for the reload task: `ok` once the agent runs
-the file, `400 RELOAD_REFUSED` with the reason when the reload refused it
+the agent would not boot on answers `400` with its configuration code (`CFG-003`
+to `CFG-007`) before the reload runs. The answer then waits for the reload task: `ok` once the agent runs
+the file, `400 CFG-008` with the reason when the reload refused it
 (the agent keeps the configuration it was running), and `pending` when the
 reload had not finished in time.
 
@@ -395,12 +488,12 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X PUT http://localhost:8080
 ```
 
 The merged document goes through the checks the agent runs at start before it
-replaces anything (`400 INVALID_CONFIG` otherwise: a rule scoped to an
+replaces anything (`400` with its `CFG` code otherwise: a rule scoped to an
 interface the agent does not watch parses, and is still refused here), and it
 lands by rename, so a rejected edit leaves the file exactly as it was and an
 accepted one is never half-written. Writes are taken one at a time: a second
 write waits for the first to land and be answered. The answer is the reload
-answer above: `ok`, `pending`, or `400 RELOAD_REFUSED` when the reload refused
+answer above: `ok`, `pending`, or `400 CFG-008` when the reload refused
 the file the write just landed, with `pending_restart` naming what waits for
 a restart.
 
@@ -419,7 +512,7 @@ is kept:
   An item with no key, or whose key names no item or several, keeps no
   secret.
 
-A mask the file cannot answer is refused with `400 UNRESOLVED_MASK`, naming
+A mask the file cannot answer is refused with `400 CFG-011`, naming
 the key, rather than guessed at or written as asterisks; the way to change a
 secret is to write it out.
 
@@ -460,7 +553,7 @@ agent with no storage path, where nothing is kept and a write lasts until the
 next reload. An entry is a `put` (the entry as the file would carry it, a
 string for a value list such as `dns.blocklist.domains`) or a `remove` (the
 id the API took out of the file's list). An unknown section answers
-`400 UNKNOWN_SECTION`.
+`400 CFG-009`.
 
 #### DELETE /api/v1/config/overlay
 
@@ -477,10 +570,10 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X DELETE \
 The answer, `200`, lists the entries dropped under `dropped` and the reload
 under `reload` (`ok`, or `pending` when it had not finished in time). Naming
 nothing, or an `id` without its `section`, answers
-`400 OVERLAY_TARGET_REQUIRED`; an unknown section `400 UNKNOWN_SECTION`; an
-entry the overlay does not hold `404 OVERLAY_ENTRY_NOT_FOUND`; an agent with
+`400 API-043`; an unknown section `400 CFG-009`; an
+entry the overlay does not hold `404 API-042`; an agent with
 no storage path `503`. When the reload refuses the result, the entries are
-put back and the answer is `400 RELOAD_REFUSED`.
+put back and the answer is `400 CFG-008`.
 
 #### POST /api/v1/config/{section}/validate
 
@@ -497,25 +590,28 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 The section is merged into the file on disk and the result goes through the
 checks the agent runs at start, then is dropped: nothing is staged, written or
 reloaded. A section that would be taken answers `200 {"valid": true}`. One that
-would be refused answers `422` with every reason under `error.errors`, each
-with its `code` (`INVALID_YAML`, `SECTION_MISSING`, `UNRESOLVED_MASK`,
-`INVALID_SECTION`, `INVALID_CONFIG`), its `message`, and where known the dotted
+would be refused answers `422` with every reason under `errors`, each
+with its `code` (`CFG-003` YAML that does not parse, `CFG-004` unknown key,
+`CFG-005` wrong type, `CFG-006` refused value, `CFG-007` missing key, `CFG-009`
+unknown section, `CFG-010` section missing from the text, `CFG-011` mask with
+nothing behind it), the `type` page that explains it, its `message`, and where known the dotted
 `path` of the key and the `line` and `column` of that key in the text sent:
 
 ```json
 {
-  "error": {
-    "code": "INVALID_CONFIG",
-    "message": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32",
-    "errors": [
-      {"code": "INVALID_CONFIG", "message": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32", "path": "firewall.rules[0].priority", "line": 4, "column": 17}
-    ]
-  }
+  "type": "https://docs.ebpfsentinel.io/errors/CFG-005",
+  "title": "Value of the wrong type",
+  "status": 422,
+  "detail": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32",
+  "code": "CFG-005",
+  "errors": [
+    {"type": "https://docs.ebpfsentinel.io/errors/CFG-005", "code": "CFG-005", "message": "configuration rejected: YAML parse error: firewall.rules[0].priority: invalid type: string \"high\", expected u32", "path": "firewall.rules[0].priority", "line": 4, "column": 17}
+  ]
 }
 ```
 
-An unknown section answers `404 UNKNOWN_SECTION`, and an agent started without
-a configuration file `409 NO_CONFIG_FILE`. A text that does not parse carries
+An unknown section answers `404 CFG-009`, and an agent started without
+a configuration file `409 API-058`. A text that does not parse carries
 the line and column where parsing stopped and no `path`.
 
 #### GET /api/v1/config/{section}/schema
@@ -525,7 +621,7 @@ to under `$defs`. Requires `viewer` role. It is read off the same types the
 agent parses the file into, so a key it lists is a key the agent reads, with
 the sentence that documents it as `description`. A section whose content the
 agent keeps as raw YAML is the schema that accepts anything. An unknown section
-answers `404 UNKNOWN_SECTION`.
+answers `404 CFG-009`.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1/config/ids/schema
@@ -557,6 +653,31 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 still not see a packet because its hook was taken. `attach_blocked` is omitted
 when empty, and `nested_xdp: true` marks the case where another XDP program owns
 the interface.
+
+A program that is not loaded carries the code of its last failure, the page that
+explains it and the loader's words, and each refused attach carries `EBPF-005`:
+
+```json
+{"name": "xdp-firewall", "loaded": false, "error_code": "EBPF-005",
+ "doc": "https://docs.ebpfsentinel.io/errors/EBPF-005",
+ "error": "interface eth0 already has an XDP program attached (id 42, native). ..."}
+```
+
+| Code | Failure |
+|---|---|
+| `EBPF-001` | The object file could not be read from the eBPF directory |
+| `EBPF-002` | The program calls a helper this kernel does not offer for its type |
+| `EBPF-003` | The verifier refused the program |
+| `EBPF-004` | The kernel refused to create one of its maps |
+| `EBPF-005` | The kernel refused the attach to its hook |
+| `EBPF-006` | The program calls kfuncs of a kernel module that is not loaded |
+| `EBPF-007` | The warden's guard refused a load that was not signed |
+| `EBPF-008` | The object did not parse or relocate against this kernel |
+| `EBPF-009` | Any other failure while loading or wiring the program |
+
+The same failures are listed under `load_failures` in
+`/api/v1/ebpf/kernel-features`, and the agent logs each one once as
+`eBPF program not loaded` with `error.code` and `error.doc`.
 
 #### GET /api/v1/ebpf/kernel-features
 
@@ -975,7 +1096,7 @@ alone never recommends the profile, since it would buy that and nothing else.
 The pods are those the Kubernetes enricher watches on this node, so a
 `container.kubernetes.label_filter` that excludes a pod also leaves it out
 here. Without the enricher there is no pod to judge and the route answers
-`404` with `SERVICE_NOT_AVAILABLE`.
+`404` with `API-009`.
 
 Why each gap exists and what lifts it is on
 [what a node agent sees](../architecture/node-agent-visibility.md).
@@ -1036,7 +1157,7 @@ naming the guest is decided there.
 
 The list comes from the link watcher, which runs once a TC program is loaded
 and not under the `pod` profile; otherwise the route answers `404` with
-`SERVICE_NOT_AVAILABLE`. See
+`API-009`. See
 [Container Awareness Configuration](../configuration/container.md#guest-naming).
 
 #### GET /api/v1/ebpf/uprobes
@@ -1679,8 +1800,8 @@ relationships `DESCRIBES` and `CONTAINS`.
 
 | Status | Code | When |
 |--------|------|------|
-| 400 | `UNKNOWN_FORMAT` | `format` is neither `cyclonedx` nor `spdx` |
-| 404 | `ROOT_NOT_FOUND` | No root of the last reading was read through this process |
+| 400 | `API-055` | `format` is neither `cyclonedx` nor `spdx` |
+| 404 | `API-041` | No root of the last reading was read through this process |
 | 503 | | The package inventory is off |
 
 No field names a vulnerability, a severity or a score: matching packages
@@ -2131,7 +2252,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" \
 #### GET /api/v1/flows/export
 
 Flow record export status: the flow table's counters, the configured bounds and
-one entry per sink. Answers `404` with `SERVICE_NOT_AVAILABLE` when flow export
+one entry per sink. Answers `404` with `API-009` when flow export
 is not enabled, which is a different answer from an exporter that has sent
 nothing.
 
@@ -2177,7 +2298,7 @@ Open an observation window. `scope` is `{"kind":"node"}`, `{"kind":"cgroup","pat
 or `{"kind":"workloads","selectors":[{"unit":"nginx.service"}]}`, and defaults to
 the whole node; `duration_secs` is how long to watch for. Answers `409` when a
 window is already open, `400` for a scope or a duration the node cannot honour,
-and `404` with `SERVICE_NOT_AVAILABLE` when learning mode is turned off.
+and `404` with `API-009` when learning mode is turned off.
 
 ```bash
 curl -X POST -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" \
@@ -2396,7 +2517,7 @@ objects, a `List` read item by item; a manifest with the namespace and name of
 a policy in force replaces it and any other is added. `limit` is how many
 tracked connections to read, 10000 by default and at most 100000.
 
-Answers `400` with `INVALID_MANIFESTS` and the reason when a document is not a
+Answers `400` with `API-051` and the reason when a document is not a
 namespaced `NetworkPolicy`, and `404` when network policy is `off` on the node,
 the cluster could not be read, or connection tracking is off.
 
@@ -2489,8 +2610,8 @@ not for every packet of the five-tuple, each with the state it depends on in
 `depends_on`. `not_loaded` lists the programs of this direction the node has
 not loaded, which the trace could not ask.
 
-Answers `400` with `INVALID_TRACE` when the request does not describe one
-packet or the workload has no address, `404` with `SERVICE_NOT_AVAILABLE` when
+Answers `400` with `API-048` when the request does not describe one
+packet or the workload has no address, `404` with `API-009` when
 no eBPF program is loaded on the node, and `503` when the kernel refused to
 run the programs.
 
@@ -2661,7 +2782,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" http://localhost:8080/api/v1
 
 #### POST /api/v1/ips/blacklist
 
-Manually add an IP to the IPS blacklist. Drives the same path the DNS-blocklist and reputation auto-block features already use, so the entry is visible through `GET /api/v1/ips/blacklist` and is subject to the policy's TTL cap and expiry sweeper. Returns `201` on success, `400` for an unparseable address, a whitelisted or already blacklisted address or a full blacklist, and `507` with code `BLACKLIST_NOT_INSTALLED` when the IPS is in block mode and the kernel refused the host route (a full LPM trie, for instance): the entry is then not in the blacklist either, so in block mode a `201` means the kernel holds the route that drops the source. Requires `admin` role.
+Manually add an IP to the IPS blacklist. Drives the same path the DNS-blocklist and reputation auto-block features already use, so the entry is visible through `GET /api/v1/ips/blacklist` and is subject to the policy's TTL cap and expiry sweeper. Returns `201` on success, `400` for an unparseable address, a whitelisted or already blacklisted address or a full blacklist, and `507` with code `API-036` when the IPS is in block mode and the kernel refused the host route (a full LPM trie, for instance): the entry is then not in the blacklist either, so in block mode a `201` means the kernel holds the route that drops the source. Requires `admin` role.
 
 ```bash
 curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:8080/api/v1/ips/blacklist \
@@ -3212,7 +3333,7 @@ curl -H "Authorization: Bearer $EBPFSENTINEL_TOKEN" -X POST http://localhost:808
 | `algorithm` | string | Yes | `round_robin`, `weighted`, `ip_hash`, `least_conn` |
 | `backends` | array | Yes | At least one backend (`id`, `addr`, `port`, `weight`) |
 
-Answers `409` with `DUPLICATE_RULE` when the identifier is taken, or when another service already listens on the same protocol, address and port: the data plane holds one service per key, so the second would replace the first. `tcp` and `tls_passthrough` count as one protocol.
+Answers `409` with `API-014` when the identifier is taken, or when another service already listens on the same protocol, address and port: the data plane holds one service per key, so the second would replace the first. `tcp` and `tls_passthrough` count as one protocol.
 
 #### DELETE /api/v1/lb/services/{id}
 
@@ -4199,7 +4320,7 @@ The cryptographic posture of each edge between two workloads since the agent
 started: how many connections ran over a post-quantum group, a classical
 exchange, a version below TLS 1.2, or in clear text, with the clear-text
 protocols named. See [Network Cryptography](../features/network-cryptography.md#each-edges-posture).
-Answers `404` with `SERVICE_NOT_AVAILABLE` while the L7 dispatcher is not
+Answers `404` with `API-009` while the L7 dispatcher is not
 running.
 
 ```bash

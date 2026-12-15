@@ -204,7 +204,7 @@ Both fields are required. `token` is the value registration returned.
 - `metrics_snapshot`: Reserved for future enrichment (Prometheus metrics are write-only; scrape `/metrics` for live counters)
 - `pending_changes`: Whether the configuration file on disk has been edited since that datapath was built
 
-Returns 401 with `{"error": "agent identifier or token not recognised"}` when the
+Returns 401 with the code `API-001` and the detail "agent identifier or token not recognised" when the
 identifier is not the registered one, when the token is not the one registration
 handed back, or when no token was sent at all. One message covers all three, so a
 caller learns nothing from which of them it got wrong.
@@ -1168,7 +1168,7 @@ priority falls in its band, deleting one of its rules
 (`POST /api/v1/firewall/shadow/{id}/promote`). The caller must hold the owner
 role itself: the customer's administrator holds a role above it and is still
 refused, and so is a request carrying no identity. A refusal is a `403` whose
-body names the code `PROVIDER_TIER`. The owner role needs no administrator
+body carries the code `API-005`. The owner role needs no administrator
 rights elsewhere: a write the fence has found to be the owner's, on its own
 tier, passes the agent's scope check as an administrator's would, so a custom
 role or the `operator` role can delete a provider rule of global scope, while
