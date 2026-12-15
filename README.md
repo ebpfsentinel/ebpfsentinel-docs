@@ -40,6 +40,7 @@ pnpm run check:feature-counts   # any single check
 | `check:route-commands` | the enterprise command named beside each route exists and calls it |
 | `check:config-keys` | every configuration key the loaders accept is documented |
 | `check:env-vars` | every `EBPFSENTINEL_*` variable a page names exists in a product tree |
+| `check:error-pages` | every code of the agent and enterprise error catalogues has its page under `docs/errors/`, listed by the index |
 | `check:feature-suites` | every feature page names the test suites behind it |
 | `check:cli-reference`, `check:cli-invocations` | every subcommand and command on a page parses |
 | `check:grpc-reference`, `check:crd-reference`, `check:mitre-coverage`, `check:suricata-keywords`, `check:sigma-fields`, `check:intel-objects` | generated reference tables |

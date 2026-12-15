@@ -188,6 +188,13 @@ jobs:
         working-directory: ebpfsentinel-docs
         run: npm run check:env-vars
 
+      # Every code the agents log or answer links its page, so a code without
+      # one is a dead link in a log line: each code of the two published
+      # catalogues has its page under docs/errors/, listed by the index.
+      - name: Check the error code pages
+        working-directory: ebpfsentinel-docs
+        run: npm run check:error-pages
+
       # Every page under docs/features/ names the suites that stand behind it,
       # in the four trees that hold them, and each suite named exists and runs
       # a test, so a page selling what no suite drives is a line nobody can

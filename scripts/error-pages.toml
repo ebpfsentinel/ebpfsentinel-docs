@@ -1,0 +1,6 @@
+# Error codes without their page, read by check-error-pages.mjs. One line
+# each, keyed by the code, exactly one of `reason` or `gap`. Every code the
+# agents emit links its page, so a missing page is a dead link in a log line:
+# the ceiling stays at zero.
+
+gap_ceiling = 0

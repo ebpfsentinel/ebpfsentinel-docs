@@ -34,6 +34,7 @@ from the sibling or checked against it, and CI fails when the sibling moved and 
 | `check:request-bodies` | every JSON body a page sends (curl, `--json`, a request fence) is one its route's schema accepts |
 | `check:config-keys` | every key the OSS, enterprise and console configuration loaders accept (a serde alias counting as the key) is printed under its struct by a page, console keys on `configuration/dashboard.md` (its `key_custody` fields on `configuration/enterprise.md`) (dotted path, YAML block, or a reference table its headings or page tie to the struct), never counted by a bare word another block names |
 | `check:env-vars` | every `EBPFSENTINEL_*` variable a page names is spelt in a non-Markdown file of a product tree (agent, enterprise, operator, console, the website's `get/install.sh`), or carries its reason in `scripts/env-vars.toml` |
+| `check:error-pages` | every code of the agent's and the enterprise's `errors.json` has its page `docs/errors/<code>.md` (`slug: /errors/<code>`, title `<code>: <title>`, the four sections, `Retired` opening a retired code, the edition header on an enterprise code and never on an agent one), listed by `errors/index.md`; a missing page is a line in `scripts/error-pages.toml` under `gap_ceiling = 0` |
 | `check:feature-suites` | every page under `docs/features/` (and the few selling pages outside it the website matrix links) names in `scripts/feature-suites.toml` the suites behind it (OSS, enterprise, operator lanes, console server tests), each existing and holding a test that requests a route, reads a metric, runs a subcommand, sets a key or applies a kind the page names, or naming the one test that carries it (`<suite>#<test title>`, printed as `pinned:` for a reader; `--why` prints what each suite was matched on) |
 | `check:cli-reference`, `check:cli-invocations` | every subcommand and every command written in a page parses |
 | `check:grpc-reference`, `check:crd-reference`, `check:mitre-coverage`, `check:suricata-keywords`, `check:sigma-fields`, `check:intel-objects` | generated reference tables, `generate:*` rewrites them |
@@ -62,8 +63,8 @@ failure there opens or updates one issue (`.github/actions/lane-issue`), closed 
 run. A `github.com/.../blob/...` link is checked on `raw.githubusercontent.com` (`remap` in
 `.lychee.toml`), which answers 404 for a missing file and does not shed runners with a 503.
 
-`check:rest-routes`, `check:config-keys`, `check:env-vars` and `check:feature-suites` are surface gates (meta `docs/COVERAGE.md`): what a page
-does not name carries a line in `scripts/rest-routes.toml` / `scripts/config-keys.toml` / `scripts/env-vars.toml` / `scripts/feature-suites.toml` (`suites`, `reason`
+`check:rest-routes`, `check:config-keys`, `check:env-vars`, `check:error-pages` and `check:feature-suites` are surface gates (meta `docs/COVERAGE.md`): what a page
+does not name carries a line in `scripts/rest-routes.toml` / `scripts/config-keys.toml` / `scripts/env-vars.toml` / `scripts/error-pages.toml` / `scripts/feature-suites.toml` (`suites`, `reason`
 or `gap`, the gap count equal to `gap_ceiling`), and each prints one summary line the meta runner
 `scripts/audit-surfaces.sh` collects.
 `check:dashboard-screens` prints the same line with no manifest: every screen is named by a page or it fails.
