@@ -664,9 +664,17 @@ the offsets unset and the programs capture nothing rather than reading at a
 guess.
 
 Two things are deliberately not counted. A send that OpenSSL already handed to
-`SSL_write` is seen twice - once by the uprobe, once here - so the uprobe
-stamps the thread and the kernel probe skips a buffer it already captured,
-counted as `ktls_suppressed`. And a socket whose crypto was offloaded to the
+`SSL_write` or `SSL_write_ex` is seen twice - once by the uprobe, once here -
+so the uprobe records on the thread the address range it scanned, and the
+kernel probe skips a send only when its buffer lies inside that range and
+within 100 ms of the scan, consuming the bytes it covers: a send of other
+bytes from the same thread is read. A receive is skipped only while an
+`SSL_read` or `SSL_read_ex` call is open on the thread, since that call's
+return probe reports the bytes. Both are counted as `ktls_suppressed`. Two
+receives are skipped that should not be, and that is our gap: a raw `recv` a
+callback makes on a kernel TLS socket while an `SSL_read` call is open on the
+same thread, and every receive of a thread whose `SSL_read` return probe was
+missed, until its next `SSL_read` call returns. And a socket whose crypto was offloaded to the
 network card never enters the software path at all: those sockets show up in
 the `…Device` counters, are reported, and are not read. Reading them would mean
 probing a different point, before the hand-off to the card.
