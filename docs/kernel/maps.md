@@ -173,7 +173,7 @@ An empty slot makes the tail call fail and the caller falls through to its own v
 
 **Kernel:** 4.14+ | **Used by:** xdp-loadbalancer
 
-Device map for **wire-speed load balancer forwarding**. Maps `backend_id` to the backend's network interface index. On the DNAT path the next hop comes from `bpf_fib_lookup`: when it leaves by another interface the load balancer uses `DevMap.redirect()` if the entry is populated (via `LbMapManager`) and `bpf_redirect` to the FIB's interface otherwise, and a next hop on the receiving interface leaves with `XDP_TX`. In L2 DSR mode the entry is used when present, `XDP_TX` otherwise.
+Device map for **wire-speed load balancer forwarding**. Maps `backend_id` to the backend's network interface index, populated by `LbMapManager`. It serves L2 DSR mode: the entry is used when present, `XDP_TX` otherwise. On the DNAT path the next hop comes from `bpf_fib_lookup`: a next hop on the receiving interface leaves with `XDP_TX`, one on another interface is forwarded by the stack.
 
 | Map | Max Entries | Key | Value | Purpose |
 |-----|-------------|-----|-------|---------|

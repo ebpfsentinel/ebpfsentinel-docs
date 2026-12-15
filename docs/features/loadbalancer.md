@@ -33,7 +33,7 @@ The flow table holds `loadbalancer.max_flows` flows (65,536 unset). It is a leas
 |-----------|-------------|
 | **Round Robin** | Per-service index cycles through healthy backends sequentially |
 | **Weighted** | Each new connection goes to a healthy backend drawn at random in proportion to its `weight`: weights 3 and 1 send three connections in four to the first |
-| **IP Hash** | FNV-1a hash of client address for sticky sessions |
+| **IP Hash** | FNV-1a hash of the client address alone, never the NIC's RSS hash: every connection of a client reaches the same backend, and every node picks the same one |
 | **Least Connections** | Each new connection goes to the healthy backend holding the fewest open TCP connections, counted in the kernel as connections open and close; ties go round robin. A UDP flow is never counted as open, so on a UDP service this spreads like round robin |
 | **Maglev** | Consistent hashing via a precomputed permutation ring (prime size 65537). O(1) lookup with no per-packet state; only ~1/N flows are remapped when the backend set changes. Deterministic across nodes - required for L2 DSR / multi-node ECMP. |
 
