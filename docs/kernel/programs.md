@@ -340,7 +340,7 @@ Source NAT for outgoing packets (IPv4 and IPv6):
 - **NPTv6 (RFC 6296)**: stateless IPv6 prefix translation - rewrites source prefix from `internal_prefix` to `external_prefix` using `NPTV6_RULES` and `NPTV6_RULE_COUNT` maps. Checked **before** stateful SNAT rules. Checksum-neutral via pre-computed adjustment word.
 - **SNAT**: static source IP rewrite
 - **Masquerade**: source rewritten to the outgoing interface's address, which userspace writes into the rule
-- **Port allocation**: hash-based ephemeral port selection (IPv6 uses XOR-fold of `[u32; 4]` to `u32`)
+- **Port allocation**: up to 16 candidate ports per flow (inside the rule's `port_range` from a point hashed from the source, an IPv6 source XOR-folded to 32 bits; without a range the flow's own port first, then ports from 61000 up), the first free one claimed with `BPF_NOEXIST` in the reverse table; a flow with none free is dropped (`port_exhausted`)
 - **Rule lookup**: `NAT_SNAT_RULES` / `NAT_SNAT_RULES_V6` (Array, 256 rules each) scanned with `bpf_loop`, the same way as tc-nat-ingress
 - **Tunnel steering**: a matched rule can set the XFRM interface metadata and the FOU/GUE encapsulation of the packet
 - **Return path**: each SNAT records the reply tuple in `NAT_SNAT_REVERSE` / `NAT_SNAT_REVERSE_V6` (LRU, 65,536 with `nat.enabled`) for tc-nat-ingress to reverse, and replies to DNAT flows are looked up here in `NAT_DNAT_REVERSE` / `NAT_DNAT_REVERSE_V6` and their source rewritten back

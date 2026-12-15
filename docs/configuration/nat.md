@@ -75,7 +75,7 @@ nat:
         if_id: 7
 ```
 
-`NAT_METRICS` counts each packet steered or wrapped (`xfrm_steered`, `fou_encap`).
+`NAT_METRICS` counts each packet steered or wrapped (`xfrm_steered`, `fou_encap`). A packet a source rule steers into the device that cannot be steered, because the kernel lacks `bpf_skb_set_xfrm_info`, is dropped and counted as `xfrm_failed`, never sent outside the tunnel. A destination rule with `ipsec` translates nothing when the kernel lacks `bpf_skb_get_xfrm_info`; the agent names both cases in a warning at start.
 
 ### NAT Type Parameters
 
@@ -84,7 +84,7 @@ nat:
 | Field | Type | Description |
 |-------|------|-------------|
 | `translated_addr` | string | IP address to rewrite source to |
-| `port_range` | object | Optional `{ start, end }` port range |
+| `port_range` | object | Optional `{ start, end }` port range. Keep it outside the host's `net.ipv4.ip_local_port_range` when the translated address is one of the host's own. Without a range, a flow keeps its port unless another flow holds it towards the same peer, then moves to a port from 61000 up |
 
 #### `dnat`
 
@@ -98,7 +98,7 @@ nat:
 | Field | Type | Description |
 |-------|------|-------------|
 | `interface` | string | Outgoing interface whose IP will be used |
-| `port_range` | object | Optional `{ start, end }` port range |
+| `port_range` | object | Optional `{ start, end }` port range. Keep it outside the host's `net.ipv4.ip_local_port_range` when the translated address is one of the host's own. Without a range, a flow keeps its port unless another flow holds it towards the same peer, then moves to a port from 61000 up |
 
 #### `one_to_one`
 

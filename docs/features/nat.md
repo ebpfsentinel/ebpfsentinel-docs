@@ -46,7 +46,7 @@ NAT rules can be scoped to specific interface groups using the `interfaces` fiel
 | `tc-nat-ingress` | TC ingress | Applies DNAT rules, rewrites destination IP/port, updates checksums |
 | `tc-nat-egress` | TC egress | Applies SNAT rules, rewrites source IP/port, updates checksums |
 
-Both programs support IPv4 and IPv6 with full checksum recalculation. Rule scanning uses [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/) to iterate over the NAT rule table without hitting the eBPF verifier loop limit.
+Both programs support IPv4 and IPv6 with full checksum recalculation. A UDP checksum of zero, which an IPv4 sender uses to send none, stays zero through a translation, and an update that lands on zero is written `0xFFFF`. A packet whose rewrite fails part way is dropped and counted as `rewrite_dropped` rather than sent half translated. Rule scanning uses [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/) to iterate over the NAT rule table without hitting the eBPF verifier loop limit.
 
 ## Integration
 
@@ -137,6 +137,8 @@ When an internal client sends traffic to the external IP and a matching DNAT rul
    - The hairpin conntrack entry is looked up
    - Both translations are reversed: destination → original client IP, source → external IP
    - The client receives the reply from the expected external IP
+
+The hairpinned flow keeps the client's source port unless another client holds it towards the same server, then takes another of 8 candidates; with none free the packet is dropped and counted as `port_exhausted`. On the return path the reply leaves from the address and port the client sent to, even when the rule changes the port.
 
 Both forward and return paths are handled entirely in `tc-nat-ingress`. This is IPv4 only - IPv6 uses globally routable addresses, making hairpin NAT unnecessary.
 
