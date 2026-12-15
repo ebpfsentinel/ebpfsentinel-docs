@@ -36,7 +36,7 @@ eBPFsentinel includes 32 eBPF kernel programs, all written in Rust using the [Ay
 | `lsm-bpf-guard` | BPF LSM | `crates/ebpf-programs/lsm-bpf-guard/` | Refuses every task but the agent and its warden a writable descriptor to the agent's maps and any descriptor to its links, at `bpf_map`, `bpf` and `inode_permission` for their pins, and a TCX program put ahead of its classifiers (loaded wherever the BPF LSM is active) |
 | `lsm-tamper-guard` | BPF LSM | `crates/ebpf-programs/lsm-tamper-guard/` | Refuses a signal, a trace, an unlink or a rename aimed at the agent, its warden, its pins and its configuration, and a write to their cgroup's kill or freeze file, at `task_kill`, `ptrace_access_check`, `inode_unlink`, `inode_rename` and `file_open`, unless a signed stop opened the window (enterprise, loaded only with `tamper-protection` and where the BPF LSM is active) |
 | `lsm-host-refuse` | BPF LSM | `crates/ebpf-programs/lsm-host-refuse/` | Refuses with `EPERM` the exec, connect, bind, chroot or AF_ALG bind a host rule with `refuse` names, at `bprm_check_security`, `socket_connect`, `socket_sendmsg` (a datagram or Fast Open send to an address, decided as the connect), `socket_bind` and `path_chroot` (loaded where a rule refuses or names `process.chroots` or `crypto_socket.binds`; the raw `sys_enter` tracepoint reports without refusing where the BPF LSM is off) |
-| `lsm-write-refusal` | BPF LSM | `crates/ebpf-programs/lsm-write-refusal/` | Refuses a writer's write-opens and truncations under watched directories past a count inside a window, at `file_open` and `path_truncate` (loaded wherever the BPF LSM is active and the refusal is configured) |
+| `lsm-write-refusal` | BPF LSM | `crates/ebpf-programs/lsm-write-refusal/` | Refuses a writer's write-opens and truncations under watched directories past a count inside a window, at `file_open` and `path_truncate`, a process forked in its parent's cgroup counted with the parent through the `sched_process_fork` raw tracepoint (loaded wherever the BPF LSM is active and the refusal is configured) |
 | `cgroup-connect-redirect` | cgroup sock_addr + sock_ops | `crates/ebpf-programs/cgroup-connect-redirect/` | Steers the TCP connections of selected cgroups to the enterprise TLS inspection proxy, recording where each was going (enterprise, loaded only where the redirect is configured) |
 | `cgroup-clusterip` | cgroup sock_addr | `crates/ebpf-programs/cgroup-clusterip/` | Resolves the Service cluster addresses of opted-in pods to a ready backend at `connect()` and `sendmsg()` and answers with the cluster address at `getpeername` and `recvmsg` (loaded only where cluster address resolution is on) |
 
@@ -338,10 +338,12 @@ Packet normalization running after XDP processing:
 
 ## Uprobe DLP (uprobe-dlp)
 
-- Nine programs in three sets of three (write, read entry, read return):
+- Four sets of programs, thirteen in all:
   - C TLS libraries: `SSL_write` (uprobe), `SSL_read` entry (uprobe, saves the buffer pointer) and `SSL_read` return (uretprobe, reads what was decrypted), on every OpenSSL or BoringSSL library a process maps
+  - OpenSSL's size-taking calls: `SSL_write_ex` and `SSL_read_ex`, each probed at entry (saves the buffer and the address of the byte count) and at return (reads the count the call filled, then the plaintext); a library that does not export them keeps the other probes
   - Go `crypto/tls`: uprobes on `(*Conn).Write` and `(*Conn).Read` reading Go's register ABI, with the read return probed on each return instruction
-  - Kernel TLS: kprobes on `tls_sw_sendmsg` and `tls_sw_recvmsg` (entry and return) through a `kprobe_multi` link, covering every software kTLS socket on the host; a kernel probe stands down when a C-library probe on the same thread already captured the bytes
+  - Kernel TLS: kprobes on `tls_sw_sendmsg` and `tls_sw_recvmsg` (entry and return) through a `kprobe_multi` link, covering every software kTLS socket on the host; a kernel send stands down only for the bytes a C-library probe on the same thread already scanned, a kernel receive only inside an open `SSL_read` or `SSL_read_ex`
+- Each process is held to `dlp.process_events_per_second` events a second, so one fast TLS writer cannot crowd the others out of the ring buffer
 - Captures plaintext before encryption / after decryption, and the cgroup identifier of the calling task so an event is attributed to its container
 - Forwards to userspace DLP engine via RingBuf. The OSS agent attaches the C-library set; the Go and kernel TLS sets, statically linked BoringSSL and the other C libraries are attached by the Enterprise extended TLS scan
 

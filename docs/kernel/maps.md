@@ -65,7 +65,7 @@ tc-threatintel reads the slot `THREATINTEL_SLOT` names, the address table first 
 
 #### [`BPF_MAP_TYPE_LRU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_HASH/)
 
-**Kernel:** 4.10+ | **Used by:** tc-nat-ingress, xdp-firewall, xdp-firewall-reject, tc-ids, uprobe-dlp
+**Kernel:** 4.10+ | **Used by:** tc-nat-ingress, xdp-firewall, xdp-firewall-reject, tc-ids, uprobe-dlp, lsm-write-refusal
 
 Hash table with built-in **LRU eviction**. Used for:
 
@@ -78,7 +78,11 @@ Hash table with built-in **LRU eviction**. Used for:
 - `SSL_READ_ARGS` (10,240): `SSL_read` arguments saved by the uprobe for the uretprobe, so an entry left by a process killed mid-call is reclaimed rather than leaked.
 - `GO_READ_ARGS` (10,240): the Go `crypto/tls` read buffer saved at `(*Conn).Read` entry, keyed by `(tgid, goroutine)` rather than by thread.
 - `KTLS_READ_ARGS` (10,240): the destination buffer `tls_sw_recvmsg` was entered with, for the kretprobe. A map of its own because `SSL_read` reaches `tls_sw_recvmsg` inside its own frame on the same thread, so sharing `SSL_READ_ARGS` would overwrite the uprobe's saved arguments.
-- `DLP_UPROBE_ACTIVE` (10,240): per-thread time of the last C-library TLS call, which the kernel TLS probes read to skip plaintext a uprobe already captured.
+- `WRITE_REFUSAL_COUNTS` (16,384): each writer's write-open count in its window; when full, the writer idle longest is evicted rather than the newcomer let through.
+- `WRITE_REFUSAL_LINEAGE` (32,768): for each process forked since the write refusal attached, the cgroup it was forked in and the process whose count it shares.
+- `SSL_WRITE_EX_ARGS`, `SSL_READ_EX_ARGS` (10,240 each): the buffer and the address of the byte count `SSL_write_ex` and `SSL_read_ex` were entered with, for their return probes, which read the count the call filled.
+- `DLP_UPROBE_ACTIVE` (10,240): per thread, the user address range the last C-library TLS write scanned and when; a kernel TLS send inside that range and within 100 ms is skipped and consumes the bytes it covers.
+- `DLP_PROCESS_BUDGET_STATE` (16,384): each process's DLP event count in its current one-second window, against `dlp.process_events_per_second`.
 
 #### [`BPF_MAP_TYPE_LRU_PERCPU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_PERCPU_HASH/)
 
