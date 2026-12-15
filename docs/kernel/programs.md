@@ -18,10 +18,14 @@ rule that matches decides.
 
 Two lookups happen before any rule is read:
 
-- **Overload set.** A source that exceeded a connection limit sits in the IP
-  set `FW_IPSET_V4` under set id 255. Such a source is dropped at once, unless
-  its overload TTL has run out, in which case the entry is removed and the packet
-  carries on. The probe is skipped entirely while no rule declares a limit.
+- **Overload table.** A source, IPv4 or IPv6, that exceeded
+  `max_src_conn_rate` sits in `FW_OVERLOAD` (LRU hash) with the time it was
+  refused. Such a source is dropped at once, unless its overload TTL has run
+  out, in which case the entry is removed and the packet carries on. The table
+  is its own, so the per-source counters dropping a source under a flood of
+  spoofed ones does not lift its refusal, and when it is full the oldest
+  refusal makes room for the newest. The probe is skipped entirely while no
+  per-source limit is set.
 - **Kernel conntrack.** `bpf_xdp_ct_lookup` asks **kernel netfilter** for the
   flow; there is no BPF-side connection table. `nf_conn->status` is read with
   `bpf_probe_read_kernel` at offsets resolved from the running kernel's BTF

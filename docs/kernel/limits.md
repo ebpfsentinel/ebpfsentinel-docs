@@ -57,7 +57,7 @@ Hard limits for each eBPF program, derived from map capacities defined in `ebpf-
 | Port-only hash entries | 16,384 | `FW_HASH_PORT` (HashMap, `MAX_FW_HASH_PORT`) |
 | LPM CIDR entries (per direction per family) | 131,072 | `FW_LPM_SRC_V4` / `FW_LPM_DST_V4` / `FW_LPM_SRC_V6` / `FW_LPM_DST_V6` (LPM Trie, `MAX_LPM_RULES`) |
 | IP set prefixes (per family) | 65,536 | `FW_IPSET_LPM_V4` / `FW_IPSET_LPM_V6` (LPM Trie, `MAX_IPSET_PREFIXES`) |
-| Overload set entries | 65,536 | `FW_IPSET_V4` (HashMap, `MAX_IPSET_ENTRIES_V4`, written by the datapath) |
+| Sources refused for their connection rate | 65,536 | `FW_OVERLOAD` (LRU HashMap, `MAX_OVERLOAD_ENTRIES`, either family, oldest refusal evicted first) |
 | IP set aliases | 255 | Set ids 1-255 (id 0 means the rule matches no set) |
 | Per-source state counters | 65,536 when `conntrack.max_src_states` or `conntrack.max_src_conn_rate` is set, 1,024 otherwise | `CT_SRC_COUNTERS` (HashMap, `CT_SRC_COUNTER_MAX`, sized at load) |
 | Per-rule state counters | 4,096 | `FW_RULE_STATE_COUNT` (Array, `MAX_FIREWALL_RULES`) |

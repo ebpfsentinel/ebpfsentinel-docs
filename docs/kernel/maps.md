@@ -12,8 +12,8 @@ eBPF maps are the primary data structures shared between kernel programs and use
 
 General-purpose key/value hash table. Used for:
 
-- The firewall overload set (`FW_IPSET_V4`) and the exact-match rule indexes (`FW_HASH_PORT`, `FW_HASH_5TUPLE`)
-- Zones (`ZONE_MAP`, `ZONE_POLICY_MAP`, `ZONE_DEFAULT_POLICY`) and per-source state counters (`CT_SRC_COUNTERS`)
+- The firewall exact-match rule indexes (`FW_HASH_PORT`, `FW_HASH_5TUPLE`)
+- Zones (`ZONE_MAP`, `ZONE_POLICY_MAP`, `ZONE_DEFAULT_POLICY`)
 - IDS patterns (`IDS_PATTERNS`, `IDS_SRC_PATTERNS`) and L7 ports
 - Rate limit policies (`RATELIMIT_CONFIG`) and amplification protection (`AMP_PROTECT_CONFIG`)
 - Load balancer services, backends, Maglev tables and resolved backend MACs
@@ -65,11 +65,13 @@ tc-threatintel reads the slot `THREATINTEL_SLOT` names, the address table first 
 
 #### [`BPF_MAP_TYPE_LRU_HASH`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LRU_HASH/)
 
-**Kernel:** 4.10+ | **Used by:** tc-nat-ingress, xdp-firewall-reject, tc-ids, uprobe-dlp
+**Kernel:** 4.10+ | **Used by:** tc-nat-ingress, xdp-firewall, xdp-firewall-reject, tc-ids, uprobe-dlp
 
 Hash table with built-in **LRU eviction**. Used for:
 
 - `NAT_HAIRPIN_CT`: hairpin NAT reverse mappings (see [Hairpin NAT Maps](#hairpin-nat-maps)).
+- `CT_SRC_COUNTERS`: per-source connection counts and rate windows behind `max_src_states` and `max_src_conn_rate`. Every CPU adds to a source's count with one locked instruction.
+- `FW_OVERLOAD` (65,536): sources, IPv4 or IPv6, refused for their connection rate, with the time of the refusal. A table of its own, so the counters dropping a source does not lift its refusal; when full, the oldest refusal is evicted.
 - `REJECT_RATELIMIT`: per-source throttle on forged TCP RST / ICMP unreachable replies.
 - `L7_DENIED_FLOWS` (32,768): TCP connections an L7 `deny` or `reject` refused, one entry per direction, with the time until which they stay refused (ten minutes) and the rule. tc-ids drops every packet of a listed connection and marks its conntrack entry dying; an opening SYN on the same addresses and ports removes both entries. Written by the agent from the L7 verdict.
 - `SSL_READ_ARGS` (10,240): `SSL_read` arguments saved by the uprobe for the uretprobe, so an entry left by a process killed mid-call is reclaimed rather than leaked.

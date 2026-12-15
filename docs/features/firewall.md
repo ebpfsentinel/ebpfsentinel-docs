@@ -40,10 +40,10 @@ The datapath reports a flow and its verdict at most once a second: the first pac
 
 The XDP firewall processes packets through four phases:
 
-1. **Phase 0 - Conntrack fast-path**: Overload check (IP set 255), then connection tracking lookup. Established connections are fast-tracked without rule evaluation.
+1. **Phase 0 - Conntrack fast-path**: Overload check (`FW_OVERLOAD`), then connection tracking lookup. Established connections are fast-tracked without rule evaluation.
 2. **Phase 1 - LPM Trie** (O(log n)): CIDR-only rules (source/destination subnet) in four tries: `FW_LPM_SRC_V4`, `FW_LPM_DST_V4`, `FW_LPM_SRC_V6`, `FW_LPM_DST_V6`.
 3. **Phase 2 - Linear scan**: Rules with port ranges, protocol, VLAN, TCP flags, ICMP, MAC, DSCP, aliases, or negation filters are evaluated in priority order (lowest number = highest precedence). First matching rule wins.
-4. **Phase 3 - Connection limits**: Per-source and per-rule state limits are checked for new connections. Overloaded sources are added to the blacklist.
+4. **Phase 3 - Connection limits**: Per-source and per-rule state limits are checked for new connections. Sources past their connection rate are added to the overload table.
 
 ### Rule Matching
 
@@ -161,7 +161,7 @@ Per-source connection limits prevent brute-force and state exhaustion attacks:
 - `max_src_conn_rate`: Maximum new connections per source within a time window
 - Per-rule `max_states`: Limit concurrent states matching a specific rule
 
-Both ceilings count connections that are open: a connection that closes stops counting within about fifteen seconds, when the agent reads the kernel connection table. A source past `max_src_states`, or a rule past `max_states`, has its next connection refused. A source past `max_src_conn_rate` is added to the overload blacklist (IP set 255) and all further packets are dropped at the fast-path until `overload_ttl_secs` has passed.
+Both ceilings count connections that are open: a connection that closes stops counting within about fifteen seconds, when the agent reads the kernel connection table. A source past `max_src_states`, or a rule past `max_states`, has its next connection refused. A source past `max_src_conn_rate`, IPv4 or IPv6, is added to the overload table and all further packets are dropped at the fast-path until `overload_ttl_secs` has passed (`0` keeps it refused until the agent restarts). That table holds 65,536 sources; past that, the oldest refusal is dropped to make room.
 
 The ceilings hold when one source opens many connections at the same instant on several CPUs: each connection takes its place in the count with one locked instruction and is judged on the count it found, so two connections never take the last place. A connection refused by a rule's `max_states` gives back the place it took in its source's count.
 
