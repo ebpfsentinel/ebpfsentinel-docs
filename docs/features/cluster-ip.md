@@ -86,7 +86,10 @@ Resolution happens in the socket layer, before the packet reaches the CNI,
 so the CNI sees a connection from the pod to the backend's pod address, which
 it routes and polices like any pod-to-pod connection. A `NetworkPolicy`
 selecting the backend's pods therefore applies to the resolved connection
-exactly as it applies to one kube-proxy translated.
+exactly as it applies to one kube-proxy translated. The agent's own workload
+firewall judges the same resolved address: resolution runs ahead of every
+other socket program of the agent on the cgroup, whatever order they started
+in.
 
 Cilium in kube-proxy replacement mode already resolves cluster addresses at
 `connect()` for every pod. Turning this on beside it gives the same pods two
