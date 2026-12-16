@@ -200,7 +200,7 @@ prefix (external → internal), adjusting one IID word for checksum neutrality.
 | `enabled` | bool | `true` | Enable/disable without deleting |
 | `internal_prefix` | string | - | Site-local IPv6 prefix (e.g. ULA `fd00:1::`) |
 | `external_prefix` | string | - | Provider-assigned / globally-routable prefix |
-| `prefix_len` | u8 | - | Prefix length in bits (1-64) |
+| `prefix_len` | u8 | - | Prefix length in bits: 16, 32, 48 or 64. The checksum adjustment is written into the 16-bit word after the prefix, so a prefix ending inside a word is refused |
 | `interfaces` | list | `[]` | Restrict the rule to specific interfaces or groups |
 
 ```yaml
