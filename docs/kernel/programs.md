@@ -45,7 +45,7 @@ flow does not come back through conntrack.
 |-------|-----|-----------|---------|
 | 1 | `FW_LPM_SRC_V4/V6`, then `FW_LPM_DST_V4/V6` ([`LPM_TRIE`](https://docs.ebpf.io/linux/map-type/BPF_MAP_TYPE_LPM_TRIE/), 131,072 entries each) | O(log n) | Rules that are only a source or only a destination CIDR |
 | 2 | `FW_HASH_5TUPLE` (HashMap, 65,536) | O(1) | Exact 5-tuple |
-| 3 | `FW_HASH_PORT` (HashMap, 16,384) | O(1) | Destination port + protocol |
+| 3 | `FW_PORT_TABLE` (Array, one slot per TCP and UDP port and family) | O(1), no hash | Destination port + protocol, TCP or UDP |
 | 4 | `FIREWALL_RULES` / `FIREWALL_RULES_V6` (Array, 4096) + `bpf_loop` | O(n) | Every other rule |
 
 Userspace places each rule in the cheapest map able to express it, so only
@@ -71,7 +71,7 @@ Match fields (all optional - omitted = wildcard):
 | `src_mac` / `dst_mac` | L2 MAC address |
 | `dscp` | DSCP value of the packet |
 
-Maximum **4096 scanned rules** per address family (IPv4/IPv6); the LPM and hash levels hold more.
+Maximum **4096 scanned rules** per address family (IPv4/IPv6); the LPM, hash and port levels hold more, and a configuration holds 65,536 rules in all. A reload that would need more than the scan holds is refused whole and the rules in force stay: no rule is dropped silently.
 
 Each rule carries a `group_mask` field for **interface group filtering**. Before evaluating a rule, the program looks up the current ifindex in the `INTERFACE_GROUPS` map and checks the bitmask. Rules with `group_mask == 0` are floating (apply everywhere). See [Interface Groups](../features/interface-groups.md).
 

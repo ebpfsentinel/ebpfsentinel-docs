@@ -69,7 +69,7 @@ A pattern over a limit is refused at load with an error naming it.
 
 | Section | Maximum |
 |---|---:|
-| Firewall rules | 4 096 |
+| Firewall rules | 65 536 |
 | IDS rules | 50 000 |
 | IPS rules | 50 000 |
 | L7 rules | 10 000 |

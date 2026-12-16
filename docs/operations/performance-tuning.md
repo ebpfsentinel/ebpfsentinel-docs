@@ -83,9 +83,10 @@ Monitor `ebpfsentinel_dns_cache_entries` against `max_entries`, and `ebpfsentine
 ## Firewall Rule Optimization
 
 - **CIDR-only rules** (an address match and nothing else) go into LPM tries and are looked up in logarithmic time whatever their number.
+- **A rule on one TCP or UDP destination port** (and nothing else) is a slot in a table indexed by protocol and port, and an **exact IPv4 five-tuple** a hash lookup: both cost the same at 10 rules or 10,000.
 - **Every other rule** is scanned linearly in priority order, lowest number first, and the first match wins. Fewer such rules is a faster scan.
 - **Priority is precedence, not a speed knob.** Moving a rule to a lower number changes which rule wins for traffic several rules match, so reorder for the verdict you want, not for speed.
-- Maximum 4096 rules per address family.
+- Maximum 4096 scanned rules per address family, 65,536 rules in a configuration.
 
 ## eBPF Map Sizes
 

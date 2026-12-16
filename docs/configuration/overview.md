@@ -135,7 +135,7 @@ Configuration is validated at load time. Invalid configuration produces clear er
 - Invalid CIDR subnets → parse error with the offending value
 - Invalid regex patterns → compilation error with pattern context
 - Missing required fields → field name and section
-- Rule count limits → maximum 4096 rules per domain (prevents OOM)
+- Rule count limits → a ceiling per section, listed in the [security model](../architecture/security-model.md) (prevents OOM)
 - Regex size limits → 10 MiB size, 200 nesting depth (prevents ReDoS)
 
 ## Security-Related Defaults
