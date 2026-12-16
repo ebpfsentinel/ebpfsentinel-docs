@@ -70,11 +70,10 @@ Safe wrappers: `xdp_rx_hash` and `xdp_rx_timestamp` (xdp-firewall, xdp-ratelimit
 
 | KFunc | Kernel | Acquire/Release | Purpose |
 |-------|--------|-----------------|---------|
-| `bpf_dynptr_from_skb` | 6.4+ | - | Initialise a dynptr over a TC skb |
 | `bpf_dynptr_from_xdp` | 6.4+ | - | Initialise a dynptr over an XDP frame |
 | `bpf_dynptr_size` | 6.5+ | - | Report the logical size of a dynptr in bytes |
 
-Safe wrappers: `skb_packet_size` (tc-ids) and `xdp_frame_size` (xdp-firewall) return the full packet size, fragments and multi-buffer frames included, without linearising the packet. The dynptr is a kernel-managed stack object that must stay in the slot the kfunc wrote it to, so each wrapper creates and consumes it in one frame and only the size escapes; returning the dynptr in a struct would move it and the verifier rejects that with `invalid read from stack`.
+Safe wrapper: `xdp_frame_size` (xdp-firewall) returns the full frame size, multi-buffer fragments included, without linearising the frame. A tc classifier needs none: `skb->len` already counts the non-linear part of the buffer. The dynptr is a kernel-managed stack object that must stay in the slot the kfunc wrote it to, so the wrapper creates and consumes it in one frame and only the size escapes; returning the dynptr in a struct would move it and the verifier rejects that with `invalid read from stack`.
 
 ### FOU/GUE overlay encapsulation (kernel 6.4)
 
