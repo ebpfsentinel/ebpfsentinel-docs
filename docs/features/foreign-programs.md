@@ -117,6 +117,11 @@ the agent's maps for writing, which rewriting a rule, a set or a configuration
 slot needs, or attach a TCX program ahead of or among the agent's on a hook
 they sit on. A map opened read-only is let through, and a program joining the
 tail of the chain, where a CNI such as Cilium attaches its own, is too.
+A replacing attach (`BPF_F_REPLACE`) is refused on such a hook whatever it
+names, its own program included, because the guard cannot tell from the
+request which program it would take out: a tool that swaps its own TCX
+program in place there receives `EPERM`, and detaching then attaching again
+at the tail, or updating its own link, passes.
 
 The guard needs nothing configured. It loads after every other program, reads
 the ids of the maps and links the agent holds from its own descriptors, and
