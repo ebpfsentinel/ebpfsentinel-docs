@@ -75,7 +75,7 @@ nat:
         if_id: 7
 ```
 
-`NAT_METRICS` counts each packet steered or wrapped (`xfrm_steered`, `fou_encap`). A packet a source rule steers into the device that cannot be steered, because the kernel lacks `bpf_skb_set_xfrm_info`, is dropped and counted as `xfrm_failed`, never sent outside the tunnel. A destination rule with `ipsec` translates nothing when the kernel lacks `bpf_skb_get_xfrm_info`; the agent names both cases in a warning at start.
+`NAT_METRICS` counts each packet steered or wrapped (`xfrm_steered`, `fou_encap`). A packet a source rule steers into the device that cannot be steered, because the kernel lacks `bpf_skb_set_xfrm_info`, is dropped and counted as `xfrm_failed`, never sent outside the tunnel; a packet a rule wraps in FOU or GUE that cannot be wrapped is dropped the same way and counted as `fou_failed`. A destination rule with `ipsec` translates nothing when the kernel lacks `bpf_skb_get_xfrm_info`; the agent names both cases in a warning at start.
 
 ### NAT Type Parameters
 
