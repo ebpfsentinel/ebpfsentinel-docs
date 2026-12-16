@@ -656,12 +656,21 @@ path.
 The buffer is reached through the `msghdr` the caller passed, which points into
 the caller's own memory, so the plaintext is copied with the same user-space
 read the uprobes use. Finding it means walking `msghdr` into its `iov_iter` and
-out to the first segment, and those member offsets differ between kernel
+out to its segments, and those member offsets differ between kernel
 releases. They are read out of the running kernel's own BTF at startup and
 pushed into the program through a map, so a kernel whose layout moved produces
 different offsets rather than a wrong read; a kernel that exposes no BTF leaves
 the offsets unset and the programs capture nothing rather than reading at a
 guess.
+
+A call over one buffer is one event like a library write. A vectored call
+(`writev`, `readv`, `sendmsg` with several segments) is read whole, its
+segments laid end to end in one record, so a secret cut across two segments is
+still one run of text for the scanner; up to 8 segments and the record size
+(`dlp.record_bytes`, or the 4,096-byte excerpt when that is off) are read, and
+bytes past either are counted as `ktls_unreadable`. A segment whose page cannot
+be read discards the event and counts an `errors`, rather than sending a
+record with a hole in it that would scan clean.
 
 Two things are deliberately not counted. A send that OpenSSL already handed to
 `SSL_write` or `SSL_write_ex` is seen twice - once by the uprobe, once here -
