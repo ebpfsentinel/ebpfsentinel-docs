@@ -24,7 +24,7 @@ Measured on live traffic at 25 kpps with the benchmark configuration (firewall, 
 | # | Program | Hook | Purpose | Key Kernel Features |
 |---|---------|------|---------|---------------------|
 | 1 | `xdp-firewall` | XDP | Stateful L3/L4 packet filtering | LPM trie, hash maps, `bpf_loop` rule scan, kernel conntrack lookup, PROG_ARRAY tail-call |
-| 2 | `xdp-ratelimit` | XDP | DDoS protection & rate limiting | Per-CPU LRU hash buckets, `bpf_ktime_get_coarse_ns`, oversized ICMP drop, kernel raw SYN cookie check, tail calls to `xdp-ratelimit-syncookie` and `xdp-loadbalancer` |
+| 2 | `xdp-ratelimit` | XDP | DDoS protection & rate limiting | LRU hash buckets shared by every CPU, lock-free (atomic compare-and-swap), `bpf_ktime_get_coarse_ns`, oversized ICMP drop, kernel raw SYN cookie check, tail calls to `xdp-ratelimit-syncookie` and `xdp-loadbalancer` |
 | 3 | `tc-conntrack` | TC ingress | Probe of kernel netfilter conntrack (IPv4/IPv6) | `bpf_skb_ct_lookup` kfunc, `nf_conn` fields read at offsets resolved from the running kernel's BTF |
 | 4 | `tc-nat-ingress` | TC ingress | DNAT (port forwarding, 1:1 NAT, IPv4/IPv6) | [`bpf_skb_store_bytes`](https://docs.ebpf.io/linux/helper-function/bpf_skb_store_bytes/), [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/) rule scan, checksum helpers, `NatRuleEntryV6` |
 | 5 | `tc-nat-egress` | TC egress | SNAT / masquerade (IPv4/IPv6) | [`bpf_loop`](https://docs.ebpf.io/linux/helper-function/bpf_loop/) rule scan, [`bpf_l3_csum_replace`](https://docs.ebpf.io/linux/helper-function/bpf_l3_csum_replace/), [`bpf_l4_csum_replace`](https://docs.ebpf.io/linux/helper-function/bpf_l4_csum_replace/) |

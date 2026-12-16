@@ -582,7 +582,7 @@ Enterprise kind, reconciled only when the licence carries `ml-detection`, which 
 | `defaultBurst` | integer | `2000` | Burst allowance that goes with `defaultRate`. |
 | `defaultRate` | integer | `1000` | Packets per second applied to a source no rule and no tier names. |
 | `enabled` | boolean | `true` | Turn rate limiting on or off. |
-| `maxBuckets` | integer |  | Capacity of the kernel bucket table, in sources tracked at once. The table is per CPU and evicts the least recently seen source when full. Unset leaves the agent's own default of 65536. Read at agent start only: a running agent keeps the table it was created with. Minimum `1024`. Maximum `4194304`. |
+| `maxBuckets` | integer |  | Capacity of the kernel bucket table, in sources tracked at once. Every CPU shares the table, which evicts the least recently seen source when full. Unset leaves the agent's own default of 65536. Read at agent start only: a running agent keeps the table it was created with. Minimum `1024`. Maximum `4194304`. |
 | `rules` | array of object | `[]` | Explicit per-source rules. |
 | `target` | object | `{"all":true,"labelSelector":null,"names":[]}` | Which `EbpfSentinelAgent` resources a policy applies to. The operator renders the agent configuration file from the agent resource plus every policy resource selecting it, so a target names agent resources rather than the pods they produce. |
 

@@ -94,18 +94,18 @@ No RingBuf. Reads the parsed offsets from `PKT_CTX`, shared with `xdp-firewall`.
 | Interface groups | 31 | Shared `INTERFACE_GROUPS` |
 | RingBuf size | 1 MB | `EVENTS` |
 
-**Memory footprint** at the defaults, from `bytes_memlock` measured on kernel 7.0.0-44-generic at 6 vCPUs. Each additional CPU costs a slot's value once more in the per-CPU tables: 64 bytes per slot for `RL_BUCKETS`, 16 for the SYN, ICMP, amplification, flood and half-open tables. The key, the LRU node and the hash bucket are paid once whatever the CPU count: 96 bytes a slot for `RL_BUCKETS`, whose key holds the full source address of either family, and 80 for the per-source tables. `CONN_TABLE` is shared by every CPU and costs 104 bytes a slot whatever the CPU count, 6.8 MB at its 65,536 default:
+**Memory footprint** at the defaults, from `bytes_memlock` measured on kernel 7.0.0-44-generic. `RL_BUCKETS` and `CONN_TABLE` are shared by every CPU and cost the same whatever the CPU count: 152 bytes a slot for `RL_BUCKETS`, whose key holds the full source address of either family, 10.0 MB at its 65,536 default (measured at 4 vCPUs, and the same table created per CPU there locked 23.1 MB); 104 bytes a slot for `CONN_TABLE`, 6.8 MB at its 65,536 default. The SYN, ICMP, amplification, flood and half-open tables are per CPU: each additional CPU costs 16 bytes per slot of each, about 1.3 MB per CPU at their 16,384 default, on top of 80 bytes a slot for the key, the LRU node and the hash bucket, paid once:
 
-| CPUs | `RL_BUCKETS` only | The six per-CPU tables and `CONN_TABLE` combined |
-|------|-------------------|--------------------------------------------------|
-| 4 | ~23.1 MB | ~41.7 MB |
-| 6 | 31.5 MB | ~52.7 MB |
-| 8 | ~39.8 MB | ~63.7 MB |
-| 16 | ~73 MB | ~108 MB |
-| 32 | ~141 MB | ~196 MB |
-| 64 | ~275 MB | ~372 MB |
+| CPUs | `RL_BUCKETS` only | The five per-CPU tables, `RL_BUCKETS` and `CONN_TABLE` combined |
+|------|-------------------|------------------------------------------------------------------|
+| 4 | 10.0 MB | ~28.6 MB |
+| 6 | 10.0 MB | ~31.2 MB |
+| 8 | 10.0 MB | ~33.9 MB |
+| 16 | 10.0 MB | ~45 MB |
+| 32 | 10.0 MB | ~65 MB |
+| 64 | 10.0 MB | ~107 MB |
 
-`RL_BUCKETS` at 6 CPUs is measured, the others follow from it at 4.2 MB per CPU for `RL_BUCKETS` and 5.5 MB per CPU for the six per-CPU tables. The combined column is the 61.1 MB measured at 6 CPUs when `CONN_TABLE` was still per-CPU, less its 24 bytes per slot and CPU, plus the 16 bytes a shared slot adds for its value in place of the per-CPU pointer. The per-CPU part is what moves with the machine. With every program loaded the agent locked 216 MB in total on 6 CPUs, so the rest of the loaded maps is about 155 MB, most of it the other per-CPU tables (QoS flow state, socket attribution, TCP health, drop counters). The per-CPU values are node memory charged to no cgroup, so they sit outside the agent container's memory limit; see [Performance tuning](../operations/performance-tuning.md#resource-limits) for what that means when sizing a node. SYN cookies use the kernel's own secret through the raw SYN cookie helpers; there is no cookie secret map. Every one of these capacities is a configuration key applied at agent start, see [Performance tuning](../operations/performance-tuning.md#ebpf-map-sizes).
+The combined column is the 61.1 MB measured at 6 CPUs when `RL_BUCKETS` and `CONN_TABLE` were still per CPU, with `RL_BUCKETS` at its shared 10.0 MB in place of its 31.5 MB per-CPU figure and `CONN_TABLE` less its 24 bytes per slot and CPU plus the 16 bytes a shared slot adds for its value in place of the per-CPU pointer; the other rows follow at 1.3 MB per CPU. The per-CPU part is what moves with the machine. With every program loaded the agent locked 216 MB in total on 6 CPUs, so the rest of the loaded maps is about 155 MB, most of it the other per-CPU tables (QoS flow state, socket attribution, TCP health, drop counters). The per-CPU values are node memory charged to no cgroup, so they sit outside the agent container's memory limit; see [Performance tuning](../operations/performance-tuning.md#resource-limits) for what that means when sizing a node. SYN cookies use the kernel's own secret through the raw SYN cookie helpers; there is no cookie secret map. Every one of these capacities is a configuration key applied at agent start, see [Performance tuning](../operations/performance-tuning.md#ebpf-map-sizes).
 
 ### xdp-loadbalancer
 

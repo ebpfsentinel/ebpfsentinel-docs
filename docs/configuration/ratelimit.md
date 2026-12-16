@@ -12,7 +12,7 @@ Every source address gets its own token bucket in the kernel. There are three wa
 
 So the general case needs no rule at all: `default_rate` and `default_burst` already give each unnamed source its own bucket. A rule exists to single out one host.
 
-The bucket is held per CPU, so `rate` is enforced exactly for a single flow, which the NIC pins to one receive queue and therefore one CPU. A source spreading many flows across queues gets one bucket per CPU it lands on, and its aggregate ceiling is up to `rate` multiplied by the number of online CPUs. Divide the intended rate by the CPU count when the limit is meant to hold a source that opens many connections.
+Every CPU shares a source's bucket, so `rate` holds the source as a whole, however many connections it opens and however the NIC spreads them over its receive queues. The bucket takes no lock: a packet over the limit only reads it, and only a packet the limit lets through writes it, with one atomic instruction.
 
 ## Reference
 
@@ -42,7 +42,7 @@ ratelimit:
 | `default_algorithm` | `string` | `token_bucket` | Default algorithm for unmatched source IPs |
 | `country_tiers` | `[CountryTier]` | `[]` | Per-country rate limit tiers enforced via kernel LPM maps. A reload replaces them whole: a file with no tier empties the kernel tables |
 | `rules` | `[Rule]` | `[]` | Rate limit rules (max 10,000, IPv4 and IPv6 together) |
-| `max_buckets` | `integer` | `65536` | Capacity of the kernel bucket table, in source addresses tracked at once, 1,024 to 4,194,304. The table is per CPU, so it costs this many slots on every possible CPU (`/sys/devices/system/cpu/possible`, which counts CPUs a hypervisor reserves for hotplug) and evicts the least recently seen source when full: at about 80 bytes a slot the default locks 5 MB per CPU. Applies at the next agent start |
+| `max_buckets` | `integer` | `65536` | Capacity of the kernel bucket table, in source addresses tracked at once, 1,024 to 4,194,304. Every CPU shares the table, so its cost does not grow with the machine; it evicts the least recently seen source when full: at 152 bytes a slot the default locks 10 MB. Applies at the next agent start |
 
 ### Rule
 

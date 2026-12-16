@@ -4,7 +4,7 @@
 
 ## Overview
 
-XDP-based rate limiting provides DDoS protection with four algorithms and per-CPU lock-free buckets that are reset on the next packet and evicted by the kernel when the map fills. The rate limiter runs at XDP speed and is typically invoked via tail-call from the firewall, avoiding a separate program attachment.
+XDP-based rate limiting provides DDoS protection with four algorithms and lock-free buckets shared by every CPU, updated by the next packet and evicted by the kernel when the map fills. The rate limiter runs at XDP speed and is typically invoked via tail-call from the firewall, avoiding a separate program attachment.
 
 ## How It Works
 
@@ -21,9 +21,9 @@ SYN-flood mitigation (kernel-issued SYN cookie forging via `XDP_TX`) is configur
 
 ### Kernel-Side Implementation
 
-- **Per-CPU LRU hash maps** - lock-free per-IP counters (no cross-CPU contention). The bucket is per CPU as well as per source, so `rate` is enforced exactly for a single flow, which RSS pins to one queue and therefore one CPU, while a source spreading many flows across queues gets one bucket per CPU it lands on: its aggregate ceiling is up to `rate x online_CPUs`. Size a limit meant to hold a multi-flow source by dividing the intended rate by the CPU count
+- **One bucket per source, shared by every CPU** - `rate` holds the source as a whole, however many flows it opens and however RSS spreads them over the receive queues. The bucket takes no lock: a packet over the limit only reads it, so a flood from one source does not move its cache line between CPUs, and a packet the limit lets through updates it with one atomic compare-and-swap (token and leaky bucket keep one word, the theoretical arrival time of the next conforming packet) or one atomic add (the window counters)
 - **Lazy window reset** - a bucket whose window has elapsed is rewritten by the packet that finds it, so an idle source costs nothing between packets
-- **LRU eviction** - the bucket map holds 262,144 sources per CPU and the kernel drops the least recently used entry when it is full, so a source that stops sending is forgotten without any periodic sweep. There is no `bpf_timer`, and nothing in userspace walks the map to expire entries
+- **LRU eviction** - the bucket map holds `max_buckets` sources (65,536 by default) and the kernel drops the least recently used entry when it is full, so a source that stops sending is forgotten without any periodic sweep. There is no `bpf_timer`, and nothing in userspace walks the map to expire entries
 - **Suspend-aware timestamps** via `bpf_ktime_get_boot_ns`
 
 ### Tail-Call Integration
@@ -42,7 +42,7 @@ Rate limit rules can be scoped to specific interface groups using the `interface
 
 ### Buckets, Defaults and Rules
 
-Each source address gets its own bucket, keyed on the packet's full source address in a per-CPU hash map, an IPv4 source in its IPv4-mapped form (`::ffff:a.b.c.d`), so no two sources of either family share one. The bucket's size comes from one of three places, checked in this order: a country tier, then a rule naming that exact source, then the section defaults.
+Each source address gets its own bucket, keyed on the packet's full source address in a hash map every CPU shares, an IPv4 source in its IPv4-mapped form (`::ffff:a.b.c.d`), so no two sources of either family share one. The bucket's size comes from one of three places, checked in this order: a country tier, then a rule naming that exact source, then the section defaults.
 
 The defaults are stored under key `{src_ip: 0}` and cover every source no rule names, so the general case needs no rule at all. A rule exists to single out one host, and its `src_ip` must therefore be a single address, an IPv4 host or an IPv6 `/128`: rules live in one exact-match hash per family (`RATELIMIT_CONFIG`, `RATELIMIT_CONFIG_V6`), so a shorter prefix would match one address rather than the range and is refused at config load. Use `country_tiers` for ranges. An IPv6 flood from a source a rule names is dropped past that rule's burst (integration suite `55-ipv6-full-path-sweep`).
 
