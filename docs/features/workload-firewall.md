@@ -39,6 +39,28 @@ An executable path is forgeable and a digest is not: `exe_hash` names the
 bytes of the binary (`sha256:` of its contents, or `fsverity-sha256:` where
 fs-verity is on), and a task without a digest never matches a rule naming one.
 
+## What a Socket Hook Does Not See
+
+A workload rule is decided where the kernel calls its `cgroup/connect`,
+`cgroup/sendmsg` and `cgroup/bind` hooks, and nowhere else:
+
+- **A connection already open keeps running.** A TCP connection is decided
+  once, at `connect()`; a rule added or tightened afterwards applies to the
+  next connection, not to one established before it. A connected UDP socket
+  is decided again at every `sendmsg()` that names a destination, and not at
+  a `send()` on the destination it was connected to.
+- **Raw and packet sockets are not decided.** The kernel runs the `sendmsg`
+  hook from the UDP send path only (`udp_sendmsg` and `udpv6_sendmsg` in
+  [`net/ipv4/udp.c`](https://github.com/torvalds/linux/blob/master/net/ipv4/udp.c)
+  and [`net/ipv6/udp.c`](https://github.com/torvalds/linux/blob/master/net/ipv6/udp.c)),
+  and raw sockets have no `connect` hook, so a task holding `CAP_NET_RAW`
+  sends around a workload rule. Where the BPF LSM is active, the executables
+  list below refuses an internet socket (`AF_INET`, `AF_INET6`, raw ones
+  included) to an unlisted program; a packet socket (`AF_PACKET`) is not one.
+
+Cutting an established connection when a rule changes is the agent's gap,
+not the kernel's: it is not done today.
+
 ## Executables Allowed on the Network
 
 A workload rule is decided against what the agent learned about a task from
