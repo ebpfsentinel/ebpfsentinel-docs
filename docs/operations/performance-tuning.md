@@ -88,6 +88,8 @@ Monitor `ebpfsentinel_dns_cache_entries` against `max_entries`, and `ebpfsentine
 - **Priority is precedence, not a speed knob.** Moving a rule to a lower number changes which rule wins for traffic several rules match, so reorder for the verdict you want, not for speed.
 - Maximum 4096 scanned rules per address family, 65,536 rules in a configuration.
 
+How a flood dropped by deny rules, a flood held to a rate limit and a load balancer compare with iptables, nftables, IPVS and HAProxy loaded alone on the same 4 vCPU guest, and the suites that produce it, are in the agent repository's [benchmark results](https://github.com/ebpfsentinel/ebpfsentinel/blob/main/tests/perf/BENCHMARK-RESULTS.md#against-netfilter-ipvs-and-haproxy).
+
 ## eBPF Map Sizes
 
 The kernel allocates every map's memory at load time and locks it, whether the slots are used or not. It is not visible in the process's RSS. Most of it is charged to the cgroup that created the maps, so the agent container's memory limit holds it; the per-CPU copies of per-CPU map values are the exception, charged to no cgroup at all (see [Resource Limits](#resource-limits)):
